@@ -3,14 +3,13 @@ package fr.husi.ui.clash
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -22,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TopAppBarDefaults
@@ -44,6 +44,8 @@ import fr.husi.compose.ProvidePreferenceLocals
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.fadingEdge
 import fr.husi.compose.material3.Text
+import fr.husi.compose.safeDrawingInsets
+import fr.husi.compose.scaffoldContentWindowInsets
 import fr.husi.compose.theme.HusiScrollbarDefaults
 import fr.husi.compose.withNavigation
 import fr.husi.remote.ClashRule
@@ -104,10 +106,12 @@ internal fun ClashRulesScreen(
             },
         )
     }
+    val windowInsets = safeDrawingInsets()
     Scaffold(
         modifier = modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = scaffoldContentWindowInsets(),
         topBar = {
             CapsuleSearchTopBar(
                 hazeState = hazeState,
@@ -129,7 +133,7 @@ internal fun ClashRulesScreen(
                         )
                     }
                 },
-                windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                windowInsets = windowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 scrollBehavior = scrollBehavior,
             )
         },
@@ -165,6 +169,7 @@ internal fun ClashRulesScreen(
     ExpandedFullScreenSearchBar(
         state = searchBarState,
         inputField = inputField,
+        windowInsets = { SearchBarDefaults.fullScreenWindowInsets.union(windowInsets) },
     ) {
         ProvidePreferenceLocals {
             LazyColumn(

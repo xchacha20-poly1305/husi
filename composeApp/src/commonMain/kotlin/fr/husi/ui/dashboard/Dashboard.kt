@@ -6,12 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -22,6 +21,7 @@ import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.TopAppBarDefaults
@@ -61,6 +61,8 @@ import fr.husi.compose.material3.ScrollableDropdownMenuPopup
 import fr.husi.compose.material3.Tab
 import fr.husi.compose.material3.Text
 import fr.husi.compose.paddingHorizontal
+import fr.husi.compose.safeDrawingInsets
+import fr.husi.compose.scaffoldContentWindowInsets
 import fr.husi.resources.Res
 import fr.husi.resources.active
 import fr.husi.resources.ascending
@@ -229,7 +231,7 @@ internal fun DashboardContent(
             },
         )
     }
-    val windowInsets = WindowInsets.safeDrawing
+    val windowInsets = safeDrawingInsets()
 
     LaunchedEffect(currentPage) {
         if (currentPage != DashboardPage.Stats) {
@@ -282,6 +284,7 @@ internal fun DashboardContent(
         modifier = modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = scaffoldContentWindowInsets(),
         topBar = {
             CapsuleHeader(
                 hazeState = hazeState,
@@ -602,6 +605,7 @@ internal fun DashboardContent(
     ExpandedFullScreenSearchBar(
         state = searchBarState,
         inputField = searchInputField,
+        windowInsets = { SearchBarDefaults.fullScreenWindowInsets.union(safeDrawingInsets()) },
     ) {
         DashboardConnectionsScreen(
             uiState = uiState,

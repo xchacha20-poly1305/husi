@@ -25,8 +25,10 @@ import fr.husi.ProvideAppLanguageEnvironment
 import fr.husi.bg.RemoteNotificationAction
 import fr.husi.bg.RemoteNotificationWatcher
 import fr.husi.compose.LocalSnackbarEmitter
+import fr.husi.compose.ProvideBrowserSafeAreaInsets
 import fr.husi.compose.SnackbarEmitter
 import fr.husi.compose.SnackbarEmitterEffect
+import fr.husi.compose.SyncBrowserThemeColor
 import fr.husi.compose.material3.NavigationSuite
 import fr.husi.compose.material3.NavigationSuiteItem
 import fr.husi.compose.theme.AppTheme
@@ -77,8 +79,10 @@ internal fun WebApp() {
         else -> isSystemInDarkTheme()
     }
     SideEffect { installAppLanguageEnvironment { language } }
-    ProvideAppLanguageEnvironment(language) {
-        WebAppContent(theme, darkMode)
+    ProvideBrowserSafeAreaInsets {
+        ProvideAppLanguageEnvironment(language) {
+            WebAppContent(theme, darkMode)
+        }
     }
 }
 
@@ -197,6 +201,7 @@ private fun WebAppContent(appTheme: Int, isDarkMode: Boolean) {
                     appTheme = appTheme,
                     isDarkMode = isDarkMode,
                 ) {
+                    SyncBrowserThemeColor()
                     NavigationSuite(
                         items =
                             listOf(

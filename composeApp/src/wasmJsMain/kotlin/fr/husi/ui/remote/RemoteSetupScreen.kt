@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,6 +48,7 @@ import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.material3.Button
 import fr.husi.compose.material3.Card
 import fr.husi.compose.material3.Text
+import fr.husi.compose.safeDrawingInsets
 import fr.husi.resources.Res
 import fr.husi.resources.app_name
 import fr.husi.resources.confirm
@@ -87,7 +88,7 @@ internal fun RemoteSetupScreen(
     }
 
     Box(
-        modifier = modifier.fillMaxSize().safeDrawingPadding().imePadding(),
+        modifier = modifier.fillMaxSize().windowInsetsPadding(safeDrawingInsets()).imePadding(),
         contentAlignment = Alignment.Center,
     ) {
         Column(

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -55,9 +55,15 @@ fun extraBottomPadding(): PaddingValues {
  */
 @Composable
 fun PaddingValues.withNavigation(): PaddingValues {
-    return this + PaddingValues(
-        start = calculateStartPadding(LocalLayoutDirection.current),
-        end = calculateEndPadding(LocalLayoutDirection.current),
-        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+    val layoutDirection = LocalLayoutDirection.current
+    val navigationBottom = WindowInsets.navigationBars
+        .union(navigationBarsAlwaysInsets())
+        .asPaddingValues()
+        .calculateBottomPadding()
+    return PaddingValues(
+        start = calculateStartPadding(layoutDirection),
+        top = calculateTopPadding(),
+        end = calculateEndPadding(layoutDirection),
+        bottom = maxOf(calculateBottomPadding(), navigationBottom),
     )
 }

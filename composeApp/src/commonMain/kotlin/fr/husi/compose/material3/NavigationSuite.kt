@@ -4,20 +4,31 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldLayout
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldValue
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.adaptive.navigationsuite.rememberNavigationSuiteScaffoldState
@@ -27,7 +38,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import fr.husi.compose.ConsumeSafeDrawingInsets
 import fr.husi.compose.WideLayoutMinWidth
+import fr.husi.compose.safeDrawingInsets
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -61,6 +74,7 @@ fun NavigationSuite(
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val isWide = maxWidth >= WideLayoutMinWidth
+        val isCompactHeight = maxHeight < 480.dp
         val navigationSuiteType = if (isWide) {
             NavigationSuiteType.WideNavigationRailCollapsed
         } else {
@@ -78,50 +92,107 @@ fun NavigationSuite(
             if (showNavigation) navigationState.show() else navigationState.hide()
         }
 
-        NavigationSuiteScaffold(
+        val safeDrawing = safeDrawingInsets()
+        val nonImeSafeDrawing = safeDrawing.exclude(WindowInsets.ime)
+        val barInsets = ShortNavigationBarDefaults.windowInsets.union(
+            nonImeSafeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+        )
+        val railInsets = WideNavigationRailDefaults.windowInsets.union(
+            nonImeSafeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
+        )
+        val navSuiteColors = NavigationSuiteDefaults.colors()
+
+        Surface(
             modifier = Modifier.fillMaxSize(),
-            navigationSuiteType = navigationSuiteType,
-            state = navigationState,
-            navigationItems = {
-                if (showNavigation) {
+            color = NavigationSuiteScaffoldDefaults.containerColor,
+            contentColor = NavigationSuiteScaffoldDefaults.contentColor,
+        ) {
+            NavigationSuiteScaffoldLayout(
+                navigationSuite = {
                     if (isWide) {
-                        Column(
-                            modifier = Modifier.verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        WideNavigationRail(
+                            windowInsets = railInsets,
+                            colors = navSuiteColors.wideNavigationRailColors,
+                            contentPadding = if (isCompactHeight) {
+                                PaddingValues(vertical = 8.dp)
+                            } else {
+                                WideNavigationRailDefaults.ContentPadding
+                            },
                         ) {
-                            // WideNavigationRail normally imposes this minimum on direct children.
-                            NavigationSuiteItems(
-                                items,
-                                navigationSuiteType,
-                                itemModifier = Modifier.heightIn(min = 64.dp),
-                            )
+                            if (showNavigation) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .verticalScroll(rememberScrollState()),
+                                    verticalArrangement = Arrangement.spacedBy(
+                                        if (isCompactHeight) {
+                                            2.dp
+                                        } else {
+                                            4.dp
+                                        },
+                                    ),
+                                ) {
+                                    // WideNavigationRail normally imposes this minimum on direct children.
+                                    NavigationSuiteItems(
+                                        items,
+                                        navigationSuiteType,
+                                        itemModifier = Modifier.heightIn(
+                                            min = if (isCompactHeight) {
+                                                48.dp
+                                            } else {
+                                                64.dp
+                                            },
+                                        ),
+                                    )
+                                }
+                            }
                         }
                     } else {
-                        NavigationSuiteItems(items, navigationSuiteType)
+                        ShortNavigationBar(
+                            windowInsets = barInsets,
+                            containerColor = navSuiteColors.shortNavigationBarContainerColor,
+                            contentColor = navSuiteColors.shortNavigationBarContentColor,
+                        ) {
+                            if (showNavigation) {
+                                NavigationSuiteItems(items, navigationSuiteType)
+                            }
+                        }
                     }
+                },
+                navigationSuiteType = navigationSuiteType,
+                state = navigationState,
+            ) {
+                val overlayInsets = safeDrawing.only(
+                    WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
+                )
+                val isNavigationVisible =
+                    navigationState.currentValue != NavigationSuiteScaffoldValue.Hidden ||
+                        navigationState.isAnimating
+                val consumedSides = when {
+                    !isNavigationVisible -> null
+                    isWide -> WindowInsetsSides.Start
+                    else -> WindowInsetsSides.Bottom
                 }
-            },
-        ) {
-            val overlayInsets = WindowInsets.safeDrawing.only(
-                WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal,
-            )
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                snackbarHost = {
-                    Box(Modifier.windowInsetsPadding(overlayInsets)) { snackbarHost() }
-                },
-                floatingActionButton = {
-                    Box(Modifier.windowInsetsPadding(overlayInsets)) { floatingActionButton() }
-                },
-            ) { innerPadding ->
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding),
-                ) {
-                    content()
+                ConsumeSafeDrawingInsets(consumedSides) {
+                    Scaffold(
+                        modifier = Modifier.fillMaxSize(),
+                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        snackbarHost = {
+                            Box(Modifier.windowInsetsPadding(overlayInsets)) { snackbarHost() }
+                        },
+                        floatingActionButton = {
+                            Box(Modifier.windowInsetsPadding(overlayInsets)) { floatingActionButton() }
+                        },
+                    ) { innerPadding ->
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                                .consumeWindowInsets(innerPadding),
+                        ) {
+                            content()
+                        }
+                    }
                 }
             }
         }

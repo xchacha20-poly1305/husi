@@ -125,6 +125,17 @@ class NavigationSuiteRenderTest {
         }
     }
 
+    @Test
+    fun `landscape phone viewport keeps all five rail items reachable without clipping`() {
+        NavigationScene(width = 852, height = 393).use { scene ->
+            scene.renderUntilIdle()
+            assertTrue(scene.contentBounds.left > 0)
+            assertEquals(393f, scene.contentBounds.bottom)
+            scene.assertOverlaysInsideContent()
+            scene.verifySettingsReachableAndClick()
+        }
+    }
+
     private class NavigationScene(
         width: Int,
         val height: Int = 800,
@@ -216,6 +227,21 @@ class NavigationSuiteRenderTest {
                 .firstNotNullOf { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }
             assertTrue(scroll(0f, 1000f))
             renderUntilIdle()
+            clickSettingsAndAssertWithinBounds()
+        }
+
+        fun verifySettingsReachableAndClick() {
+            val scroll = scene.semanticsOwners
+                .flatMap { it.getAllSemanticsNodes(mergingEnabled = true) }
+                .firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }
+            if (scroll != null) {
+                scroll(0f, 1000f)
+                renderUntilIdle()
+            }
+            clickSettingsAndAssertWithinBounds()
+        }
+
+        private fun clickSettingsAndAssertWithinBounds() {
             val settings = scene.semanticsOwners
                 .flatMap { it.getAllSemanticsNodes(mergingEnabled = true) }
                 .first { node ->

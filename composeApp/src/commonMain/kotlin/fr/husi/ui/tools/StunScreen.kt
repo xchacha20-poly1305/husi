@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ElevatedCard
@@ -40,7 +40,10 @@ import fr.husi.compose.material3.ButtonDefaults
 import fr.husi.compose.material3.Card
 import fr.husi.compose.material3.ScrollableDropdownMenuPopup
 import fr.husi.compose.material3.Text
+import fr.husi.compose.navigationBarsAlwaysInsets
 import fr.husi.compose.paddingExceptBottom
+import fr.husi.compose.safeDrawingInsets
+import fr.husi.compose.scaffoldContentWindowInsets
 import fr.husi.resources.Res
 import fr.husi.resources.arrow_back
 import fr.husi.resources.back
@@ -78,10 +81,11 @@ internal fun StunScreenContent(
 
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    val windowInsets = WindowInsets.safeDrawing
+    val windowInsets = safeDrawingInsets()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = scaffoldContentWindowInsets(),
         topBar = {
             CapsuleTopBar(
                 hazeState = null,
@@ -175,7 +179,11 @@ internal fun StunScreenContent(
                 }
             }
 
-            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            Spacer(
+                Modifier.windowInsetsBottomHeight(
+                    WindowInsets.navigationBars.union(navigationBarsAlwaysInsets()),
+                ),
+            )
         }
     }
 

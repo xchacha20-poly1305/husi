@@ -1,8 +1,10 @@
 package fr.husi.ui.remote
 
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import fr.husi.compose.safeDrawingInsets
 import fr.husi.core.remote.RemoteSessionState
 import fr.husi.remote.RemoteState
 import fr.husi.ui.LocalNavigator
@@ -43,7 +45,7 @@ internal fun RemoteBanner() {
                         else RemoteSessionState.CONNECTING,
                         remote.startedAt,
                     ),
-                windowInsets = WindowInsets(0, 0, 0, 0),
+                windowInsets = safeDrawingInsets().only(WindowInsetsSides.Horizontal),
                 onDisconnect = remote::disconnect,
             )
         }

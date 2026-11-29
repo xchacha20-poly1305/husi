@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -40,7 +40,10 @@ import fr.husi.compose.material3.Card
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.ScrollableDropdownMenuPopup
 import fr.husi.compose.material3.Text
+import fr.husi.compose.navigationBarsAlwaysInsets
 import fr.husi.compose.paddingExceptBottom
+import fr.husi.compose.safeDrawingInsets
+import fr.husi.compose.scaffoldContentWindowInsets
 import fr.husi.repository.Repository
 import fr.husi.resources.Res
 import fr.husi.resources.arrow_back
@@ -75,7 +78,7 @@ internal fun NetworkQualityScreenContent(
 ) {
     val repository = koinInject<Repository>()
     val snackbar = LocalSnackbarEmitter.current
-    val windowInsets = WindowInsets.safeDrawing
+    val windowInsets = safeDrawingInsets()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -96,6 +99,7 @@ internal fun NetworkQualityScreenContent(
 
     Scaffold(
         modifier = modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = scaffoldContentWindowInsets(),
         topBar = {
             CapsuleTopBar(
                 hazeState = null,
@@ -205,7 +209,11 @@ internal fun NetworkQualityScreenContent(
                 }
             }
 
-            Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            Spacer(
+                modifier = Modifier.windowInsetsBottomHeight(
+                    WindowInsets.navigationBars.union(navigationBarsAlwaysInsets()),
+                ),
+            )
         }
     }
 
