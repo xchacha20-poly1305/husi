@@ -57,7 +57,7 @@ import fr.husi.resources.network_quality_serial
 import fr.husi.resources.network_quality_test
 import fr.husi.resources.ok
 import fr.husi.resources.start
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.getStringOrRes
 import fr.husi.ui.stringOrRes
 import org.jetbrains.compose.resources.stringResource

@@ -11,7 +11,7 @@ import fr.husi.compose.QRCodeDialog
 import fr.husi.resources.Res
 import fr.husi.resources.tailscale
 import fr.husi.tailscale.TailscaleEndpointState
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.StringOrRes
 import org.jetbrains.compose.resources.stringResource
 

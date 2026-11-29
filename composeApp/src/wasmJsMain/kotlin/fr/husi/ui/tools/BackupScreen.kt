@@ -95,7 +95,7 @@ import fr.husi.resources.web_clash_storage_push_success
 import fr.husi.resources.web_clash_storage_push_summary
 import fr.husi.resources.web_clash_storage_summary
 import fr.husi.ui.LocalNavigator
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.StringOrRes
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
 import io.github.vinceglb.filekit.FileKit

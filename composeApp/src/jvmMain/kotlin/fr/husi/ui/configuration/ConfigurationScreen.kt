@@ -168,7 +168,7 @@ import fr.husi.resources.sort_mode
 import fr.husi.resources.tailscale
 import fr.husi.resources.undo
 import fr.husi.resources.view_list
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.MainViewModel
 import fr.husi.ui.NavRoutes
 import fr.husi.ui.StringOrRes

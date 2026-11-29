@@ -29,9 +29,6 @@ import androidx.compose.ui.window.v2.rememberDialogStateWithBounds
 import fr.husi.compose.theme.AppTheme
 import fr.husi.resources.Res
 import fr.husi.resources.ic_service_active
-import fr.husi.ui.LocalSnackbarEmitter
-import fr.husi.ui.SnackbarEmitter
-import fr.husi.ui.SnackbarEmitterEffect
 import org.jetbrains.compose.resources.painterResource
 
 @OptIn(ExperimentalComposeUiApi::class)

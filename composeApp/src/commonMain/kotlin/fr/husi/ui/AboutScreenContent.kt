@@ -44,6 +44,7 @@ import fr.husi.HUSI_REPOSITORY
 import fr.husi.bg.githubLatestReleasePageUrl
 import fr.husi.bg.githubReleasesPageUrl
 import fr.husi.compose.BoxedVerticalScrollbar
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.compose.platformCombinedClickable
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.SimpleTopAppBar

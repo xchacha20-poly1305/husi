@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import fr.husi.tailscale.TailscaleUiEvent
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.StringOrRes
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch

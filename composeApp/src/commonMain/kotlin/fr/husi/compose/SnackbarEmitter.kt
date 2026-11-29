@@ -1,4 +1,4 @@
-package fr.husi.ui
+package fr.husi.compose
 
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -12,8 +12,8 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import fr.husi.ktx.showAndDismissOld
 import fr.husi.repository.Repository
-import fr.husi.resources.Res
-import fr.husi.resources.ok
+import fr.husi.ui.StringOrRes
+import fr.husi.ui.getStringOrRes
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -66,7 +66,7 @@ object LocalSnackbarEmitter {
 /**
  * Shows every [SnackbarEmitter.messages] on [hostState].
  *
- * Messages without an action get an OK action so they can be dismissed early.
+ * Messages without an action use the default dismiss action so they can be dismissed early.
  */
 @Composable
 fun SnackbarEmitterEffect(
@@ -77,11 +77,13 @@ fun SnackbarEmitterEffect(
     LaunchedEffect(emitter, hostState, repository) {
         emitter.messages.collect { snackbarMessage ->
             this@LaunchedEffect.launch {
+                val actionLabel = snackbarMessage.actionLabel?.let {
+                    repository.getStringOrRes(it)
+                }
                 val result = hostState.showAndDismissOld(
                     message = repository.getStringOrRes(snackbarMessage.message),
-                    actionLabel = repository.getStringOrRes(
-                        snackbarMessage.actionLabel ?: StringOrRes.Res(Res.string.ok),
-                    ),
+                    actionLabel = actionLabel,
+                    withDismissAction = actionLabel == null,
                     duration = SnackbarDuration.Short,
                 )
                 snackbarMessage.onResult?.invoke(result)

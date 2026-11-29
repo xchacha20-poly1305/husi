@@ -46,7 +46,7 @@ import fr.husi.tailscale.TAILSCALE_STATE_RUNNING
 import fr.husi.tailscale.TailscaleEndpointState
 import fr.husi.tailscale.TailscalePeerState
 import fr.husi.tailscale.TailscalePingState
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.StringOrRes
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource

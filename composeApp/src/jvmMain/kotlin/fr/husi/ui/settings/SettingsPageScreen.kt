@@ -24,7 +24,7 @@ import fr.husi.resources.ntp_category
 import fr.husi.resources.protocol_settings
 import fr.husi.resources.route_options
 import fr.husi.resources.system_daemon
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.NavRoutes
 import fr.husi.ui.PlatformDaemonSettingsGroup
 import fr.husi.ui.StringOrRes

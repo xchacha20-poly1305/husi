@@ -38,7 +38,7 @@ import fr.husi.resources.network
 import fr.husi.resources.server_address
 import fr.husi.resources.share_qr_nfc
 import fr.husi.resources.state
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.StringOrRes
 import fr.husi.ui.openvpn.OpenVPNAuthChallengeContent
 import fr.husi.ui.openvpn.OpenVPNAuthActions

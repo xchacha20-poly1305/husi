@@ -24,6 +24,9 @@ import androidx.navigation3.ui.NavDisplay
 import fr.husi.ProvideAppLanguageEnvironment
 import fr.husi.bg.RemoteNotificationAction
 import fr.husi.bg.RemoteNotificationWatcher
+import fr.husi.compose.LocalSnackbarEmitter
+import fr.husi.compose.SnackbarEmitter
+import fr.husi.compose.SnackbarEmitterEffect
 import fr.husi.compose.material3.NavigationSuite
 import fr.husi.compose.material3.NavigationSuiteItem
 import fr.husi.compose.theme.AppTheme

@@ -54,6 +54,7 @@ import com.ernestoyaquello.dragdropswipelazycolumn.config.DraggableSwipeableItem
 import com.ernestoyaquello.dragdropswipelazycolumn.state.rememberDragDropSwipeLazyColumnState
 import fr.husi.GroupType
 import fr.husi.compose.BoxedVerticalScrollbar
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.compose.QRCodeDialog
 import fr.husi.compose.SheetActionRow
 import fr.husi.compose.SheetSectionTitle

@@ -69,7 +69,7 @@ import fr.husi.resources.public_icon
 import fr.husi.resources.security
 import fr.husi.resources.update
 import fr.husi.ui.AppUpdateDialog
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.StringOrRes
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate

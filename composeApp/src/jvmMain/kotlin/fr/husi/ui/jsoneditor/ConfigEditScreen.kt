@@ -126,7 +126,7 @@ import fr.husi.resources.redo
 import fr.husi.resources.undo
 import fr.husi.resources.unsaved_changes_prompt
 import fr.husi.resources.warning
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.StringOrRes
 import fr.husi.ui.profile.CustomPluginPlaceholderReferenceDialog
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter

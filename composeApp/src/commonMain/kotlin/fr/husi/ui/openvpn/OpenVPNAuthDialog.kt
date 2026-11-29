@@ -30,8 +30,8 @@ import fr.husi.resources.later
 import fr.husi.resources.openvpn_authentication
 import fr.husi.resources.share_qr_nfc
 import fr.husi.ui.AuthDialogWindowSize
-import fr.husi.ui.LocalSnackbarEmitter
-import fr.husi.ui.SnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
+import fr.husi.compose.SnackbarEmitter
 import fr.husi.ui.StringOrRes
 import fr.husi.vpn.OPENVPN_CHALLENGE_CREDENTIALS
 import fr.husi.vpn.OPENVPN_CHALLENGE_OPEN_URL

@@ -109,7 +109,7 @@ import fr.husi.resources.switch_search_mode
 import fr.husi.resources.traffic_connections
 import fr.husi.resources.traffic_status
 import fr.husi.resources.warning_amber
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.StringOrRes
 import fr.husi.ui.openconnect.OpenConnectAuthActions
 import fr.husi.ui.openvpn.OpenVPNAuthActions

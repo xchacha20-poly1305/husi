@@ -19,6 +19,7 @@ import fr.husi.bg.ApkInstallResult
 import fr.husi.bg.AppUpdateInfo
 import fr.husi.bg.AppUpdateInstaller
 import fr.husi.bg.downloadAppUpdate
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.compose.ScrollableDialog
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Text

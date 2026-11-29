@@ -29,8 +29,11 @@ import fr.husi.bg.BackendState
 import fr.husi.bg.Executable
 import fr.husi.bg.ServiceAlert
 import fr.husi.bg.ServiceState
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.compose.SagerFab
 import fr.husi.compose.ScrollableDialog
+import fr.husi.compose.SnackbarEmitter
+import fr.husi.compose.SnackbarEmitterEffect
 import fr.husi.compose.SwipeableSnackbarHost
 import fr.husi.compose.TextButton
 import fr.husi.compose.material3.Icon

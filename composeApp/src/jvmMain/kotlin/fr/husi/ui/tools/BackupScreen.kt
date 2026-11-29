@@ -126,7 +126,7 @@ import fr.husi.resources.webdav_restore
 import fr.husi.resources.webdav_upload
 import fr.husi.resources.webdav_upload_success
 import fr.husi.resources.webdav_upload_summary
-import fr.husi.ui.LocalSnackbarEmitter
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.StringOrRes
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings

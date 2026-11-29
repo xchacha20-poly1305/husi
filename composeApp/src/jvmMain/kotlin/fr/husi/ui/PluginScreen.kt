@@ -40,6 +40,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import fr.husi.Key
 import fr.husi.compose.BoxedVerticalScrollbar
 import fr.husi.compose.IconMaskColors
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.ProvidePreferenceLocals
 import fr.husi.compose.SimpleIconButton
@@ -49,18 +50,17 @@ import fr.husi.compose.material3.Text
 import fr.husi.compose.platformCombinedClickable
 import fr.husi.compose.theme.HusiScrollbarDefaults
 import fr.husi.compose.withNavigation
-import fr.husi.database.DataStore
 import fr.husi.fmt.PluginEntry
 import fr.husi.ktx.restartApplication
 import fr.husi.platform.PlatformInfo
 import fr.husi.resources.Res
+import fr.husi.resources.apply
 import fr.husi.resources.arrow_back
 import fr.husi.resources.back
 import fr.husi.resources.download
 import fr.husi.resources.need_restart
 import fr.husi.resources.nfc
 import fr.husi.resources.no_plugin_found
-import fr.husi.resources.ok
 import fr.husi.resources.plugin
 import fr.husi.resources.plugin_not_installed
 import fr.husi.resources.plugin_not_installed_summary
@@ -95,7 +95,7 @@ fun PluginScreen(
     fun needRestart() {
         snackbar.show(
             StringOrRes.Res(Res.string.need_restart),
-            StringOrRes.Res(Res.string.ok),
+            StringOrRes.Res(Res.string.apply),
         ) { result ->
             if (result == SnackbarResult.ActionPerformed) {
                 restartApplication()
