@@ -29,6 +29,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarValue
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomSheetState
@@ -61,7 +62,6 @@ import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.ansiEscape
 import fr.husi.compose.fadingEdge
 import fr.husi.compose.material3.Icon
-import fr.husi.compose.material3.RadioButton
 import fr.husi.compose.material3.ScrollableDropdownMenuPopup
 import fr.husi.compose.material3.Text
 import fr.husi.compose.safeDrawingInsets
@@ -283,21 +283,14 @@ fun <Level> LogcatContent(
                                     ) {
                                         val levels = levels
                                         for ((index, level) in levels.withIndex()) {
-                                            DropdownMenuItem(
-                                                text = { Text(levelLabel(level)) },
+                                            SelectableDropdownMenuItem(
+                                                selected = uiState.logLevel == level,
                                                 onClick = {
                                                     onSetLogLevel(level)
                                                     expandMenu = false
                                                 },
-                                                trailingIcon = {
-                                                    RadioButton(
-                                                        selected = uiState.logLevel == level,
-                                                        onClick = null,
-                                                    )
-                                                },
-                                                shape =
-                                                    MenuDefaults.itemShape(index, levels.size)
-                                                        .shape,
+                                                text = { Text(levelLabel(level)) },
+                                                shapes = MenuDefaults.itemShape(index, levels.size),
                                             )
                                         }
                                     }

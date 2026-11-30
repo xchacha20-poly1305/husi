@@ -148,7 +148,7 @@ internal fun RemoteSetupScreen(
                         textObfuscationMode = if (secretVisible) {
                             TextObfuscationMode.Visible
                         } else {
-                            TextObfuscationMode.Hidden
+                            TextObfuscationMode.System
                         },
                         trailingIcon = {
                             SimpleIconButton(

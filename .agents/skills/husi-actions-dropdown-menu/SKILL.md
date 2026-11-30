@@ -1,6 +1,6 @@
 ---
 name: husi-actions-dropdown-menu
-description: Husi actions overflow menu conventions for Compose Material3 DropdownMenuPopup. Use this whenever editing or creating a DropdownMenuPopup inside CapsuleTopBar or CapsuleSearchTopBar actions, adding a more_vert actions menu, touching MenuDefaults.Label section headers, DropdownMenuGroup shapes, checked/selected menu rows, or improving the visual hierarchy of topbar action menus in composeApp/.
+description: Husi actions overflow menu conventions for Compose Material3 DropdownMenuPopup. Use this whenever editing or creating a DropdownMenuPopup inside CapsuleTopBar or CapsuleSearchTopBar actions, adding a more_vert actions menu, touching MenuDefaults.DropdownMenuGroupLabel section headers, DropdownMenuGroup shapes, checked/selected menu rows, or improving the visual hierarchy of topbar action menus in composeApp/.
 ---
 
 # Husi Actions Dropdown Menus
@@ -70,7 +70,7 @@ Section headers in actions menus are labels, not actions. Do not create fake tit
 
 ```kotlin
 DropdownMenuItem(
-    text = { MenuDefaults.Label { Text(...) } },
+    text = { MenuDefaults.DropdownMenuGroupLabel { Text(...) } },
     onClick = {},
 )
 ```
@@ -90,7 +90,7 @@ The helper lives at:
 
 It applies the current house style:
 
-- `MenuDefaults.Label`
+- `MenuDefaults.DropdownMenuGroupLabel`
 - full-width centered text
 - `MaterialTheme.typography.labelMedium`
 - `FontWeight.SemiBold`
@@ -102,7 +102,8 @@ It applies the current house style:
 Headers do not count as menu items for item shape indexing. Count only the actionable rows in that
 group.
 
-For plain click rows, Material3's API takes a single `Shape`, so use `.shape`:
+For plain click rows, Material3's API takes a single `Shape`, so use `.shape` (and note that the
+shaped overload uses `trailingContent` rather than `trailingIcon`):
 
 ```kotlin
 DropdownMenuItem(
@@ -112,20 +113,21 @@ DropdownMenuItem(
 )
 ```
 
-For `selected` or `checked` rows, Material3's API takes `MenuItemShapes`, so use `shapes`:
+For `selected` or `checked` rows, use `SelectableDropdownMenuItem` or `CheckableDropdownMenuItem`,
+which take `MenuItemShapes` via `shapes`:
 
 ```kotlin
-DropdownMenuItem(
+SelectableDropdownMenuItem(
     selected = sortMode == uiState.sortMode,
     onClick = { /* ... */ },
     text = { Text(stringResource(text)) },
     shapes = MenuDefaults.itemShape(index, itemCount),
 )
 
-DropdownMenuItem(
+CheckableDropdownMenuItem(
     checked = sortMode == uiState.sortMode,
     onCheckedChange = { checked ->
-        if (!checked) return@DropdownMenuItem
+        if (!checked) return@CheckableDropdownMenuItem
         // action
     },
     text = { Text(stringResource(text)) },
@@ -138,26 +140,20 @@ using `shape = MenuDefaults.itemShape(...).shape` preserves the grouped rounded-
 
 ## Checked filters
 
-For rows that toggle a boolean and show a checkbox, prefer making the row itself the action:
+For rows that toggle a boolean filter, use `CheckableDropdownMenuItem` rather than manually placing
+a `Checkbox` inside `DropdownMenuItem`:
 
 ```kotlin
-DropdownMenuItem(
+CheckableDropdownMenuItem(
+    checked = uiState.showActivate,
+    onCheckedChange = viewModel::setQueryActivate,
     text = { Text(stringResource(Res.string.active)) },
-    onClick = {
-        viewModel.setQueryActivate(!uiState.showActivate)
-    },
-    leadingIcon = {
-        Checkbox(
-            checked = uiState.showActivate,
-            onCheckedChange = null,
-        )
-    },
-    shape = MenuDefaults.itemShape(0, 2).shape,
+    shapes = MenuDefaults.itemShape(0, 2),
 )
 ```
 
-Use `onCheckedChange = null` on the checkbox when the containing row handles the click. This keeps
-the interaction target simple and avoids nested competing actions.
+For mutually exclusive option lists, use `SelectableDropdownMenuItem` rather than manually placing
+a `RadioButton` inside `DropdownMenuItem`.
 
 ## Dismiss behavior
 
@@ -196,13 +192,13 @@ when the visual treatment is a deliberate app convention.
 Before editing:
 
 ```bash
-rg -n "DropdownMenuPopup|MenuDefaults\\.Label|more_vert|actions\\s*=" composeApp/src/commonMain/kotlin/fr/husi -g '*.kt'
+rg -n "DropdownMenuPopup|MenuDefaults\\.DropdownMenuGroupLabel|more_vert|actions\\s*=" composeApp/src/commonMain/kotlin/fr/husi -g '*.kt'
 ```
 
 After editing:
 
 ```bash
-rg -n "MenuDefaults\\.Label" composeApp/src/commonMain/kotlin/fr/husi -g '*.kt'
+rg -n "MenuDefaults\\.DropdownMenuGroupLabel" composeApp/src/commonMain/kotlin/fr/husi -g '*.kt'
 make test_gradle
 git diff --check -- composeApp/src/commonMain/kotlin/fr/husi
 ```

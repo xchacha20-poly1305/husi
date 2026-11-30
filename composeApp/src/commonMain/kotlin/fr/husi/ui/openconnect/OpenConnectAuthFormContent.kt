@@ -4,13 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import fr.husi.compose.DropDownSelector
 import fr.husi.compose.material3.Text
@@ -78,16 +84,30 @@ private fun AuthFieldInput(
             )
         }
 
-        FIELD_KIND_PASSWORD -> OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            label = { Text(label) },
-            singleLine = true,
-            enabled = enabled,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        FIELD_KIND_PASSWORD -> {
+            val state = rememberTextFieldState(initialText = value)
+            val currentValue by rememberUpdatedState(value)
+            val currentOnValueChange by rememberUpdatedState(onValueChange)
+            LaunchedEffect(state) {
+                snapshotFlow { state.text.toString() }.collect { text ->
+                    if (text != currentValue) {
+                        currentOnValueChange(text)
+                    }
+                }
+            }
+            LaunchedEffect(value) {
+                if (state.text.toString() != value) {
+                    state.setTextAndPlaceCursorAtEnd(value)
+                }
+            }
+            OutlinedSecureTextField(
+                state = state,
+                label = { Text(label) },
+                enabled = enabled,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         else -> OutlinedTextField(
             value = value,

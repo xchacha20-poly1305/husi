@@ -1,10 +1,7 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package fr.husi.compose
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -16,7 +13,7 @@ import fr.husi.compose.material3.Text
 
 @Composable
 fun DropdownMenuSectionHeader(text: String) {
-    MenuDefaults.Label {
+    MenuDefaults.DropdownMenuGroupLabel {
         Text(
             text = text,
             modifier = Modifier.fillMaxWidth(),

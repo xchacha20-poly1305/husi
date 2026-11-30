@@ -305,7 +305,6 @@ private fun InboxOverflowMenu(actions: List<InboxMenuAction>) {
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
                 for ((index, action) in actions.withIndex()) {
                     DropdownMenuItem(
-                        selected = false,
                         text = { Text(stringResource(action.label)) },
                         onClick = {
                             expanded = false
@@ -314,7 +313,7 @@ private fun InboxOverflowMenu(actions: List<InboxMenuAction>) {
                         leadingIcon = {
                             Icon(vectorResource(action.icon), contentDescription = null)
                         },
-                        shapes = MenuDefaults.itemShape(index, actions.size),
+                        shape = MenuDefaults.itemShape(index, actions.size).shape,
                     )
                 }
             }

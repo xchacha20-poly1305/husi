@@ -141,7 +141,7 @@ fun PasswordPreference(
                     textObfuscationMode = if (passwordVisible) {
                         TextObfuscationMode.Visible
                     } else {
-                        TextObfuscationMode.RevealLastTyped
+                        TextObfuscationMode.System
                     },
                     trailingIcon = {
                         SimpleIconButton(

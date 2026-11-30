@@ -4,9 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,7 +70,7 @@ fun <T> AutoCompleteSuggestionList(
             .verticalScroll(scrollState),
     ) {
         for ((index, suggestion) in suggestions.withIndex()) {
-            DropdownMenuItem(
+            SelectableDropdownMenuItem(
                 selected = index == selectedIndex,
                 text = { itemContent(suggestion) },
                 onClick = { onChooseSuggestion(suggestion) },

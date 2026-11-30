@@ -4,14 +4,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import fr.husi.compose.material3.Text
 import fr.husi.resources.Res
@@ -87,13 +92,25 @@ fun OpenVPNAuthChallengeContent(
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = onPasswordChange,
+                val passwordState = rememberTextFieldState(initialText = password)
+                val currentPassword by rememberUpdatedState(password)
+                val currentOnPasswordChange by rememberUpdatedState(onPasswordChange)
+                LaunchedEffect(passwordState) {
+                    snapshotFlow { passwordState.text.toString() }.collect { text ->
+                        if (text != currentPassword) {
+                            currentOnPasswordChange(text)
+                        }
+                    }
+                }
+                LaunchedEffect(password) {
+                    if (passwordState.text.toString() != password) {
+                        passwordState.setTextAndPlaceCursorAtEnd(password)
+                    }
+                }
+                OutlinedSecureTextField(
+                    state = passwordState,
                     label = { Text(stringResource(Res.string.password)) },
-                    singleLine = true,
                     enabled = enabled,
-                    visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -114,27 +131,42 @@ private fun SecretField(
     onValueChange: (String) -> Unit,
     enabled: Boolean,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = {
-            Text(challenge.secretMessage.ifEmpty { stringResource(Res.string.auth_response) })
-        },
-        singleLine = true,
-        enabled = enabled,
-        visualTransformation = if (challenge.echo) {
-            VisualTransformation.None
-        } else {
-            PasswordVisualTransformation()
-        },
-        keyboardOptions = if (challenge.echo) {
-            KeyboardOptions(
+    val label = challenge.secretMessage.ifEmpty { stringResource(Res.string.auth_response) }
+    if (challenge.echo) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = { Text(label) },
+            singleLine = true,
+            enabled = enabled,
+            keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
-            )
-        } else {
-            KeyboardOptions(keyboardType = KeyboardType.Password)
-        },
-        modifier = Modifier.fillMaxWidth(),
-    )
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    } else {
+        val secretState = rememberTextFieldState(initialText = value)
+        val currentValue by rememberUpdatedState(value)
+        val currentOnValueChange by rememberUpdatedState(onValueChange)
+        LaunchedEffect(secretState) {
+            snapshotFlow { secretState.text.toString() }.collect { text ->
+                if (text != currentValue) {
+                    currentOnValueChange(text)
+                }
+            }
+        }
+        LaunchedEffect(value) {
+            if (secretState.text.toString() != value) {
+                secretState.setTextAndPlaceCursorAtEnd(value)
+            }
+        }
+        OutlinedSecureTextField(
+            state = secretState,
+            label = { Text(label) },
+            enabled = enabled,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }

@@ -26,7 +26,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -125,7 +124,6 @@ import org.jetbrains.compose.resources.vectorResource
 private const val ASSET_BUILT_IN = 0
 private const val ASSET_CUSTOM = 1
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun AssetsScreen(
     onBackPress: () -> Unit,
@@ -317,7 +315,6 @@ internal fun AssetsScreen(
                                         shapes = MenuDefaults.groupShape(0, 1),
                                     ) {
                                         DropdownMenuItem(
-                                            selected = false,
                                             text = { Text(stringResource(Res.string.reset_rule_set)) },
                                             onClick = {
                                                 isOverflowMenuExpanded = false
@@ -327,10 +324,9 @@ internal fun AssetsScreen(
                                                 Icon(vectorResource(Res.drawable.replay), null)
                                             },
                                             enabled = canReset,
-                                            shapes = MenuDefaults.itemShape(0, 3),
+                                            shape = MenuDefaults.itemShape(0, 3).shape,
                                         )
                                         DropdownMenuItem(
-                                            selected = false,
                                             text = { Text(stringResource(Res.string.action_import_file)) },
                                             onClick = {
                                                 isOverflowMenuExpanded = false
@@ -339,10 +335,9 @@ internal fun AssetsScreen(
                                             leadingIcon = {
                                                 Icon(vectorResource(Res.drawable.note_add), null)
                                             },
-                                            shapes = MenuDefaults.itemShape(1, 3),
+                                            shape = MenuDefaults.itemShape(1, 3).shape,
                                         )
                                         DropdownMenuItem(
-                                            selected = false,
                                             text = { Text(stringResource(Res.string.import_url)) },
                                             onClick = {
                                                 isOverflowMenuExpanded = false
@@ -351,7 +346,7 @@ internal fun AssetsScreen(
                                             leadingIcon = {
                                                 Icon(vectorResource(Res.drawable.link), null)
                                             },
-                                            shapes = MenuDefaults.itemShape(2, 3),
+                                            shape = MenuDefaults.itemShape(2, 3).shape,
                                         )
                                     }
                                 }

@@ -226,9 +226,6 @@ private fun LazyListScope.rulesList(
             ) {
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    headlineContent = {
-                        Text(rule.payload.ifBlank { rule.type })
-                    },
                     supportingContent = summary,
                     trailingContent = if (rule.toggleable) {
                         {
@@ -250,7 +247,9 @@ private fun LazyListScope.rulesList(
                     } else {
                         null
                     },
-                )
+                ) {
+                    Text(rule.payload.ifBlank { rule.type })
+                }
             }
         }
     }

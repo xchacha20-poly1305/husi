@@ -24,12 +24,16 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TextButton
@@ -41,8 +45,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -50,8 +56,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -658,16 +662,33 @@ private fun BackupIdentityField(
     enabled: Boolean = true,
 ) {
     var identityVisible by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = identity,
-        onValueChange = onIdentityChange,
+    val identityState = rememberTextFieldState(initialText = identity)
+    val currentIdentity by rememberUpdatedState(identity)
+    val currentOnIdentityChange by rememberUpdatedState(onIdentityChange)
+    LaunchedEffect(identityState) {
+        snapshotFlow { identityState.text.toString() }.collect { text ->
+            if (text != currentIdentity) {
+                currentOnIdentityChange(text)
+            }
+        }
+    }
+    LaunchedEffect(identity) {
+        if (identityState.text.toString() != identity) {
+            identityState.setTextAndPlaceCursorAtEnd(identity)
+        }
+    }
+    OutlinedSecureTextField(
+        state = identityState,
         modifier = Modifier.fillMaxWidth(),
         label = { Text(stringResource(Res.string.backup_age_private_key)) },
         supportingText = error?.let { { Text(stringResource(it)) } },
         isError = error != null,
         enabled = enabled,
-        maxLines = 4,
-        visualTransformation = if (identityVisible) VisualTransformation.None else PasswordVisualTransformation(),
+        textObfuscationMode = if (identityVisible) {
+            TextObfuscationMode.Visible
+        } else {
+            TextObfuscationMode.System
+        },
         trailingIcon = {
             SimpleIconButton(
                 imageVector = vectorResource(if (identityVisible) Res.drawable.visibility_off else Res.drawable.visibility),
@@ -800,12 +821,18 @@ private fun WebDAVConfigDialog(
 ) {
     var url by rememberSaveable { mutableStateOf(initial.url) }
     var username by rememberSaveable { mutableStateOf(initial.username) }
-    var password by rememberSaveable { mutableStateOf(initial.password) }
+    val passwordState = rememberTextFieldState(initialText = initial.password)
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(stringResource(Res.string.ok)) {
-                onConfirm(WebDAVConfig(url = url, username = username, password = password))
+                onConfirm(
+                    WebDAVConfig(
+                        url = url,
+                        username = username,
+                        password = passwordState.text.toString(),
+                    ),
+                )
             }
         },
         dismissButton = {
@@ -836,12 +863,9 @@ private fun WebDAVConfigDialog(
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
+                OutlinedSecureTextField(
+                    state = passwordState,
                     label = { Text(stringResource(Res.string.password)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth(),
                 )

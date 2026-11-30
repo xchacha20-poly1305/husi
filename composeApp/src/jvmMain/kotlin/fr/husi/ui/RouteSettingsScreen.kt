@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package fr.husi.ui
 
 import androidx.compose.foundation.layout.Box
@@ -19,12 +17,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -290,7 +289,7 @@ internal fun RouteSettingsScreen(
                                 DropdownMenuGroup(
                                     shapes = MenuDefaults.groupShape(0, 3),
                                 ) {
-                                    DropdownMenuItem(
+                                    CheckableDropdownMenuItem(
                                         checked = uiState.invert,
                                         onCheckedChange = viewModel::setInvert,
                                         text = { Text(stringResource(Res.string.route_invert)) },
@@ -334,7 +333,7 @@ internal fun RouteSettingsScreen(
                                 DropdownMenuGroup(
                                     shapes = MenuDefaults.groupShape(2, 3),
                                 ) {
-                                    DropdownMenuItem(
+                                    SelectableDropdownMenuItem(
                                         selected = uiState.dnsOnly,
                                         onClick = {
                                             showExpandedMenu = false

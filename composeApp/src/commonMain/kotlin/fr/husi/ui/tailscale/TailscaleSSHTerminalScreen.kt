@@ -17,8 +17,8 @@ import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -197,19 +197,14 @@ private fun SessionMenu(
             ) {
                 DropdownMenuSectionHeader(stringResource(Res.string.tailscale_ssh_sessions))
                 sessions.forEachIndexed { index, session ->
-                    DropdownMenuItem(
-                        text = { Text(sessionTitle(session)) },
+                    SelectableDropdownMenuItem(
+                        selected = session.id == activeSession?.id,
                         onClick = {
                             onDismissRequest()
                             onSelectSession(session.id)
                         },
-                        trailingIcon = {
-                            RadioButton(
-                                selected = session.id == activeSession?.id,
-                                onClick = null,
-                            )
-                        },
-                        shape = MenuDefaults.itemShape(index, sessions.size).shape,
+                        text = { Text(sessionTitle(session)) },
+                        shapes = MenuDefaults.itemShape(index, sessions.size),
                     )
                 }
             }

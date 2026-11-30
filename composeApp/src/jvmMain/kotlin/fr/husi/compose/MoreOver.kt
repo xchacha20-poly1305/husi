@@ -28,7 +28,7 @@ fun ExpandableDropdownMenuItem(
         text = { Text(text) },
         shape = shape,
         modifier = modifier,
-        trailingIcon = {
+        trailingContent = {
             Icon(
                 imageVector = vectorResource(Res.drawable.navigate_next),
                 contentDescription = stringResource(Res.string.expand),

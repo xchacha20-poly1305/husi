@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalGridApi::class)
-
 package fr.husi.ui.dashboard
 
 import androidx.compose.foundation.BorderStroke
@@ -7,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.Grid
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row

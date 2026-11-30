@@ -3,6 +3,7 @@ package fr.husi.ui.remote
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import fr.husi.compose.DropdownMenuSectionHeader
@@ -34,7 +35,7 @@ fun RemoteTargetMenuContent(
     ) {
         DropdownMenuSectionHeader(stringResource(Res.string.remote_target))
         if (onSelectLocal != null)
-            DropdownMenuItem(
+            SelectableDropdownMenuItem(
                 selected = activeId == null,
                 onClick = {
                     onDismiss()
@@ -44,7 +45,7 @@ fun RemoteTargetMenuContent(
                 shapes = MenuDefaults.itemShape(0, itemCount),
             )
         servers.forEachIndexed { index, server ->
-            DropdownMenuItem(
+            SelectableDropdownMenuItem(
                 selected = activeId == server.id,
                 onClick = {
                     onDismiss()

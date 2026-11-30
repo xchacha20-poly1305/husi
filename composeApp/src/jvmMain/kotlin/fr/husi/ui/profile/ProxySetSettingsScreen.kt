@@ -405,31 +405,28 @@ private fun AddSourceCard(
             shape = MenuDefaults.standaloneGroupShape,
         ) {
             DropdownMenuItem(
-                selected = false,
                 text = { Text(stringResource(Res.string.add_profile)) },
                 onClick = {
                     expanded = false
                     onAddProfile()
                 },
-                shapes = MenuDefaults.itemShape(0, 3),
+                shape = MenuDefaults.itemShape(0, 3).shape,
             )
             DropdownMenuItem(
-                selected = false,
                 text = { Text(stringResource(Res.string.add_group)) },
                 onClick = {
                     expanded = false
                     onAddGroup()
                 },
-                shapes = MenuDefaults.itemShape(1, 3),
+                shape = MenuDefaults.itemShape(1, 3).shape,
             )
             DropdownMenuItem(
-                selected = false,
                 text = { Text(stringResource(Res.string.add_proxy_set_members)) },
                 onClick = {
                     expanded = false
                     onAddMembers()
                 },
-                shapes = MenuDefaults.itemShape(2, 3),
+                shape = MenuDefaults.itemShape(2, 3).shape,
             )
         }
     }
