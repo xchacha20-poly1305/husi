@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -405,7 +406,7 @@ private fun ConfigEditScreenContent(
         viewModel.uiEvent.collect { uiEvent ->
             when (uiEvent) {
                 is ConfigEditUiEvent.Finish -> {
-                    resultBus.sendResult<String>(resultKey, uiEvent.text)
+                    resultBus.sendResult(resultKey, uiEvent.text)
                     onBack()
                 }
 
@@ -421,7 +422,9 @@ private fun ConfigEditScreenContent(
     var showBackDialog by remember { mutableStateOf(false) }
     var showPlaceholderReference by rememberSaveable { mutableStateOf(false) }
     val isDirty by remember(viewModel, initialText) {
-        derivedStateOf { viewModel.textFieldState.text.toString() != initialText }
+        derivedStateOf {
+            !viewModel.textFieldState.text.contentEquals(initialText)
+        }
     }
     BackHandler(enabled = isDirty) {
         showBackDialog = true
@@ -522,7 +525,7 @@ private fun ConfigEditScreenContent(
             val verticalScrollState = rememberScrollState()
             val topPaddingPx = with(density) { innerPadding.calculateTopPadding().roundToPx() }
             val highlightLines = remember(topPaddingPx) {
-                derivedStateOf {
+                computedStateOf {
                     highlightedLineRange(
                         scrollOffsetPx = verticalScrollState.value - topPaddingPx,
                         viewportHeightPx = editorHeightPx,

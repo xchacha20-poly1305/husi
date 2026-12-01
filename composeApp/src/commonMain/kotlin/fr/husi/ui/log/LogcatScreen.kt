@@ -36,7 +36,6 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -117,19 +116,14 @@ fun <Level> LogcatContent(
     val snackbar = LocalSnackbarEmitter.current
     val listState = rememberLazyListState()
     var autoScroll by remember { mutableStateOf(true) }
-    val isAtBottom by remember {
-        derivedStateOf {
-            !listState.canScrollForward
-        }
-    }
 
     var expandMenu by remember { mutableStateOf(false) }
     var showBottomSheet by remember { mutableStateOf(false) }
 
     val terminalSession = if (terminalMode) rememberLogcatTerminalSession() else null
     val terminalState = rememberLogcatTerminalState()
-    val queryLowerCase by remember {
-        derivedStateOf { uiState.searchQuery?.lowercase() }
+    val queryLowerCase = remember(uiState.searchQuery) {
+        uiState.searchQuery?.lowercase()
     }
     LaunchedEffect(listState) {
         var wasScrolling = false
@@ -138,7 +132,7 @@ fun <Level> LogcatContent(
                 if (isScrolling) {
                     wasScrolling = true
                 } else if (wasScrolling) {
-                    autoScroll = isAtBottom
+                    autoScroll = !listState.canScrollForward
                     wasScrolling = false
                 }
             }
