@@ -230,7 +230,7 @@ private fun KeyButton(
             .size(48.dp)
             .clip(CircleShape)
             .background(containerColor)
-            .indication(interactionSource, ripple())
+            .indication(interactionSource, ripple(focusRingShape = CircleShape))
             .ghosttyExtraKey(
                 state = state,
                 repeatable = repeatable,

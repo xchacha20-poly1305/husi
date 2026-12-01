@@ -1,6 +1,8 @@
 package fr.husi.compose.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalRippleThemeConfiguration
+import androidx.compose.material3.RippleDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -114,7 +116,10 @@ fun AppTheme(
         }
     }
 
-    CompositionLocalProvider(LocalAppDarkMode provides isDarkMode) {
+    CompositionLocalProvider(
+        LocalAppDarkMode provides isDarkMode,
+        LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
+    ) {
         currentPlatformThemeApi().ApplyTheme(
             colorScheme = colorScheme,
             isDarkMode = isDarkMode,
