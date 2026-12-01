@@ -2,16 +2,18 @@ package fr.husi.compose
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 
 @Composable
 expect fun navigationBarsAlwaysInsets(): WindowInsets
 
 @Composable
-expect fun safeDrawingInsets(): WindowInsets
+fun safeDrawingInsets(): WindowInsets = WindowInsets.safeDrawing
 
 @Composable
-expect fun scaffoldContentWindowInsets(): WindowInsets
+fun scaffoldContentWindowInsets(): WindowInsets = ScaffoldDefaults.contentWindowInsets
 
 @Composable
 expect fun ConsumeSafeDrawingInsets(

@@ -10,7 +10,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
@@ -25,7 +27,6 @@ import fr.husi.ProvideAppLanguageEnvironment
 import fr.husi.bg.RemoteNotificationAction
 import fr.husi.bg.RemoteNotificationWatcher
 import fr.husi.compose.LocalSnackbarEmitter
-import fr.husi.compose.ProvideBrowserSafeAreaInsets
 import fr.husi.compose.SnackbarEmitter
 import fr.husi.compose.SnackbarEmitterEffect
 import fr.husi.compose.SyncBrowserThemeColor
@@ -57,13 +58,18 @@ import io.github.xchacha20_poly1305.libghostty.GhosttyWebAssembly
 import kotlinx.browser.document
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import org.jetbrains.compose.resources.preloadImageVector
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import org.koin.compose.navigation3.koinEntryProvider
 import org.koin.compose.scope.UnboundKoinScope
 import org.koin.core.annotation.KoinDelicateAPI
 import org.koin.core.annotation.KoinExperimentalAPI
+import kotlin.time.Duration.Companion.milliseconds
+
+private val LOADING_OVERLAY_TIMEOUT = 1500.milliseconds
 
 @Composable
 internal fun WebApp() {
@@ -79,16 +85,24 @@ internal fun WebApp() {
         else -> isSystemInDarkTheme()
     }
     SideEffect { installAppLanguageEnvironment { language } }
-    ProvideBrowserSafeAreaInsets {
-        ProvideAppLanguageEnvironment(language) {
-            WebAppContent(theme, darkMode)
-        }
+    ProvideAppLanguageEnvironment(language) {
+        WebAppContent(theme, darkMode)
     }
 }
 
 @OptIn(KoinDelicateAPI::class)
 @Composable
 private fun WebAppContent(appTheme: Int, isDarkMode: Boolean) {
+    val speedIcon by preloadImageVector(Res.drawable.speed)
+    val layersIcon by preloadImageVector(Res.drawable.layers)
+    val linkIcon by preloadImageVector(Res.drawable.link)
+    val descriptionIcon by preloadImageVector(Res.drawable.description)
+    val settingsIcon by preloadImageVector(Res.drawable.settings)
+    val navIconsReady = speedIcon != null &&
+        layersIcon != null &&
+        linkIcon != null &&
+        descriptionIcon != null &&
+        settingsIcon != null
     val koin = getKoin()
     val setupLink = remember { readRemoteSetupLink() }
     CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
@@ -175,8 +189,16 @@ private fun WebAppContent(appTheme: Int, isDarkMode: Boolean) {
                 }
             }
             SnackbarEmitterEffect(snackbar, snackbarHost)
-            LaunchedEffect(Unit) {
+            var loadingRemoved by remember { mutableStateOf(false) }
+            LaunchedEffect(navIconsReady) {
+                if (loadingRemoved) return@LaunchedEffect
+                if (!navIconsReady) {
+                    delay(LOADING_OVERLAY_TIMEOUT)
+                }
                 document.getElementById("loading")?.remove()
+                loadingRemoved = true
+            }
+            LaunchedEffect(Unit) {
                 try {
                     GhosttyWebAssembly.load()
                     state.terminalReady = true
