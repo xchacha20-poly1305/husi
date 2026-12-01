@@ -3,6 +3,7 @@ package fr.husi.ui.profile
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import fr.husi.fmt.shadowquic.ShadowQUICBean
+import fr.husi.fmt.shadowquic.parseSunnyQUICExtraPaths
 import fr.husi.ktx.applyDefaultValues
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -72,7 +73,7 @@ internal class ShadowQUICSettingsViewModel : ProfileEditorViewModel<ShadowQUICBe
                 extraPaths = extraPaths,
                 maxPaths = maxPaths.coerceIn(
                     0,
-                    extraPaths.lines().count { path -> path.isNotBlank() },
+                    parseSunnyQUICExtraPaths(extraPaths).size,
                 ),
                 certificates = certificates,
             )
@@ -202,7 +203,7 @@ internal class ShadowQUICSettingsViewModel : ProfileEditorViewModel<ShadowQUICBe
                 extraPaths = extraPaths,
                 maxPaths = state.maxPaths.coerceIn(
                     0,
-                    extraPaths.lines().count { path -> path.isNotBlank() },
+                    parseSunnyQUICExtraPaths(extraPaths).size,
                 ),
             )
         }
@@ -213,7 +214,7 @@ internal class ShadowQUICSettingsViewModel : ProfileEditorViewModel<ShadowQUICBe
             state.copy(
                 maxPaths = maxPaths.coerceIn(
                     0,
-                    state.extraPaths.lines().count { path -> path.isNotBlank() },
+                    parseSunnyQUICExtraPaths(state.extraPaths).size,
                 ),
             )
         }

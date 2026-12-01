@@ -63,6 +63,7 @@ import fr.husi.fmt.openconnect.buildSingBoxEndpointOpenConnectBean
 import fr.husi.fmt.openvpn.OpenVPNBean
 import fr.husi.fmt.openvpn.buildSingBoxEndpointOpenVPNBean
 import fr.husi.fmt.shadowquic.ShadowQUICBean
+import fr.husi.fmt.shadowquic.parseSunnyQUICExtraPaths
 import fr.husi.fmt.shadowsocks.ShadowsocksBean
 import fr.husi.fmt.shadowsocks.buildSingBoxOutboundShadowsocksBean
 import fr.husi.fmt.shadowtls.ShadowTLSBean
@@ -100,6 +101,7 @@ import fr.husi.ktx.mkPort
 import fr.husi.ktx.readText
 import fr.husi.ktx.serverAddressDomainStrategy
 import fr.husi.ktx.showToast
+import fr.husi.ktx.splitAddress
 import fr.husi.ktx.toJsonElementKxs
 import fr.husi.ktx.toJsonMapKxs
 import fr.husi.logLevelString
@@ -572,8 +574,8 @@ suspend fun buildConfig(
         }
 
         if (bean is ShadowQUICBean && bean.subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) {
-            for (path in bean.extraPaths.lines()) {
-                val address = path.substringBeforeLast(":", "").blankAsNull() ?: continue
+            for (path in parseSunnyQUICExtraPaths(bean.extraPaths)) {
+                val address = splitAddress(path.addr)?.first?.blankAsNull() ?: continue
                 if (!address.isIpAddress()) {
                     preResolveDomains.add(address, dnsGroup)
                 }

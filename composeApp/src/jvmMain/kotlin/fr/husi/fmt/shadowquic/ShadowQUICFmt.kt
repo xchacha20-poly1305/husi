@@ -5,10 +5,13 @@ import fr.husi.database.preference.getBlocking
 import fr.husi.fmt.LOCALHOST4
 import fr.husi.fmt.protectPath
 import fr.husi.ktx.blankAsNull
+import fr.husi.ktx.isIpAddress
 import fr.husi.ktx.listByLineOrComma
 import fr.husi.ktx.parseGoDuration
 import fr.husi.ktx.queryParameterNotBlank
+import fr.husi.ktx.splitAddress
 import fr.husi.ktx.toJsonStringKxs
+import fr.husi.ktx.toPortOrNull
 import fr.husi.ktx.writeText
 import fr.husi.logLevelString
 import io.github.vinceglb.filekit.PlatformFile
@@ -18,6 +21,7 @@ import io.github.xchacha20_poly1305.kpuri.buildUrl
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -25,6 +29,93 @@ import kotlinx.serialization.json.putJsonObject
 
 private const val BITS_PER_MEGABIT = 1_000_000L
 private const val DEFAULT_SHARE_MTU = 1280
+private const val MAX_SOCKS_DOMAIN_BYTES = 255
+private const val SUNNY_QUIC_PATH_BIND_SEPARATOR = "->"
+
+internal data class SunnyQUICExtraPath(
+    val bindAddr: String? = null,
+    val addr: String,
+)
+
+/**
+ * Parses one non-blank line of SunnyQUIC `extraPaths`.
+ *
+ * Accepted forms:
+ * - `host:port`
+ * - `bind-addr -> host:port` (`bind-addr` is an `ip:port` socket address or an interface name)
+ */
+internal fun parseSunnyQUICExtraPathLine(rawLine: String): SunnyQUICExtraPath? {
+    val line = rawLine.trim()
+    if (line.isEmpty()) return null
+    val separatorIndex = line.indexOf(SUNNY_QUIC_PATH_BIND_SEPARATOR)
+    val (bindAddr, addr) = if (separatorIndex >= 0) {
+        if (separatorIndex != line.lastIndexOf(SUNNY_QUIC_PATH_BIND_SEPARATOR)) {
+            return null
+        }
+        val bind = line.substring(0, separatorIndex).trim()
+        val remote = line.substring(separatorIndex + SUNNY_QUIC_PATH_BIND_SEPARATOR.length).trim()
+        if (!isValidSunnyQUICBindAddr(bind)) {
+            return null
+        }
+        bind to remote
+    } else {
+        null to line
+    }
+    if (!isValidSunnyQUICRemoteAddr(addr)) {
+        return null
+    }
+    return SunnyQUICExtraPath(bindAddr = bindAddr, addr = addr)
+}
+
+internal fun parseSunnyQUICExtraPaths(raw: String): List<SunnyQUICExtraPath> {
+    return raw.lineSequence()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .map { line ->
+            parseSunnyQUICExtraPathLine(line) ?: SunnyQUICExtraPath(
+                bindAddr = null,
+                addr = if (SUNNY_QUIC_PATH_BIND_SEPARATOR in line) {
+                    line.substringAfter(SUNNY_QUIC_PATH_BIND_SEPARATOR).trim()
+                } else {
+                    line
+                },
+            )
+        }
+        .toList()
+}
+
+internal fun findInvalidSunnyQUICExtraPathLine(raw: String): Int? {
+    raw.lineSequence().forEachIndexed { index, line ->
+        if (line.isNotBlank() && parseSunnyQUICExtraPathLine(line) == null) {
+            return index + 1
+        }
+    }
+    return null
+}
+
+private fun isValidSunnyQUICBindAddr(bindAddr: String): Boolean {
+    if (bindAddr.isEmpty()) return false
+    val split = splitAddress(bindAddr)
+    if (split != null) {
+        val (host, portText) = split
+        if (!host.isIpAddress()) return true
+        val port = portText.toIntOrNull() ?: return false
+        return port in 0..65535
+    }
+    // A bare IP without a port would be misparsed by shadowquic as an interface name.
+    return !bindAddr.isIpAddress()
+}
+
+private fun isValidSunnyQUICRemoteAddr(addr: String): Boolean {
+    val (host, portText) = splitAddress(addr) ?: return false
+    if (host.isBlank() || host.any { it.isWhitespace() }) {
+        return false
+    }
+    if (!host.isIpAddress() && host.encodeToByteArray().size > MAX_SOCKS_DOMAIN_BYTES) {
+        return false
+    }
+    return portText.toPortOrNull() != null
+}
 
 /**
 Official ShadowQUIC share-link format: https://github.com/RealBikiniBottom/QuicProxy/discussions/2
@@ -147,7 +238,7 @@ fun ShadowQUICBean.buildShadowQUICConfig(
     cacheFile: ((type: String) -> PlatformFile)?,
 ): String {
     val paths = if (subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) {
-        extraPaths.lines().filter { it.isNotBlank() }.takeIf { it.isNotEmpty() }
+        parseSunnyQUICExtraPaths(extraPaths).takeIf { it.isNotEmpty() }
     } else {
         null
     }
@@ -200,11 +291,27 @@ fun ShadowQUICBean.buildShadowQUICConfig(
             buildCongestionControl()?.let { put("congestion-control", it) }
             keepAliveInterval.takeIf { it > 0 }?.let { put("keep-alive-interval", it) }
             paths?.let { extraPaths ->
-                putJsonArray("extra-paths") {
-                    for (path in extraPaths) add(path)
+                val configuredMaxExtra = maxPaths.coerceIn(0, extraPaths.size)
+                val activePaths = if (configuredMaxExtra > 0) {
+                    extraPaths.take(configuredMaxExtra)
+                } else {
+                    extraPaths
                 }
-                maxPaths.coerceIn(0, extraPaths.size).takeIf { it > 0 }?.let {
-                    put("max-path-num", it)
+                putJsonArray("extra-paths") {
+                    for (path in activePaths) {
+                        if (path.bindAddr == null) {
+                            add(path.addr)
+                        } else {
+                            addJsonObject {
+                                put("bind-addr", path.bindAddr)
+                                put("addr", path.addr)
+                            }
+                        }
+                    }
+                }
+                if (configuredMaxExtra > 0) {
+                    // noq's max_concurrent_multipath_paths includes the primary path (PathId::ZERO).
+                    put("max-path-num", configuredMaxExtra + 1)
                 }
             }
             certPath?.let { put("cert-path", it) }

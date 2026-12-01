@@ -1,12 +1,16 @@
 package fr.husi.ui.profile
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceAtLeast
 import fr.husi.compose.DurationTextField
 import fr.husi.compose.IconMaskColors
@@ -20,11 +24,15 @@ import fr.husi.compose.SliderPreference
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.UIntegerTextField
+import fr.husi.compose.ValidatedTextField
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
 import fr.husi.fmt.shadowquic.ShadowQUICBean
+import fr.husi.fmt.shadowquic.findInvalidSunnyQUICExtraPathLine
+import fr.husi.fmt.shadowquic.parseSunnyQUICExtraPaths
 import fr.husi.ktx.contentOrUnset
 import fr.husi.ktx.parseGoDuration
+import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
 import fr.husi.resources.action_shadowquic
 import fr.husi.resources.action_sunnyquic
@@ -40,6 +48,8 @@ import fr.husi.resources.directions_boat
 import fr.husi.resources.disabled
 import fr.husi.resources.emoji_symbols
 import fr.husi.resources.extra_paths
+import fr.husi.resources.extra_paths_hint
+import fr.husi.resources.extra_paths_invalid
 import fr.husi.resources.extra_paths_max
 import fr.husi.resources.flight_takeoff
 import fr.husi.resources.grid_on
@@ -382,7 +392,7 @@ private fun LazyListScope.shadowQuicSettings(
                 value = uiState.extraPaths,
                 onValueChange = { viewModel.setExtraPaths(it) },
                 title = { Text(stringResource(Res.string.extra_paths)) },
-                textToValue = { it },
+                textToValue = ::parseOptionalExtraPaths,
                 icon = {
                     MaskedIcon(
                         resource = Res.drawable.grid_on,
@@ -393,7 +403,23 @@ private fun LazyListScope.shadowQuicSettings(
                 summary = { Text(contentOrUnset(uiState.extraPaths)) },
                 valueToText = { it },
                 textField = { state, onOk ->
-                    MultilineTextField(state, onOk)
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = stringResource(Res.string.extra_paths_hint),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        ValidatedTextField(
+                            state = state,
+                            onOk = onOk,
+                            singleLine = false,
+                            validator = { text ->
+                                findInvalidSunnyQUICExtraPathLine(text)?.let { line ->
+                                    resolveRepository().getString(Res.string.extra_paths_invalid, line)
+                                }
+                            },
+                        )
+                    }
                 },
             )
             TextFieldPreference(
@@ -415,8 +441,8 @@ private fun LazyListScope.shadowQuicSettings(
                 },
             )
             val maxPathsFloat = uiState.maxPaths.toFloat()
-            val currentPathCount = uiState.extraPaths.lines().count { it.isNotBlank() }
-            var previewValue by remember { mutableFloatStateOf(maxPathsFloat) }
+            val currentPathCount = parseSunnyQUICExtraPaths(uiState.extraPaths).size
+            var previewValue by remember(maxPathsFloat) { mutableFloatStateOf(maxPathsFloat) }
             SliderPreference(
                 value = maxPathsFloat,
                 onValueChange = { viewModel.setMaxPaths(it.roundToInt()) },
@@ -443,4 +469,15 @@ private fun parseOptionalHopDuration(text: String, minimum: Duration): String? {
     if (text.isBlank()) return ""
     val duration = runCatching { parseGoDuration(text) }.getOrNull() ?: return null
     return text.takeIf { duration >= minimum }
+}
+
+private fun parseOptionalExtraPaths(text: String): String? {
+    if (text.isBlank()) return ""
+    if (findInvalidSunnyQUICExtraPathLine(text) != null) {
+        return null
+    }
+    return text.lineSequence()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString("\n")
 }

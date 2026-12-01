@@ -51,6 +51,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -2923,6 +2924,42 @@ class ConfigBuilderTest : HusiKoinTest() {
         }
         assertEquals("server.example.com", override["override_address"]?.jsonPrimitive?.content)
         assertEquals(8443, override["override_port"]?.jsonPrimitive?.int)
+    }
+
+    @Test
+    fun `buildConfig should pre-resolve sunnyquic extra path domains and ignore bind-addr`() = runBlocking {
+        DataStore.serviceMode.set(Key.MODE_PROXY)
+        disableFakeDns()
+        val group = ProxyGroup(name = "group").applyDefaultValues()
+        group.id = SagerDatabase.groupDao.createGroup(group)
+
+        val proxy = ProxyEntity(groupId = group.id, userOrder = 1).putBean(
+            ShadowQUICBean().apply {
+                name = "sunnyquic"
+                serverAddress = "primary.example.com"
+                serverPort = 443
+                subProtocol = ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC
+                extraPaths = listOf(
+                    "  extra-one.example.com:8443  ",
+                    "eth0 -> extra-two.example.com:8443",
+                    "[::]:0 -> [2606:4700:4700::1111]:443",
+                    "1.1.1.1:443",
+                ).joinToString("\n")
+            }.applyDefaultValues(),
+        )
+        proxy.id = SagerDatabase.proxyDao.addProxy(proxy)
+
+        val result = buildConfig(proxy)
+
+        assertNotNull(serverDomainRule(result, "primary.example.com"))
+        assertNotNull(serverDomainRule(result, "extra-one.example.com"))
+        assertNotNull(serverDomainRule(result, "extra-two.example.com"))
+        val allDomains = parseDnsRules(result)
+            .flatMap { it["domain"]?.jsonArray.orEmpty() }
+            .map { it.jsonPrimitive.content }
+        assertFalse("eth0" in allDomains)
+        assertFalse("2606:4700:4700::1111" in allDomains)
+        assertFalse("1.1.1.1" in allDomains)
     }
 
     @Test

@@ -8,11 +8,17 @@ import fr.husi.fmt.BeanConverters
 import fr.husi.ktx.getObject
 import fr.husi.ktx.toJsonMapKxs
 import fr.husi.test.HusiKoinTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ShadowQUICFmtTest : HusiKoinTest() {
@@ -260,6 +266,87 @@ class ShadowQUICFmtTest : HusiKoinTest() {
         assertEquals(current.certificates, incoming.certificates)
         assertEquals(current.extraPaths, incoming.extraPaths)
         assertEquals(current.maxPaths, incoming.maxPaths)
+    }
+
+    @Test
+    fun `buildShadowQUICConfig should trim sunnyquic extra paths and support bind-addr objects`() {
+        val bean = ShadowQUICBean().apply {
+            serverAddress = "example.com"
+            serverPort = 443
+            username = "user"
+            password = "pass"
+            subProtocol = ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC
+            extraPaths = listOf(
+                "  1.1.1.1:8443  ",
+                "eth0 -> extra.example.com:8443",
+                "0.0.0.0:50001 -> [2606:4700:4700::1111]:443",
+            ).joinToString("\n")
+            maxPaths = 0
+        }
+        bean.initializeDefaultValues()
+
+        val config = bean.buildShadowQUICConfig(port = 2080, shouldProtect = false, logLevel = 0)
+        val outbound = Json.parseToJsonElement(config).jsonObject["outbound"]!!.jsonObject
+        val extraPaths = outbound["extra-paths"]!!.jsonArray
+
+        assertEquals(3, extraPaths.size)
+        assertEquals("1.1.1.1:8443", extraPaths[0].jsonPrimitive.content)
+        assertEquals("eth0", extraPaths[1].jsonObject["bind-addr"]?.jsonPrimitive?.content)
+        assertEquals("extra.example.com:8443", extraPaths[1].jsonObject["addr"]?.jsonPrimitive?.content)
+        assertEquals("0.0.0.0:50001", extraPaths[2].jsonObject["bind-addr"]?.jsonPrimitive?.content)
+        assertEquals("[2606:4700:4700::1111]:443", extraPaths[2].jsonObject["addr"]?.jsonPrimitive?.content)
+        assertFalse("max-path-num" in outbound)
+    }
+
+    @Test
+    fun `buildShadowQUICConfig should include primary path in max-path-num and limit active extra paths`() {
+        val bean = ShadowQUICBean().apply {
+            serverAddress = "example.com"
+            serverPort = 443
+            username = "user"
+            password = "pass"
+            subProtocol = ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC
+            extraPaths = "1.1.1.1:8443\n[2606:4700:4700::1111]:8443"
+            maxPaths = 1
+        }
+        bean.initializeDefaultValues()
+
+        val config = bean.buildShadowQUICConfig(port = 2080, shouldProtect = false, logLevel = 0)
+        val outbound = Json.parseToJsonElement(config).jsonObject["outbound"]!!.jsonObject
+        val extraPaths = outbound["extra-paths"]!!.jsonArray
+
+        assertEquals(1, extraPaths.size)
+        assertEquals("1.1.1.1:8443", extraPaths[0].jsonPrimitive.content)
+        assertEquals(2, outbound["max-path-num"]?.jsonPrimitive?.int)
+    }
+
+    @Test
+    fun `parseSunnyQUICExtraPathLine and findInvalidSunnyQUICExtraPathLine should validate paths`() {
+        assertEquals(
+            SunnyQUICExtraPath(bindAddr = null, addr = "example.com:8443"),
+            parseSunnyQUICExtraPathLine("  example.com:8443 "),
+        )
+        assertEquals(
+            SunnyQUICExtraPath(bindAddr = "Wi-Fi", addr = "[::1]:8443"),
+            parseSunnyQUICExtraPathLine("Wi-Fi -> [::1]:8443"),
+        )
+        assertEquals(
+            SunnyQUICExtraPath(bindAddr = "[::]:0", addr = "1.1.1.1:443"),
+            parseSunnyQUICExtraPathLine("[::]:0 -> 1.1.1.1:443"),
+        )
+        assertNull(
+            findInvalidSunnyQUICExtraPathLine(
+                "example.com:8443\n\neth0 -> [2606:4700:4700::1111]:443",
+            ),
+        )
+
+        assertEquals(1, findInvalidSunnyQUICExtraPathLine("example.com"))
+        assertEquals(2, findInvalidSunnyQUICExtraPathLine("1.1.1.1:443\n192.168.1.1 -> example.com:443"))
+        assertEquals(1, findInvalidSunnyQUICExtraPathLine("[::1] -> example.com:443"))
+        assertEquals(1, findInvalidSunnyQUICExtraPathLine(" -> example.com:443"))
+        assertEquals(1, findInvalidSunnyQUICExtraPathLine("eth0 -> "))
+        assertEquals(1, findInvalidSunnyQUICExtraPathLine("eth0 -> a -> example.com:443"))
+        assertEquals(1, findInvalidSunnyQUICExtraPathLine("example.com:70000"))
     }
 
 }

@@ -502,6 +502,8 @@
     <string name="mtu_discovery">Path Maxium MTU Discovery</string>
     <string name="blackhole_detection">Blackhole Detection</string>
     <string name="extra_paths">Extra Paths</string>
+    <string name="extra_paths_hint">One path per line: host:port or bind-addr -&gt; host:port (bind-addr can be ip:port or an interface name).</string>
+    <string name="extra_paths_invalid">Invalid path on line %1$d: expected host:port or bind-addr -&gt; host:port.</string>
     <string name="extra_paths_max">Max Extra Paths Count</string>
     <string name="remote_connect_failed">Failed to connect to %1$s</string>
     <string name="remote_disconnected_from">Disconnected from %1$s</string>
