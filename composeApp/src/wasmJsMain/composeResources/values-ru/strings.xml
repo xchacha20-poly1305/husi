@@ -25,4 +25,12 @@
     <string name="clash_dns_authority">Авторитетные записи</string>
     <string name="clash_dns_additional">Дополнительные записи</string>
     <string name="clash_dns_ttl">TTL: %1$s сек.</string>
+    <string name="web_light_theme">Светлая тема</string>
+    <string name="web_dark_theme">Тёмная тема</string>
+    <string name="web_reconnect">Переподкл.</string>
+    <string name="web_connect_current_site">Подкл. к этому сайту</string>
+    <string name="web_current_server">Текущий сервер</string>
+    <string name="remote_server_url">API URL</string>
+    <string name="web_testing_connection">Проверка связи…</string>
+    <string name="web_terminal_not_ready">Терманал ещё не был загружен</string>
 </resources>
