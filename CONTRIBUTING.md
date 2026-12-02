@@ -42,7 +42,7 @@ Always use the root `Makefile` targets when one covers your task instead of asse
 | `make apk_debug` | Build Android debug APK (`make apk` for release) |
 | `make test` | Run all tests (`test_gradle` + `test_web` + `test_go` + `test_zig`) |
 | `make test_gradle` | `./gradlew :composeApp:desktopTest` (JUnit5) |
-| `make test_web` | `./gradlew :composeApp:wasmJsBrowserTest` (`commonTest` + `wasmJsTest` in headless Chrome) |
+| `make test_web` | `./gradlew :composeApp:wasmJsBrowserTest` (`commonTest` + `wasmJsTest` in Playwright Chromium, Firefox and WebKit) |
 | `make test_go` | `cd libcore && go test -v -count=1 -tags with_quic,badlinkname -ldflags=-checklinkname=0 ./...` |
 | `make test_zig` | `zig build test` in `launcher/` |
 | `make lint_go` | `golangci-lint` across Linux (`CGO_ENABLED=0`), Android, Windows (`CGO_ENABLED=0`), and Darwin |
@@ -62,6 +62,26 @@ Useful single-target commands:
 # Run a single Go test
 cd libcore && go test -tags with_quic,badlinkname -ldflags=-checklinkname=0 -run TestName ./pkg/...
 ```
+
+### Playwright browser tests
+
+`make test_web` runs in Playwright's Chromium, Firefox and WebKit. Playwright downloads the browsers but not their system dependencies; on distributions it supports, install them first:
+
+```shell
+npx --yes playwright@1.61.0 install-deps chromium firefox webkit  # match Kotlin's Playwright version
+make test_web
+```
+
+On other Linux distributions, Playwright falls back to its Ubuntu build, and WebKit may fail to load libraries the host lacks or ships in incompatible versions (ICU, libxml2, Flite, WOFF). After a first `make test_web` has downloaded the browsers, extract the Ubuntu libraries into the WebKit cache (Linux x86_64; needs `dpkg-deb`, nothing is installed system-wide):
+
+```shell
+python3 buildScript/playwright_workaround.py  # or pass a webkit-<revision> directory
+make test_web
+```
+
+Re-run it whenever Playwright downloads a new WebKit.
+
+Reports are in `composeApp/build/reports/tests/wasmJsBrowserTest/` and `composeApp/build/test-results/wasmJsBrowserTest/`. Tests must use isolated browser storage and test backends; never point them at the user's real daemon or change host proxy/network settings.
 
 ### Simulated backend (`husi-core demo`)
 

@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 
 internal class IndexedDbRemoteServerStore(databaseName: String = "husi-remote") : RemoteServerStore {
-    private val storage = createStorage(databaseName)
+    private val storage = HusiBrowser.createRemoteServerStorage(databaseName)
 
     override fun observe(): Flow<List<RemoteServer>> = callbackFlow {
         val subscription = storage.subscribe { trySend(Unit) }
@@ -51,8 +51,10 @@ private external interface StorageSubscription : JsAny {
     fun close()
 }
 
-@JsFun("(name) => husiBrowser.createRemoteServerStorage(name)")
-private external fun createStorage(name: String): ServerStorage
+@JsModule("./browser.js")
+private external object HusiBrowser {
+    fun createRemoteServerStorage(name: String): ServerStorage
+}
 
 @JsFun("(value) => value")
 private external fun stringValue(value: JsString): String

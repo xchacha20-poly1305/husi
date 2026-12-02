@@ -1,8 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-// webpack.config.d is also applied to the Karma test webpack config, which has
-// no `output` and does not emit the dashboard index.html.
+// Only emit the dashboard index.html for webpack builds with an output config.
 if (config.output) {
     config.output.crossOriginLoading = "anonymous";
     config.plugins.push({

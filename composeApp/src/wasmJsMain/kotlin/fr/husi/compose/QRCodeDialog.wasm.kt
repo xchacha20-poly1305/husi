@@ -44,7 +44,7 @@ actual fun QRCodeDialog(
     var pngBytes by remember(url) { mutableStateOf<ByteArray?>(null) }
     LaunchedEffect(url) {
         try {
-            val bytes = Base64.decode(toStringValue(qrPng(url).await()).substringAfter(','))
+            val bytes = Base64.decode(toStringValue(HusiBrowser.qrPng(url).await()).substringAfter(','))
             image = decodeSkiaImage(bytes)
             pngBytes = bytes
         } catch (failure: Exception) {
@@ -88,7 +88,9 @@ actual fun QRCodeDialog(
     )
 }
 
-@JsFun("(value) => husiBrowser.qrPng(value)")
-private external fun qrPng(value: String): Promise<JsString>
+@JsModule("./browser.js")
+private external object HusiBrowser {
+    fun qrPng(value: String): Promise<JsString>
+}
 
 @JsFun("(value) => value") private external fun toStringValue(value: JsString): String

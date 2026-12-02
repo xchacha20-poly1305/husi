@@ -32,7 +32,7 @@ internal interface ClashApi {
 }
 
 internal class ClashBridge(url: String, secret: String) : ClashApi {
-    private val session = createClashSession(url, secret, Logs::d)
+    private val session = ClashBrowserBridge.createClashSession(url, secret, Logs::d)
     private var nextRequestId = 0
 
     override suspend fun <T> request(request: ClashRequest<T>): T {
@@ -96,12 +96,14 @@ private external interface ClashSubscription : JsAny {
     fun close()
 }
 
-@JsFun("(url, secret, logDebug) => husiBrowser.createClashSession(url, secret, logDebug)")
-private external fun createClashSession(
-    url: String,
-    secret: String,
-    logDebug: (String) -> Unit,
-): ClashBrowserSession
+@JsModule("./browser.js")
+private external object ClashBrowserBridge {
+    fun createClashSession(
+        url: String,
+        secret: String,
+        logDebug: (String) -> Unit,
+    ): ClashBrowserSession
+}
 
 @JsFun("value => value")
 private external fun toKotlinString(value: JsString): String

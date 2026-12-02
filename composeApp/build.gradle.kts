@@ -3,8 +3,8 @@ import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.INT
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.gradle.jvm.tasks.Jar
+import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
@@ -389,10 +389,20 @@ kotlin {
 
     jvm("desktop")
 
-    @OptIn(ExperimentalWasmDsl::class)
+    @OptIn(ExperimentalJsTestDsl::class)
     wasmJs {
+        compilerOptions {
+            freeCompilerArgs.add("-Xwasm-use-new-exception-proposal")
+        }
         browser {
-            commonWebpackConfig { outputFileName = "husi.js" }
+            test {
+                chromium()
+                firefox()
+                webkit()
+            }
+            commonWebpackConfig {
+                outputFileName = "husi.js"
+            }
         }
         binaries.executable()
     }
@@ -773,7 +783,7 @@ tasks.withType<Test>().configureEach {
 tasks.withType<AbstractCopyTask>().matching {
     it.name.startsWith("wasmJsBrowser") && it.name.endsWith("Distribution")
 }.configureEach {
-    exclude("index.template.html", "loading-indicator.js", "loading-indicator.css")
+    exclude("browser.js", "index.template.html", "loading-indicator.js", "loading-indicator.css")
 }
 
 val webZip = tasks.register<Zip>("webZip") {

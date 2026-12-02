@@ -52,10 +52,20 @@ jobs:
           build-cache-name: web
       - name: Collect dashboard licenses
         run: make aboutlibraries_web
+      - name: Install browser test dependencies
+        run: npx --yes playwright@1.61.0 install-deps chromium firefox webkit
       - name: Build and check dashboard
         env:
           BUILD_PLUGIN: none
         run: ./gradlew :composeApp:webZip :composeApp:wasmJsBrowserTest --build-cache
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: web-test-results
+          path: |
+            composeApp/build/reports/tests/wasmJsBrowserTest/
+            composeApp/build/test-results/wasmJsBrowserTest/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v7
         with:
           name: dashboard

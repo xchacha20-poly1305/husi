@@ -287,7 +287,7 @@ private fun openBrowserRpc(
         ?.coerceIn(1, Int.MAX_VALUE.toLong())
         ?.toInt()
         ?: 0
-    val exchange = openGrpcWeb(
+    val exchange = GrpcBrowserBridge.openGrpcWeb(
         url,
         path,
         Json.encodeToString(metadata),
@@ -327,11 +327,13 @@ private external interface JsGrpcWebExchange : JsAny {
     fun close()
 }
 
-@JsFun("(url, path, metadata, body, timeout) => husiBrowser.openGrpcWeb(url, path, metadata, body, timeout)")
-private external fun openGrpcWeb(
-    url: String,
-    path: String,
-    metadata: String,
-    body: BrowserBytes?,
-    timeout: Int,
-): JsGrpcWebExchange
+@JsModule("./browser.js")
+private external object GrpcBrowserBridge {
+    fun openGrpcWeb(
+        url: String,
+        path: String,
+        metadata: String,
+        body: BrowserBytes?,
+        timeout: Int,
+    ): JsGrpcWebExchange
+}

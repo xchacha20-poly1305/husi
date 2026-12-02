@@ -1,6 +1,6 @@
 [versions]
 ksp = "2.3.14"
-kotlinComposePlugin = "2.4.21"
+kotlinComposePlugin = "2.5.0"
 clikt = "5.2.1"
 composeMultiplatform = "1.12.2"
 composeMaterial3 = "1.12.0-alpha03"
@@ -46,7 +46,7 @@ nucleus = "2.5.18"
 composeNativeTray = "2.1.7"
 agp = "9.5.3"
 desugarJdkLibs = "2.1.5"
-kotlinGradlePlugin = "2.4.21"
+kotlinGradlePlugin = "2.5.0"
 haze = "2.1.0"
 
 [libraries]

@@ -23,7 +23,6 @@ await copyFile("node_modules/@kyralabs/m3e-elements/LICENSE", "dist/loading-indi
 await build({
     entryPoints: ["src/index.ts"],
     bundle: true,
-    format: "iife",
-    globalName: "husiBrowser",
+    format: "esm",
     outfile: "dist/browser.js",
 });
