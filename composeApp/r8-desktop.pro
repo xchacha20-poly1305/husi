@@ -93,7 +93,7 @@
 # Every other optimization pass stays on.
 -optimizations !method/specialization/*,!method/generalization/*,!field/specialization/*,!field/generalization/*
 
-# Nucleus talks to the Linux desktop (tray, notifications, dark mode) over DBus,
+# Nucleus talks to the Linux desktop (notifications, dark mode) over DBus,
 # and dbus-java finds its transport through ServiceLoader, so the shrinker sees
 # no caller and deletes org.freedesktop.dbus.transport.** wholesale:
 #   ServiceConfigurationError: Provider

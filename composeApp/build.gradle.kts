@@ -136,10 +136,6 @@ data class DesktopTarget(
         setOf(
             "com/sun/jna/${platform.jnaName}-${arch.jnaName}/",
         )
-    val composeTrayNativeKeepPrefixes: Set<String> =
-        setOf(
-            "composetray/native/${platform.jnaName}-${arch.nucleusName}/",
-        )
     val nucleusNativeKeepPrefixes: Set<String> =
         setOf(
             "nucleus/native/${platform.jnaName}-${arch.nucleusName}/",
@@ -544,7 +540,7 @@ kotlin {
                 implementation(libs.clikt)
                 implementation(libs.jna)
                 implementation(libs.kotlinx.coroutines.swing)
-                implementation(libs.nucleus.composetray)
+                implementation(libs.nucleus.tray)
                 implementation(libs.nucleus.core.runtime)
                 implementation(libs.nucleus.notification)
                 implementation(libs.nucleus.darkmode.detector)
@@ -698,7 +694,6 @@ tasks.matching { it.name == "packageReleaseUberJarForCurrentOS" }.configureEach 
 
         val nativeKeepPrefixes = desktopTarget.nativeKeepPrefixes
         val jnaNativeKeepPrefixes = desktopTarget.jnaNativeKeepPrefixes
-        val composeTrayNativeKeepPrefixes = desktopTarget.composeTrayNativeKeepPrefixes
         val nucleusNativeKeepPrefixes = desktopTarget.nucleusNativeKeepPrefixes
         val ghosttyNativePrefix = desktopTarget.ghosttyNativePrefix
         val ghosttyNativeKeepPrefix = desktopTarget.ghosttyNativeKeepPrefix
@@ -723,14 +718,6 @@ tasks.matching { it.name == "packageReleaseUberJarForCurrentOS" }.configureEach 
                         entryPath.endsWith(".jnilib") ||
                         entryPath.endsWith(".a"))
             if (isJnaNativeBinary && jnaNativeKeepPrefixes.none(entryPath::startsWith)) {
-                exclude()
-                return@eachFile
-            }
-
-            if (
-                entryPath.startsWith("composetray/native/") &&
-                composeTrayNativeKeepPrefixes.none(entryPath::startsWith)
-            ) {
                 exclude()
                 return@eachFile
             }

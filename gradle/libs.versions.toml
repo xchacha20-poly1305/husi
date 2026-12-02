@@ -42,8 +42,7 @@ hiddenApiBypass = "6.2"
 aboutlibraries = "15.3.0"
 buildkonfig = "0.24.1"
 androidxTv = "1.1.0"
-nucleus = "2.5.18"
-composeNativeTray = "2.1.7"
+nucleus = "3.0.0"
 agp = "9.5.3"
 desugarJdkLibs = "2.1.5"
 kotlinGradlePlugin = "2.5.0"
@@ -117,7 +116,7 @@ koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
 koin-android = { module = "io.insert-koin:koin-android" }
 koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel" }
 koin-compose-navigation3 = { module = "io.insert-koin:koin-compose-navigation3" }
-nucleus-composetray = { module = "dev.nucleusframework:composenativetray", version.ref = "composeNativeTray" }
+nucleus-tray = { module = "dev.nucleusframework:nucleus.tray", version.ref = "nucleus" }
 nucleus-core-runtime = { module = "dev.nucleusframework:nucleus.core-runtime", version.ref = "nucleus" }
 nucleus-notification = { module = "dev.nucleusframework:nucleus.notification-common", version.ref = "nucleus" }
 nucleus-darkmode-detector = { module = "dev.nucleusframework:nucleus.darkmode-detector", version.ref = "nucleus" }
