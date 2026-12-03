@@ -13,6 +13,7 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.NetworkInterface
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val PRIORITY_WIFI = 0
 private const val PRIORITY_CELLULAR = 1
@@ -20,7 +21,7 @@ private const val PRIORITY_OTHER = 2
 private const val PRIORITY_VPN = 3
 
 @Composable
-actual fun rememberLoadPlatformNetworkInfo(): suspend () -> Triple<List<NetworkInterfaceInfo>, String?, String?> {
+actual fun rememberLoadPlatformNetworkInfo(): suspend () -> PlatformNetworkInfo {
     val context = LocalContext.current
     val connectivity = remember(context) {
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -32,11 +33,11 @@ actual fun rememberLoadPlatformNetworkInfo(): suspend () -> Triple<List<NetworkI
 
 private suspend fun buildPlatformNetworkInfo(
     connectivity: ConnectivityManager,
-): Triple<List<NetworkInterfaceInfo>, String?, String?> = withContext(Dispatchers.IO) {
+): PlatformNetworkInfo = withContext(Dispatchers.IO) {
     @Suppress("DEPRECATION") val networks = connectivity.allNetworks.toList().ifEmpty {
         connectivity.activeNetwork?.let(::listOf).orEmpty()
     }
-    if (networks.isEmpty()) return@withContext Triple(emptyList(), null, null)
+    if (networks.isEmpty()) return@withContext PlatformNetworkInfo()
 
     val interfaces = mutableListOf<Pair<Int, Pair<NetworkInterfaceInfo, List<InetAddress>>>>()
     val knownNames = mutableSetOf<String>()
@@ -53,7 +54,7 @@ private suspend fun buildPlatformNetworkInfo(
             }
         }
         val hosts = addressPairs.map { it.first }
-        val addresses = addressPairs.map { (address, prefix) -> address.toPrefix(prefix) }
+        val addresses = addressPairs.map { [address, prefix] -> address.toPrefix(prefix) }
         val priority = when {
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> PRIORITY_VPN
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> PRIORITY_WIFI
@@ -70,7 +71,7 @@ private suspend fun buildPlatformNetworkInfo(
         findWifiInterfaceFallback(knownNames)?.let { interfaces += PRIORITY_WIFI to it }
     }
 
-    if (interfaces.isEmpty()) return@withContext Triple(emptyList(), null, null)
+    if (interfaces.isEmpty()) return@withContext PlatformNetworkInfo()
 
     val sortedInterfaces = interfaces.sortedWith(
         compareBy<Pair<Int, Pair<NetworkInterfaceInfo, List<InetAddress>>>> { it.first }
@@ -95,7 +96,7 @@ private suspend fun buildPlatformNetworkInfo(
         }
     }
 
-    Triple(interfaceInfos, ipv4, ipv6)
+    PlatformNetworkInfo(interfaceInfos, ipv4, ipv6)
 }
 
 private suspend fun loadInterfaceAddresses(interfaceName: String): List<Pair<InetAddress, Short>> {
@@ -104,7 +105,7 @@ private suspend fun loadInterfaceAddresses(interfaceName: String): List<Pair<Ine
             NetworkInterface.getByName(interfaceName)?.interfaceAddresses?.map { it.address to it.networkPrefixLength }
         }.getOrNull()?.filter { it.first != null }
         if (!addresses.isNullOrEmpty()) return addresses
-        delay(100)
+        delay(100.milliseconds)
     }
     return emptyList()
 }
@@ -129,7 +130,7 @@ private suspend fun findWifiInterfaceFallback(
         }
         if (addressPairs.isEmpty()) continue
         val hosts = addressPairs.map { it.first }
-        val addresses = addressPairs.map { (address, prefix) -> address.toPrefix(prefix) }
+        val addresses = addressPairs.map { [address, prefix] -> address.toPrefix(prefix) }
         return NetworkInterfaceInfo(
             name = name,
             addresses = addresses,

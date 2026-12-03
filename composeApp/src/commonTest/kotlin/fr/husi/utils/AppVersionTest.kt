@@ -13,7 +13,7 @@ class AppVersionTest {
     }
 
     private fun assertAscending(versions: List<String>) {
-        versions.zipWithNext().forEach { (older, newer) ->
+        versions.zipWithNext().forEach { [older, newer] ->
             assertTrue(version(newer) > version(older), "$newer should be newer than $older")
             assertTrue(version(older) < version(newer), "$older should be older than $newer")
         }

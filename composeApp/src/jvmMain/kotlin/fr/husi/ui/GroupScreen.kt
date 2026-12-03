@@ -307,7 +307,7 @@ fun GroupScreen(
         text = { Text(stringResource(Res.string.update_all_subscription)) },
     )
 
-    qrDialogData?.let { (url, name) ->
+    qrDialogData?.let { [url, name] ->
         QRCodeDialog(
             url = url,
             name = name,

@@ -34,8 +34,8 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
 
     override suspend fun init() {
         super.init()
-        pluginConfigs.forEach { (_, plugin) ->
-            val (_, content) = plugin
+        pluginConfigs.forEach { [_, plugin] ->
+            (val content) = plugin
             Logs.d(content)
         }
     }

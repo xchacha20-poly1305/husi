@@ -366,7 +366,7 @@ internal fun DashboardContent(
                                             ) {
                                                 DropdownMenuSectionHeader(stringResource(Res.string.sort_mode))
                                                 val sortModes = TrafficSortMode.values
-                                                for ((i, sortMode) in sortModes.withIndex()) {
+                                                for ([i, sortMode] in sortModes.withIndex()) {
                                                     val text = when (sortMode) {
                                                         TrafficSortMode.START -> Res.string.by_time
                                                         TrafficSortMode.INBOUND -> Res.string.by_inbound
@@ -494,7 +494,7 @@ internal fun DashboardContent(
                             selectedTabIndex = pagerState.currentPage,
                             containerColor = Color.Transparent,
                         ) {
-                            for ((index, tab) in DashboardPage.entries.withIndex()) {
+                            for ([index, tab] in DashboardPage.entries.withIndex()) {
                                 Tab(
                                     text = {
                                         Text(
@@ -712,7 +712,7 @@ private fun ProxySetOrderMenuItems(
 ) {
     DropdownMenuSectionHeader(stringResource(Res.string.sort_mode))
     val orders = ProxySetOrder.values
-    for ((i, order) in orders.withIndex()) {
+    for ([i, order] in orders.withIndex()) {
         val text = when (order) {
             ProxySetOrder.ORIGIN -> Res.string.group_order_origin
             ProxySetOrder.BY_NAME -> Res.string.group_order_by_name

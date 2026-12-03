@@ -275,7 +275,7 @@ class AppHttpClientTest {
             .code(code)
             .message("")
             .body(body.toResponseBody("text/plain".toMediaType()))
-        for ((name, value) in headers) {
+        for ([name, value] in headers) {
             builder.header(name, value)
         }
         return builder.build()

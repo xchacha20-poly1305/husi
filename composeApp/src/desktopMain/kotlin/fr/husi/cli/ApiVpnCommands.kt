@@ -121,7 +121,7 @@ internal class ApiVpnStatusCommand<E : Any>(
             writeStderrLine("no ${protocol.name} endpoint is configured")
             return@withClient
         }
-        for ((index, endpoint) in endpoints.withIndex()) {
+        for ([index, endpoint] in endpoints.withIndex()) {
             if (index > 0) println()
             val block = BlockWriter()
             block.addLine("Endpoint", endpoint.tag)

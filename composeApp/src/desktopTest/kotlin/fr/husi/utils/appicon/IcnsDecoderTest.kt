@@ -52,7 +52,7 @@ class IcnsDecoderTest {
         val buffer = ByteBuffer.allocate(total).order(ByteOrder.BIG_ENDIAN)
         buffer.put("icns".toByteArray(Charsets.US_ASCII))
         buffer.putInt(total)
-        for ((type, data) in chunks) {
+        for ([type, data] in chunks) {
             buffer.put(type.toByteArray(Charsets.US_ASCII))
             buffer.putInt(8 + data.size)
             buffer.put(data)

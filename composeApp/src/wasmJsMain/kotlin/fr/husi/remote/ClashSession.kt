@@ -231,7 +231,7 @@ internal class ClashSession(
         if (closed) return
 
         dashboard = dashboard.copy(
-            proxySets = proxies.mapNotNull { (name, proxy) ->
+            proxySets = proxies.mapNotNull { [name, proxy] ->
                 val members = proxy.members ?: return@mapNotNull null
                 val ranksByNode = if (proxy.isSmartGroup) {
                     weights[name]?.associateBy { it.name }.orEmpty()
@@ -389,7 +389,7 @@ internal class ClashConnectionTracker {
             active[id] = upload to download
         }
 
-        for ((id, record) in records.toMap()) {
+        for ([id, record] in records.toMap()) {
             if (id !in active && !record.isClosed) {
                 records[id] = record.copy(
                     closedAt = formatConnectionTime(now),

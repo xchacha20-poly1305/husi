@@ -76,7 +76,7 @@ private data class ConnectionQuery(
 
 @Stable
 class DashboardViewModel(
-    private val loadPlatformNetworkInfo: suspend () -> Triple<List<NetworkInterfaceInfo>, String?, String?>,
+    private val loadPlatformNetworkInfo: suspend () -> PlatformNetworkInfo,
     coreClient: CoreClient? = null,
     private val remoteControl: RemoteControlManager? = null,
     private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -146,7 +146,7 @@ class DashboardViewModel(
         viewModelScope.launch(computeDispatcher) {
             combine(connectionSnapshot, connectionQuery, ::Pair)
                 .conflate()
-                .collect { (snapshot, query) ->
+                .collect { [snapshot, query] ->
                     val visible = visibleConnections(snapshot, query)
                     uiState.update { state ->
                         state.copy(
@@ -172,7 +172,7 @@ class DashboardViewModel(
         viewModelScope.launch(computeDispatcher) {
             combine(latestProxySets, proxySetQuery, ::Pair)
                 .conflate()
-                .collect { (sets, query) ->
+                .collect { [sets, query] ->
                     uiState.update { state ->
                         state.copy(
                             proxySets = sets.filterBy(query),
@@ -679,7 +679,7 @@ class DashboardViewModel(
             synchronized(connectionLock) {
                 connections.clear()
                 closedConnectionOrder.clear()
-                for ((id, detail) in resetEntries) {
+                for ([id, detail] in resetEntries) {
                     putConnectionLocked(id, detail)
                 }
                 evictOverflowClosedConnectionsLocked()

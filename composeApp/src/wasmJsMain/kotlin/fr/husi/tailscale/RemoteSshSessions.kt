@@ -38,7 +38,7 @@ internal class RemoteSshSessions(private val remote: RemoteState) {
     init {
         scope.launch {
             snapshotFlow { remote.selected?.id to remote.connected }
-                .collect { (_, connected) ->
+                .collect { [_, connected] ->
                     if (!connected) {
                         closeAll()
                     }

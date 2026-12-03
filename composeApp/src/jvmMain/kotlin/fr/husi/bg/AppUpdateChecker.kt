@@ -139,7 +139,7 @@ class AppUpdateChecker internal constructor(
     }
 
     private suspend fun fetchRelease(acceptPreRelease: Boolean): GithubRelease? {
-        val (owner, repo) = repository.split('/', limit = 2)
+        val [owner, repo] = repository.split('/', limit = 2)
         val userAgent = buildUserAgent()
         val authorization = DataStore.appUpdateToken.get().blankAsNull()?.let { "Bearer $it" }
         val options = HttpRequestOptions(proxy = localHttpProxy())

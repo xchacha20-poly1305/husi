@@ -112,7 +112,9 @@ internal abstract class ApiClientCommand(name: String) : CliktCommand(name) {
                 }
             }
         } finally {
-            runCatching { runBlocking { client.close() } }
+            val _ = runCatching {
+                runBlocking { client.close() }
+            }
         }
     }
 
@@ -206,7 +208,7 @@ private class ApiStatusCommand : ApiClientCommand("status") {
             echo("The core host sent no status sample.", err = true)
             throw ProgramResult(1)
         }
-        val (serviceStatus, startedAt) = coroutineScope {
+        val [serviceStatus, startedAt] = coroutineScope {
             val serviceStatusDeferred = async {
                 runCatching {
                     withTimeout(CLI_STREAM_TIMEOUT) { client.subscribeServiceStatus().first() }
@@ -511,7 +513,7 @@ private class ApiConnectionListCommand : ApiClientCommand("list") {
         val (connections, rates) = if (sampleRates) {
             fetchConnectionsAndRates(client)
         } else {
-            fetchConnections(client) to emptyMap()
+            ConnectionsWithRates(fetchConnections(client))
         }
         val table = TableWriter(
             header = columns.map { it.header },
@@ -988,7 +990,7 @@ private fun connectionDestination(connection: Connection): String {
     val destination = connection.destination
     val domain = connection.domain
     if (domain.isEmpty()) return destination
-    val (_, port) = splitAddress(destination) ?: return domain
+    (val port) = splitAddress(destination) ?: return domain
     return joinAddress(domain, port)
 }
 
@@ -1017,21 +1019,26 @@ private suspend fun fetchConnections(client: CoreClient): List<Connection> {
         }.sortedBy { it.createdAt }
 }
 
+private data class ConnectionsWithRates(
+    val connections: List<Connection>,
+    val rates: Map<String, ConnectionRate> = emptyMap(),
+)
+
 private suspend fun fetchConnectionsAndRates(
     client: CoreClient,
-): Pair<List<Connection>, Map<String, ConnectionRate>> {
+): ConnectionsWithRates {
     val batches = withTimeout(CLI_STREAM_TIMEOUT) {
         client.subscribeConnections(1.seconds).dropWhile { !it.reset }.take(2).toList()
     }
-    val snapshot = batches.firstOrNull() ?: return emptyList<Connection>() to emptyMap()
+    val snapshot = batches.firstOrNull() ?: return ConnectionsWithRates(emptyList())
     val connections = snapshot.events
-            .mapNotNull { event ->
-                event.connection
-            }.sortedBy { it.createdAt }
+        .mapNotNull { event ->
+            event.connection
+        }.sortedBy { it.createdAt }
     val rates = batches.getOrNull(1)?.events.orEmpty().associate { event ->
         event.id to ConnectionRate(event.uplinkDelta, event.downlinkDelta)
     }
-    return connections to rates
+    return ConnectionsWithRates(connections, rates)
 }
 
 private suspend fun fetchGroups(client: CoreClient): List<Group> {

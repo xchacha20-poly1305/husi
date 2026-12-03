@@ -257,7 +257,7 @@ class TrustTunnelLinkTest {
     fun `parse ignores a multibyte tag whose low byte matches tls profile`() {
         // Tag 0x110 (two-byte varint 0x41 0x10) must not truncate to 0x10 (TAG_TLS_PROFILE).
         val payload = Buffer()
-        for ((tag, value) in minimalServerRecords) {
+        for ([tag, value] in minimalServerRecords) {
             payload.writeQuicVarint(tag)
             payload.writeQuicVarint(value.size.toLong())
             payload.write(value)
@@ -405,7 +405,7 @@ class TrustTunnelLinkTest {
             0x05 to "",
             0x06 to "",
         )
-        for ((id, fingerprint) in expected) {
+        for ([id, fingerprint] in expected) {
             val bean = parseTrustTunnel(link(versionRecord(2), *minimalServerRecords, TAG_TLS_PROFILE to bytes(id)))
             assertEquals(fingerprint, bean.utlsFingerprint, "profile ID=$id")
         }
@@ -440,7 +440,7 @@ class TrustTunnelLinkTest {
             SingBoxOptions.FINGERPRINT_RANDOMIZED to null,
             "" to null,
         )
-        for ((fingerprint, id) in expectedIds) {
+        for ([fingerprint, id] in expectedIds) {
             bean.utlsFingerprint = fingerprint
             val expectedLink = if (id == null) {
                 link(*records)
@@ -515,7 +515,7 @@ class TrustTunnelLinkTest {
 
     private fun link(vararg records: Pair<Long, ByteString>): String {
         val payload = Buffer()
-        for ((tag, value) in records) {
+        for ([tag, value] in records) {
             payload.writeQuicVarint(tag)
             payload.writeQuicVarint(value.size.toLong())
             payload.write(value)

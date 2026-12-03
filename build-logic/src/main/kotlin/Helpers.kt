@@ -15,6 +15,7 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.register
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.io.File
 import java.util.Base64
 import java.util.Locale
@@ -157,6 +158,11 @@ fun Project.setupCommon() {
 
 fun Project.setupKotlinCommon() {
     setupCommon()
+    tasks.withType(KotlinCompile::class.java).configureEach {
+        compilerOptions {
+            freeCompilerArgs.add("-Xname-based-destructuring=complete")
+        }
+    }
 }
 
 fun Project.setupAppCommon() {

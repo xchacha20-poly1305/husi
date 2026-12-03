@@ -212,10 +212,15 @@ fun Rule_Default.checkEmpty(): Boolean {
     return true
 }
 
+data class ParsedProcessRules(
+    val packageNames: LinkedHashSet<String>,
+    val processRules: List<RuleItem>,
+)
+
 fun parseRuleProcessRules(
     packages: Set<String>,
     defaultToPackage: Boolean,
-): Pair<LinkedHashSet<String>, List<RuleItem>> {
+): ParsedProcessRules {
     val packageNames = LinkedHashSet<String>()
     val processRules = ArrayList<RuleItem>(packages.size)
     for (rawItem in packages) {
@@ -246,7 +251,7 @@ fun parseRuleProcessRules(
             }
         }
     }
-    return packageNames to processRules
+    return ParsedProcessRules(packageNames, processRules)
 }
 
 fun Rule_Default.makeProcessRule(list: List<RuleItem>) {
@@ -364,7 +369,7 @@ private fun List<AssetEntity>.customAssetsByTag(): Map<String, AssetEntity> {
 
 private fun RuleSetSource.Local.buildLocalRuleSets(sorted: List<String>): List<RuleSet_Local> {
     val customTags = assets.customAssetsByTag().keys
-    val (assetTags, managedTags) = sorted.partition { customTags.contains(it) }
+    val [assetTags, managedTags] = sorted.partition { customTags.contains(it) }
 
     return buildList {
         if (managedTags.isNotEmpty()) {
@@ -385,10 +390,10 @@ private fun buildLocalRuleSet(tags: List<String>, dir: String) = RuleSet_Local()
 
 private fun RuleSetSource.Remote.buildRemoteRuleSets(sorted: List<String>): List<RuleSet_Remote> {
     val assetsByTag = assets.customAssetsByTag().filterValues { it.url.isNotBlank() }
-    val (assetTags, repositoryTags) = sorted.partition { assetsByTag.containsKey(it) }
+    val [assetTags, repositoryTags] = sorted.partition { assetsByTag.containsKey(it) }
 
     val repositoryRuleSets = repositoryTags.groupBy { it.startsWith(GEOIP_TAG_PREFIX) }
-        .map { (isIP, tags) ->
+        .map { [isIP, tags] ->
             val prefix = if (isIP) {
                 geoipPrefix
             } else {
@@ -412,15 +417,17 @@ private fun RuleSetSource.Remote.buildRemoteRuleSets(sorted: List<String>): List
         }
     }
 
-    return repositoryRuleSets +
-            tagsByPattern.map { (pattern, tags) ->
-                remoteRuleSet(tags = tags, url = pattern)
-            } +
-            literalAssets.sortedBy { (_, url) ->
-                url
-            }.map { (tag, url) ->
-                remoteRuleSet(tags = listOf(tag), url = url)
-            }
+    return buildList {
+        addAll(repositoryRuleSets)
+        tagsByPattern.mapTo(this) { [pattern, tags] ->
+            remoteRuleSet(tags = tags, url = pattern)
+        }
+        literalAssets.sortedBy { [_, url] ->
+            url
+        }.mapTo(this) { [tag, url] ->
+            remoteRuleSet(tags = listOf(tag), url = url)
+        }
+    }
 }
 
 private fun remoteRuleSet(tags: List<String>, url: String) = RuleSet_Remote().apply {

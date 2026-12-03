@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.flow
 internal actual fun platformPluginsFlow(): Flow<List<PluginDisplay>> = flow {
     PackageCache.awaitLoadSync()
     val list = buildList {
-        for ((packageName, plugin) in PackageCache.installedPluginPackages) try {
+        for ([packageName, plugin] in PackageCache.installedPluginPackages) try {
             val id = plugin.providers!![0].loadString(Plugins.METADATA_KEY_ID)
             if (id.isNullOrBlank()) continue
             add(

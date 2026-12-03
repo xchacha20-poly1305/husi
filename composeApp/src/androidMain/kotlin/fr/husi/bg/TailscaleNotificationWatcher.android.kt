@@ -90,7 +90,7 @@ object TailscaleNotificationWatcher {
             return
         }
         val repository = resolveRepository()
-        val (notificationId, text) = when (notice) {
+        val [notificationId, text] = when (notice) {
             is TailscaleNotice.FilesReceived -> FILES_RECEIVED_NOTIFICATION_ID to repository.getPluralString(
                 Res.plurals.taildrop_received_notification,
                 notice.count,

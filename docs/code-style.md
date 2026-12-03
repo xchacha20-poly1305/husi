@@ -200,3 +200,91 @@ fun updateName(name: String) {
 
   delay(1000.milliseconds)
   ```
+
+#### Name-based destructuring
+
+* First-party Kotlin modules compile with `-Xname-based-destructuring=complete`: parentheses `(...)` match properties by name, and square brackets `[...]` match by position (`componentN()`).
+* Use **name-based destructuring `(...)`** for `data class`es and named types, including `Map.Entry` and `IndexedValue` when binding their actual property names (`key`, `value`, `index`).
+* Prefer the **short form** by default (`val (host, port) = ...`, `val [first, second] = ...`).
+  Use the **explicit full form** (`(val alias = property) = ...`) when renaming a property, mixing `val`/`var`, or annotating explicit types.
+  For single-property name-based destructuring, prefer the explicit full form (`(val port) = ...`, `{ (val value) -> ... }`) to preserve the name-based intent when the IDE suggests square brackets for the short form.
+* Omit unused properties directly in name-based destructuring instead of using `_` placeholders, which are forbidden without renaming.
+* Use **position-based destructuring `[...]`** for positional types (`Pair`, `Triple`, `List`, `MatchResult.Destructured`) and for `Map.Entry` or `IndexedValue` when binding custom variable names or ignoring a component by position.
+* Prefer returning a **named `data class`** over `Pair` or `Triple` from multi-value helper functions so call sites can use name-based destructuring safely.
+
+  **Bad:**
+
+  ```kotlin
+  fun splitAddress(address: String): Pair<String, String>? = TODO()
+
+  val (host, port) = splitAddress(address) ?: return
+  val (_, onlyPort) = splitAddress(address) ?: return
+  for ((packageName, packageInfo) in cachedApps) { /* ... */ }
+  for ((index, rule) in rules.withIndex()) { /* ... */ }
+  ```
+
+  **Good:**
+
+  ```kotlin
+  data class HostPort(val host: String, val port: String)
+
+  fun splitAddress(address: String): HostPort? = TODO()
+
+  val (host, port) = splitAddress(address) ?: return
+  (val port) = splitAddress(address) ?: return
+  (val dstIp = host, val dstPort = port) = splitAddress(address) ?: return
+
+  for ((key, value) in jsonMap) { /* ... */ }
+  jsonMap.filter { (val key) -> key.isNotEmpty() }
+  for ([packageName, packageInfo] in cachedApps) { /* ... */ }
+  for ([index, rule] in rules.withIndex()) { /* ... */ }
+  styles.mapValues { [_, style] -> style.copy() }
+  val [owner, repo] = repository.split('/', limit = 2)
+  ```
+
+#### Ignore unused returned value explicitly
+
+Ignore them explicitly so the reader knows the purpose.
+
+**Bad:**
+
+```kotlin
+runCatching { client.close() }
+```
+
+```go
+import "os"
+
+func remove() {
+    os.Remove(path)
+}
+```
+
+**Good:**
+
+```kotlin
+val _ = runCatching { client.close() }
+```
+
+```go
+import "os"
+
+func remove() {
+    _ = os.Remove(path)
+}
+```
+
+Exception: For go, it's unnecessary to ignore the clean error in `defer`.
+
+```go
+import "net"
+
+func connect() {
+    conn, err := net.Dial("tcp", "127.0.0.1:8080")
+    if err != nil {
+        panic(err)
+    }
+    defer conn.Close()
+    // ...
+}
+```

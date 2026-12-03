@@ -244,7 +244,7 @@ private class HttpEngineCall(
         stripEncoding: Boolean,
     ): Response {
         val headersBuilder = Headers.Builder()
-        for ((name, value) in info.headers.asList) {
+        for ([name, value] in info.headers.asList) {
             if (stripEncoding
                 && (
                     name.equals(HEADER_CONTENT_ENCODING, ignoreCase = true)
@@ -440,7 +440,7 @@ private class HttpEngineCall(
 
 @RequiresExtension(extension = Build.VERSION_CODES.S, version = HTTP_ENGINE_MIN_EXTENSION)
 private fun UrlResponseInfo.firstHeader(name: String): String? {
-    for ((headerName, value) in headers.asList) {
+    for ([headerName, value] in headers.asList) {
         if (headerName.equals(name, ignoreCase = true)) {
             return value
         }
@@ -450,7 +450,7 @@ private fun UrlResponseInfo.firstHeader(name: String): String? {
 
 @RequiresExtension(extension = Build.VERSION_CODES.S, version = HTTP_ENGINE_MIN_EXTENSION)
 private fun hasTransparentContentEncoding(info: UrlResponseInfo): Boolean {
-    for ((name, value) in info.headers.asList) {
+    for ([name, value] in info.headers.asList) {
         if (name.equals(HEADER_CONTENT_ENCODING, ignoreCase = true) &&
             value.isNotBlank() &&
             !value.equals(CONTENT_ENCODING_IDENTITY, ignoreCase = true)

@@ -205,7 +205,7 @@ private fun escapeSIP003(text: String): String {
 
 internal fun serializeSIP003(entries: List<Pair<String, String?>>): String {
     return entries
-        .mapNotNull { (key, value) ->
+        .mapNotNull { [key, value] ->
             value.blankAsNull()?.let {
                 "${escapeSIP003(key)}=${escapeSIP003(value!!)}"
             }

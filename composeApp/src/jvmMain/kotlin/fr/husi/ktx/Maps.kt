@@ -87,7 +87,7 @@ private fun mappedValue(value: Any?): Any? = when (value) {
 }
 
 fun mergeJson(from: JSONMap, to: JSONMap) {
-    for ((key, fromValue) in from) {
+    for ([key, fromValue] in from) {
         val prepend = key.startsWith('+')
         val append = key.endsWith('+')
         val realKey = if (append) {

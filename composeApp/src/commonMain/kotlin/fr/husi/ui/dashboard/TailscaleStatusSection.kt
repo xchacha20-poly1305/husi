@@ -43,7 +43,7 @@ internal fun TailscaleStatusSection(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = 8.dp, top = 8.dp),
             )
-            for ((index, endpoint) in endpoints.withIndex()) {
+            for ([index, endpoint] in endpoints.withIndex()) {
                 if (index > 0) {
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
                 }

@@ -277,7 +277,7 @@ fun <Level> LogcatContent(
                                         shapes = MenuDefaults.groupShape(2, 3),
                                     ) {
                                         val levels = levels
-                                        for ((index, level) in levels.withIndex()) {
+                                        for ([index, level] in levels.withIndex()) {
                                             SelectableDropdownMenuItem(
                                                 selected = uiState.logLevel == level,
                                                 onClick = {

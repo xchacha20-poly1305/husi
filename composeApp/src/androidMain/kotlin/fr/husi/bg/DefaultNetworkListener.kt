@@ -1,7 +1,6 @@
 package fr.husi.bg
 
 import android.net.ConnectivityManager
-import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
@@ -134,7 +133,7 @@ internal object AndroidDefaultNetworkListener {
         access.withLock {
             listeners.remove(key)?.cancel()
             listeners[key] = scope.launch {
-                networkEvents.withIndex().collect { (index, event) ->
+                networkEvents.withIndex().collect { [index, event] ->
                     if (event.isFallback || (index == 0 && event.network == null)) {
                         return@collect
                     }
@@ -210,7 +209,7 @@ internal object AndroidDefaultNetworkListener {
     }
 
     private fun unregister(callback: ConnectivityManager.NetworkCallback) {
-        runCatching {
+        val _ = runCatching {
             resolveAndroidRepository().connectivity.unregisterNetworkCallback(callback)
         }
     }

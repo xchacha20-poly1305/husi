@@ -110,7 +110,7 @@ internal fun ClashDnsScreen(
                 item {
                     DnsSectionTitle(stringResource(Res.string.clash_dns_questions))
                 }
-                for ((index, question) in response.questions.withIndex()) {
+                for ([index, question] in response.questions.withIndex()) {
                     clashCard(key = "question-$index") {
                         Text(question.name, style = MaterialTheme.typography.titleSmall)
                         Text(dnsTypeNames[question.type] ?: question.type.toString())
@@ -123,14 +123,14 @@ internal fun ClashDnsScreen(
                 response.authority to Res.string.clash_dns_authority,
                 response.additional to Res.string.clash_dns_additional,
             )
-            for ((sectionIndex, section) in sections.withIndex()) {
-                val (records, label) = section
+            for ([sectionIndex, section] in sections.withIndex()) {
+                val [records, label] = section
                 if (records.isEmpty()) continue
 
                 item {
                     DnsSectionTitle(stringResource(label))
                 }
-                for ((index, record) in records.withIndex()) {
+                for ([index, record] in records.withIndex()) {
                     clashCard(key = "$sectionIndex-$index") {
                         Text(record.name, style = MaterialTheme.typography.titleSmall)
                         val typeName = dnsTypeNames[record.type] ?: record.type.toString()

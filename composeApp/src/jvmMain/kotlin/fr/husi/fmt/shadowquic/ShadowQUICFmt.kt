@@ -48,7 +48,7 @@ internal fun parseSunnyQUICExtraPathLine(rawLine: String): SunnyQUICExtraPath? {
     val line = rawLine.trim()
     if (line.isEmpty()) return null
     val separatorIndex = line.indexOf(SUNNY_QUIC_PATH_BIND_SEPARATOR)
-    val (bindAddr, addr) = if (separatorIndex >= 0) {
+    val [bindAddr, addr] = if (separatorIndex >= 0) {
         if (separatorIndex != line.lastIndexOf(SUNNY_QUIC_PATH_BIND_SEPARATOR)) {
             return null
         }
@@ -97,7 +97,7 @@ private fun isValidSunnyQUICBindAddr(bindAddr: String): Boolean {
     if (bindAddr.isEmpty()) return false
     val split = splitAddress(bindAddr)
     if (split != null) {
-        val (host, portText) = split
+        (val host, val portText = port) = split
         if (!host.isIpAddress()) return true
         val port = portText.toIntOrNull() ?: return false
         return port in 0..65535
@@ -107,14 +107,14 @@ private fun isValidSunnyQUICBindAddr(bindAddr: String): Boolean {
 }
 
 private fun isValidSunnyQUICRemoteAddr(addr: String): Boolean {
-    val (host, portText) = splitAddress(addr) ?: return false
+    val (host, port) = splitAddress(addr) ?: return false
     if (host.isBlank() || host.any { it.isWhitespace() }) {
         return false
     }
     if (!host.isIpAddress() && host.encodeToByteArray().size > MAX_SOCKS_DOMAIN_BYTES) {
         return false
     }
-    return portText.toPortOrNull() != null
+    return port.toPortOrNull() != null
 }
 
 /**

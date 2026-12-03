@@ -30,7 +30,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExpandedFullScreenSearchBar
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -153,7 +152,7 @@ internal abstract class BaseAppListViewModel : ViewModel() {
 
     suspend fun reload(cachedApps: Map<String, PackageInfo> = this.cachedApps) {
         val allApps = mutableListOf<ProxiedApp>()
-        for ((packageName, packageInfo) in cachedApps) {
+        for ([packageName, packageInfo] in cachedApps) {
             currentCoroutineContext()[Job]!!.ensureActive()
 
             val applicationInfo = packageInfo.applicationInfo!!
@@ -187,7 +186,7 @@ internal abstract class BaseAppListViewModel : ViewModel() {
         val current = ArraySet(proxiedUids)
         val cachedApps = cachedApps
         val allUids = ArraySet<Int>()
-        for ((_, packageInfo) in cachedApps) {
+        for ([_, packageInfo] in cachedApps) {
             allUids.add(packageInfo.applicationInfo!!.uid)
         }
         proxiedUids.clear()
@@ -232,7 +231,7 @@ internal abstract class BaseAppListViewModel : ViewModel() {
         val cachedApps = cachedApps
         if (bypass) {
             val bypassSet = apps.toSet()
-            for ((packageName, packageInfo) in cachedApps) {
+            for ([packageName, packageInfo] in cachedApps) {
                 if (packageName !in bypassSet) {
                     proxiedUids.add(packageInfo.applicationInfo!!.uid)
                 }
@@ -325,7 +324,6 @@ internal fun AppListContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun AppListScaffold(
     viewModel: BaseAppListViewModel,

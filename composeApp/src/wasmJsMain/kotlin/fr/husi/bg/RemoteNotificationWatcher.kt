@@ -168,13 +168,13 @@ internal class RemoteNotificationWatcher(
                 }
             }
         }
-        for ((tag, oldId) in previousOpenConnectPending) {
+        for ([tag, oldId] in previousOpenConnectPending) {
             if (currentPending[tag] != oldId) {
                 closeTag(openConnectTag(serverKey.id, tag))
             }
         }
         val newlyPending = buildList {
-            for ((tag, newId) in currentPending) {
+            for ([tag, newId] in currentPending) {
                 if (previousOpenConnectPending[tag] != newId) {
                     add(tag to newId)
                 }
@@ -184,7 +184,7 @@ internal class RemoteNotificationWatcher(
         if (newlyPending.isEmpty() || !canNotify() || notifications.isPageFocused()) {
             return
         }
-        for ((tag, challengeId) in newlyPending) {
+        for ([tag, challengeId] in newlyPending) {
             watcherScope.launch {
                 val title = formatTitle(repository.getString(Res.string.openconnect_authentication))
                 val body = "${repository.getString(Res.string.auth_required)}: $tag"
@@ -216,13 +216,13 @@ internal class RemoteNotificationWatcher(
                 }
             }
         }
-        for ((tag, oldId) in previousOpenVPNPending) {
+        for ([tag, oldId] in previousOpenVPNPending) {
             if (currentPending[tag] != oldId) {
                 closeTag(openVpnTag(serverKey.id, tag))
             }
         }
         val newlyPending = buildList {
-            for ((tag, newId) in currentPending) {
+            for ([tag, newId] in currentPending) {
                 if (previousOpenVPNPending[tag] != newId) {
                     add(tag to newId)
                 }
@@ -232,7 +232,7 @@ internal class RemoteNotificationWatcher(
         if (newlyPending.isEmpty() || !canNotify() || notifications.isPageFocused()) {
             return
         }
-        for ((tag, challengeId) in newlyPending) {
+        for ([tag, challengeId] in newlyPending) {
             watcherScope.launch {
                 val title = formatTitle(repository.getString(Res.string.openvpn_authentication))
                 val body = "${repository.getString(Res.string.auth_required)}: $tag"

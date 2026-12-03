@@ -109,8 +109,8 @@ internal class RemoteOpenConnectActions(private val state: RemoteState) : OpenCo
                 browser = if (formValues == null) browserResult?.let { result ->
                     OpenConnectBrowserResult(
                         finalURL = result.finalUrl,
-                        cookies = result.cookies.map { (name, value) -> OpenConnectBrowserCookie(name, value) },
-                        headers = result.headers.map { (name, values) ->
+                        cookies = result.cookies.map { [name, value] -> OpenConnectBrowserCookie(name, value) },
+                        headers = result.headers.map { [name, values] ->
                             OpenConnectBrowserHeader(name, values.lineSequence().filter { it.isNotBlank() }.toList())
                         },
                     )

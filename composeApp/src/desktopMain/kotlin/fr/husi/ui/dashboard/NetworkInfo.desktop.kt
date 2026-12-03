@@ -10,17 +10,17 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 
 @Composable
-actual fun rememberLoadPlatformNetworkInfo(): suspend () -> Triple<List<NetworkInterfaceInfo>, String?, String?> {
+actual fun rememberLoadPlatformNetworkInfo(): suspend () -> PlatformNetworkInfo {
     return remember {
         { buildPlatformNetworkInfo() }
     }
 }
 
-private suspend fun buildPlatformNetworkInfo(): Triple<List<NetworkInterfaceInfo>, String?, String?> =
+private suspend fun buildPlatformNetworkInfo(): PlatformNetworkInfo =
     withContext(Dispatchers.IO) {
         val interfaces = mutableListOf<Pair<NetworkInterfaceInfo, List<InetAddress>>>()
         val networkInterfaces = runCatching { NetworkInterface.getNetworkInterfaces() }.getOrNull()
-            ?: return@withContext Triple(emptyList(), null, null)
+            ?: return@withContext PlatformNetworkInfo()
 
         while (networkInterfaces.hasMoreElements()) {
             val netInterface = networkInterfaces.nextElement()
@@ -33,7 +33,7 @@ private suspend fun buildPlatformNetworkInfo(): Triple<List<NetworkInterfaceInfo
                 .filter { it.first != null }
             if (addressPairs.isEmpty()) continue
             val hosts = addressPairs.map { it.first }
-            val addresses = addressPairs.map { (address, prefix) ->
+            val addresses = addressPairs.map { [address, prefix] ->
                 if (address is Inet6Address) {
                     "${InetAddress.getByAddress(address.address).hostAddress}/$prefix"
                 } else {
@@ -46,12 +46,12 @@ private suspend fun buildPlatformNetworkInfo(): Triple<List<NetworkInterfaceInfo
             ) to hosts
         }
 
-        if (interfaces.isEmpty()) return@withContext Triple(emptyList(), null, null)
+        if (interfaces.isEmpty()) return@withContext PlatformNetworkInfo()
 
         var ipv4: String? = null
         var ipv6: String? = null
         val interfaceInfos = interfaces.map { it.first }
-        interfaces.forEach { (_, hosts) ->
+        interfaces.forEach { [_, hosts] ->
             if (ipv4 != null && ipv6 != null) return@forEach
             if (ipv4 == null) {
                 ipv4 = hosts.filterIsInstance<Inet4Address>()
@@ -70,5 +70,5 @@ private suspend fun buildPlatformNetworkInfo(): Triple<List<NetworkInterfaceInfo
             }
         }
 
-        Triple(interfaceInfos, ipv4, ipv6)
+        PlatformNetworkInfo(interfaceInfos, ipv4, ipv6)
     }

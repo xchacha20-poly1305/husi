@@ -120,7 +120,7 @@ internal class ClashSmartModel(
 
             groups = buildList {
                 val seen = hashSetOf<String>()
-                for ((name, proxy) in smartProxies) {
+                for ([name, proxy] in smartProxies) {
                     seen += name
                     add(
                         buildGroupInfo(

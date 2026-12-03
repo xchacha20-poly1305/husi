@@ -204,7 +204,7 @@ data class TrustTunnelLink(
         }
 
         private fun isValidAddress(address: String): Boolean {
-            return splitAddress(address)?.second?.toPortOrNull() != null
+            return splitAddress(address)?.port?.toPortOrNull() != null
         }
 
         private fun ByteString.singleByte(tag: Long): Byte {

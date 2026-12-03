@@ -174,9 +174,9 @@ fun JSONMap.parseHysteria1Json(): HysteriaBean {
     return HysteriaBean().apply {
         protocolVersion = HysteriaBean.PROTOCOL_VERSION_1
         val server = (this@parseHysteria1Json["server"] as? String).orEmpty()
-        splitAddress(server)?.let { (host, ports) ->
+        splitAddress(server)?.let { (host, port) ->
             serverAddress = host
-            serverPorts = ports
+            serverPorts = port
         }
         getStr("hop_interval")?.also {
             hopInterval = it + "s"

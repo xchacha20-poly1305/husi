@@ -108,7 +108,7 @@ class TrafficLooper(
 
     private fun drain(elapsedMs: Long): SpeedStats {
         val snapshot = aggregator.drain()
-        for ((id, delta) in snapshot.byProfile) {
+        for ([id, delta] in snapshot.byProfile) {
             val profile = profiles[id] ?: continue
             profile.tx += delta.upload
             profile.rx += delta.download

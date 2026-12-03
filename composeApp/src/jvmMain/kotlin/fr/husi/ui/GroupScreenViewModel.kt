@@ -95,7 +95,7 @@ class GroupScreenViewModel : ViewModel() {
         hiddenGroupAccess.withLock {
             uiState.update { state ->
                 state.copy(
-                    groups = groupsWithCounts.mapNotNull { (group, counts) ->
+                    groups = groupsWithCounts.mapNotNull { [group, counts] ->
                         if (group.ungrouped && counts == 0L) {
                             null
                         } else if (group.id in hiddenGroup) {

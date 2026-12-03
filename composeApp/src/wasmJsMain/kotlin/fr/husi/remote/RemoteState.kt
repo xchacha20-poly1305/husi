@@ -142,7 +142,7 @@ internal class RemoteState(
                     reportCriticalError("Remote server storage failed", failure)
                     initialized = true
                 }
-                .collect { (servers, activeId, replacement) ->
+                .collect { [servers, activeId, replacement] ->
                     when (replacement) {
                         ReplacementState.InProgress -> return@collect
                         is ReplacementState.Expected -> {

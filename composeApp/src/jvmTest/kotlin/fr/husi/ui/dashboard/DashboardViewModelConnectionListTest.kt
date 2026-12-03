@@ -43,7 +43,7 @@ class DashboardViewModelConnectionListTest : HusiKoinMainDispatcherTest() {
     }
 
     private fun newViewModel() = DashboardViewModel(
-        loadPlatformNetworkInfo = { Triple(emptyList(), null, null) },
+        loadPlatformNetworkInfo = { PlatformNetworkInfo() },
         coreClient = coreClient,
         computeDispatcher = dispatcher,
     )
@@ -172,7 +172,7 @@ class DashboardViewModelConnectionListTest : HusiKoinMainDispatcherTest() {
         runTest(dispatcher.scheduler) {
             val recordingDispatcher = RecordingDispatcher(dispatcher)
             val viewModel = DashboardViewModel(
-                loadPlatformNetworkInfo = { Triple(emptyList(), null, null) },
+                loadPlatformNetworkInfo = { PlatformNetworkInfo() },
                 coreClient = coreClient,
                 computeDispatcher = recordingDispatcher,
             )

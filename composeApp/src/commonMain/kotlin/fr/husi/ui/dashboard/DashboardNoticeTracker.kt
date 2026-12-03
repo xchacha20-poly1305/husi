@@ -34,7 +34,7 @@ class DashboardNoticeTracker(
         }.onEach { current ->
             // Forget what was seen of a notice once its count drops, so it counts again from there.
             seenCounts.update { seen ->
-                seen.mapNotNull { (key, seenCount) ->
+                seen.mapNotNull { [key, seenCount] ->
                     current[key]?.let { key to minOf(seenCount, it) }
                 }.toMap()
             }
@@ -42,7 +42,7 @@ class DashboardNoticeTracker(
 
     val unreadCount: StateFlow<Int> =
         combine(currentCounts, seenCounts) { current, seen ->
-            current.entries.sumOf { (key, count) ->
+            current.entries.sumOf { [key, count] ->
                 (count - (seen[key] ?: 0)).fastCoerceAtLeast(0)
             }
         }.stateIn(

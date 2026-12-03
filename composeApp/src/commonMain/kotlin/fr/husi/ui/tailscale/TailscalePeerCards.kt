@@ -197,7 +197,7 @@ private fun PingResult(ping: TailscalePingState) {
 @Composable
 private fun PingPathBadge(ping: TailscalePingState) {
     val colors = MaterialTheme.colorScheme
-    val (label, container) =
+    val [label, container] =
         when {
             ping.peerRelay.isNotEmpty() ->
                 Res.string.tailscale_ping_peer_relay to colors.secondaryContainer
@@ -218,7 +218,7 @@ private fun PingPathBadge(ping: TailscalePingState) {
 private fun PingDetails(details: List<Pair<StringResource, String>>) {
     SelectionContainer {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((label, value) in details) {
+            for ([label, value] in details) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
                         text = stringResource(label),

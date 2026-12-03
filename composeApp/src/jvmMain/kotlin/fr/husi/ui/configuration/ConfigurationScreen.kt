@@ -490,7 +490,7 @@ fun ConfigurationScreen(
                                     shape = MenuDefaults.standaloneGroupShape,
                                 ) {
                                     DropdownMenuActions(
-                                        manualProfileEntries.map { (title, type) ->
+                                        manualProfileEntries.map { [title, type] ->
                                             DropdownMenuAction(text = stringResource(title)) {
                                                 openProfileEditor(type)
                                             }
@@ -920,7 +920,7 @@ private fun ConfigurationDialogs(
 
                         testState.latestResult?.let { result ->
                             val profile = result.profile
-                            val (statusText, statusColor) = when (val testResult = result.result) {
+                            val [statusText, statusColor] = when (val testResult = result.result) {
                                 is TestResult.Success -> {
                                     "${testResult.ping}ms" to colorForUrlTestDelay(testResult.ping)
                                 }

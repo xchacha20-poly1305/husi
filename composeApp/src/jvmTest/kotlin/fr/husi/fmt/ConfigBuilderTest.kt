@@ -6,6 +6,7 @@ import fr.husi.Key
 import fr.husi.PLUGIN_CA_FILE
 import fr.husi.ProtocolProvider
 import fr.husi.RuleProvider
+import fr.husi.bg.PluginConfig
 import fr.husi.bg.buildPluginSpecs
 import fr.husi.bg.initPlugins
 import fr.husi.database.AssetEntity
@@ -1716,7 +1717,7 @@ class ConfigBuilderTest : HusiKoinTest() {
             2,
             externalEntries.map { it.value.requireBean().finalPort }.toSet().size,
         )
-        for ((_, profile) in externalEntries) {
+        for ([_, profile] in externalEntries) {
             val bean = profile.requireBean()
             assertEquals(LOCALHOST4, bean.finalAddress)
             assertTrue(bean.finalPort in 1..65535)
@@ -3130,7 +3131,7 @@ class ConfigBuilderTest : HusiKoinTest() {
             assertTrue(result.metadata.protectedPluginPorts.isEmpty())
             assertTrue(parseInbounds(result).none { it["type"]?.jsonPrimitive?.content == SingBoxOptions.TYPE_DIRECT })
             val pluginPort = result.metadata.externalIndex.single().chain.keys.single()
-            val spec = buildPluginSpecs(result.metadata, mapOf(pluginPort to (proxy.type to "{}"))).single()
+            val spec = buildPluginSpecs(result.metadata, mapOf(pluginPort to PluginConfig(proxy.type, "{}"))).single()
             assertEquals(link.absolutePath, spec.command.first())
             val bypass = parseRouteRules(result).first()
             assertEquals(SingBoxOptions.ACTION_BYPASS, bypass["action"]?.jsonPrimitive?.content)

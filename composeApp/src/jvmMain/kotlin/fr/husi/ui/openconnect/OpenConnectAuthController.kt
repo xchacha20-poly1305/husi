@@ -83,13 +83,13 @@ class OpenConnectAuthController(
                         finalURL = browserResult.finalUrl,
                         cookies = browserResult.cookies
                             .filterValues { it.isNotEmpty() }
-                            .map { (name, value) ->
+                            .map { [name, value] ->
                                 OpenConnectBrowserCookie(
                                     name = name,
                                     value_ = value,
                                 )
                             },
-                        headers = browserResult.headers.mapNotNull { (name, value) ->
+                        headers = browserResult.headers.mapNotNull { [name, value] ->
                             value.lineSequence()
                                 .map { it.trim() }
                                 .filter { it.isNotEmpty() }

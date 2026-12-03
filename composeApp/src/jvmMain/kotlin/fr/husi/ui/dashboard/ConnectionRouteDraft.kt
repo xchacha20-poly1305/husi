@@ -26,14 +26,14 @@ internal fun createRouteDraft(
             }
 
             ConnectionFields.DESTINATION -> {
-                splitAddress(connection.dst)?.let { (dstIp, dstPort) ->
+                splitAddress(connection.dst)?.let { (val dstIp = host, val dstPort = port) ->
                     ip = dstIp
                     port = dstPort
                 }
             }
 
             ConnectionFields.SOURCE -> {
-                splitAddress(connection.src)?.let { (srcIp, srcPort) ->
+                splitAddress(connection.src)?.let { (val srcIp = host, val srcPort = port) ->
                     source = srcIp
                     sourcePort = srcPort
                 }

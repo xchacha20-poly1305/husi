@@ -46,8 +46,8 @@ class OutboundTrafficAggregator(private val graph: Map<String, TrafficNode> = em
         val download = AtomicLong(0L)
 
         fun add(upload: Long, download: Long) {
-            this.upload.addAndFetch(upload)
-            this.download.addAndFetch(download)
+            val _ = this.upload.addAndFetch(upload)
+            val _ = this.download.addAndFetch(download)
         }
 
         fun drain() = TrafficDelta(
@@ -108,7 +108,7 @@ class OutboundTrafficAggregator(private val graph: Map<String, TrafficNode> = em
                     credit(it, event.uplinkDelta, event.downlinkDelta)
                 }
                 idTotals.compute(event.id) { _, previous ->
-                    val (upload, download) = previous ?: (0L to 0L)
+                    val [upload, download] = previous ?: (0L to 0L)
                     (upload + event.uplinkDelta) to (download + event.downlinkDelta)
                 }
             }

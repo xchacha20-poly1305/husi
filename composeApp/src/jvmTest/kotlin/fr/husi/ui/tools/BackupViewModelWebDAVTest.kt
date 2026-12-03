@@ -47,7 +47,7 @@ class BackupViewModelWebDAVTest : HusiKoinMainDispatcherTest() {
         advanceUntilIdle()
 
         assertTrue(succeeded)
-        val (name, content) = fakeWebDAV.files.entries.single()
+        val [name, content] = fakeWebDAV.files.entries.single()
         assertTrue(BackupViewModel.isBackupFileName(name), name)
         val payload = kxs.decodeFromString<BackupPayload>(content.decodeToString())
         assertEquals(BackupViewModel.BACKUP_VERSION, payload.version)

@@ -147,7 +147,7 @@ class RemoteStateTest {
         runCurrent()
         val intervals = listOf(1000L, 2000, 4000, 8000, 16000) + List(12) { 30000L }
         var elapsed = 0L
-        for ((index, interval) in intervals.withIndex()) {
+        for ([index, interval] in intervals.withIndex()) {
             advanceTimeBy((interval - 1).milliseconds)
             runCurrent()
             assertEquals(index + 1, client.attempts.size)

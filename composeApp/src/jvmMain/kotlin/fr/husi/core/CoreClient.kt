@@ -378,7 +378,7 @@ class WireCoreClient internal constructor(
     ): Flow<Response> = flow {
         val call = rpc { channel().method() }
         coroutineScope {
-            val (outbound, inbound) = call.executeIn(this)
+            val [outbound, inbound] = call.executeIn(this)
             val sender = launch {
                 requests.collect {
                     outbound.send(it)

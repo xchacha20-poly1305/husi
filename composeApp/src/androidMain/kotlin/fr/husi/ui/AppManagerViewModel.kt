@@ -70,7 +70,7 @@ internal class AppManagerViewModel(
             DataStore.packages.flow().collect { packages ->
                 proxiedUids.clear()
                 val cachedApps = cachedApps
-                for ((packageName, packageInfo) in cachedApps) {
+                for ([packageName, packageInfo] in cachedApps) {
                     if (packages.contains(packageName)) {
                         proxiedUids.add(packageInfo.applicationInfo!!.uid)
                     }
@@ -120,7 +120,7 @@ internal class AppManagerViewModel(
             }
             try {
                 val chinaAppByUid = scanConcurrently(cachedApps)
-                for ((uid, isChinaApp) in chinaAppByUid) {
+                for ([uid, isChinaApp] in chinaAppByUid) {
                     if (isChinaApp == bypass) {
                         proxiedUids.add(uid)
                     } else {
@@ -140,7 +140,7 @@ internal class AppManagerViewModel(
         val scanDispatcher = Dispatchers.IO.limitedParallelism(
             Runtime.getRuntime().availableProcessors(),
         )
-        apps.map { (packageName, packageInfo) ->
+        apps.map { [packageName, packageInfo] ->
             async(scanDispatcher) {
                 val isChinaApp = AppScanner.isChinaApp(packageName, packageManager)
                 uiState.update { state ->

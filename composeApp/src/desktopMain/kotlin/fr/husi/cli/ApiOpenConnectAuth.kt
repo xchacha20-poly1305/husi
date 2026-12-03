@@ -216,7 +216,7 @@ internal class OpenConnectAuthProtocol(
     ): String {
         val prompt = label.removeSuffix(":")
         printErrorLine("$prompt:")
-        for ((index, option) in options.withIndex()) {
+        for ([index, option] in options.withIndex()) {
             val optionLabel = option.label.ifEmpty { option.value }
             val defaultMark = if (option.value == defaultValue) "  [default]" else ""
             printErrorLine("  ${index + 1}) $optionLabel$defaultMark")
@@ -320,7 +320,7 @@ internal class OpenConnectAuthProtocol(
         printErrorLine("")
         val errorCookieName = request.earlyCookieNames.firstOrNull()
         val cookies = mutableMapOf<String, String>()
-        for ((index, name) in request.cookieNames.withIndex()) {
+        for ([index, name] in request.cookieNames.withIndex()) {
             val offersError = index == 0 && errorCookieName != null
             val prompt = if (offersError) {
                 "Cookie \"$name\" (or \"!\" if the page reported an error): "
@@ -358,7 +358,7 @@ internal class OpenConnectAuthProtocol(
             OpenConnectBrowserResult(
                 finalURL = request.finalUrl,
                 cookies =
-                    cookies.map { (name, value) ->
+                    cookies.map { [name, value] ->
                         OpenConnectBrowserCookie(name = name, value_ = value)
                     },
             ),

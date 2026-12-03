@@ -79,7 +79,7 @@ private fun anyToJsonElementKxs(value: Any?): JsonElement = when (value) {
     is Boolean -> JsonPrimitive(value)
     is Map<*, *> -> {
         val builder = LinkedHashMap<String, JsonElement>(value.size)
-        for ((key, mapValue) in value) {
+        for ([key, mapValue] in value) {
             val stringKey = key?.toString() ?: continue
             builder[stringKey] = anyToJsonElementKxs(mapValue)
         }

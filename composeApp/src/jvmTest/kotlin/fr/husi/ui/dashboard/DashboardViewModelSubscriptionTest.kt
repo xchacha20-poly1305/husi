@@ -45,7 +45,7 @@ class DashboardViewModelSubscriptionTest : HusiKoinMainDispatcherTest() {
     fun `setDashboardActive false cancels all gRPC subscriptions`() = runTest(dispatcher.scheduler) {
         val coreClient = CountingCoreClient()
         val viewModel = DashboardViewModel(
-            loadPlatformNetworkInfo = { Triple(emptyList(), null, null) },
+            loadPlatformNetworkInfo = { PlatformNetworkInfo() },
             coreClient = coreClient,
             computeDispatcher = dispatcher,
         )

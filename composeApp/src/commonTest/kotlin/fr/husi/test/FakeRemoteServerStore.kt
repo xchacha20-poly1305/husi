@@ -47,7 +47,7 @@ class FakeRemoteServerStore : RemoteServerStore {
         }
         val ordered = prepared.filter { it.second } + prepared.filterNot { it.second }
         val inserted = mutableListOf<RemoteServer>()
-        for ((server, keepId) in ordered) {
+        for ([server, keepId] in ordered) {
             val saved = if (keepId) {
                 nextId = maxOf(nextId, server.id + 1L)
                 server

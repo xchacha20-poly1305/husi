@@ -340,7 +340,7 @@ internal class CustomAssetUpdater(
 
         try {
             updateProgress(35f)
-            for ((index, update) in updates.withIndex()) {
+            for ([index, update] in updates.withIndex()) {
                 update as UpdateInfo.Custom
                 val cacheFile = cacheDir.resolve("custom_asset_$index.tmp")
                 cacheFile.parent()?.createDirectories()

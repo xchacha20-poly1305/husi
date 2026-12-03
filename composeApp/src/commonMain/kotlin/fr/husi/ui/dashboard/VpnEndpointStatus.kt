@@ -44,7 +44,7 @@ internal fun <T> VpnEndpointStatusSection(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
             )
-            for ((index, endpoint) in endpoints.withIndex()) {
+            for ([index, endpoint] in endpoints.withIndex()) {
                 if (index > 0) HorizontalDivider()
                 content(endpoint, endpoints.size > 1)
             }

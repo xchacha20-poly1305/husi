@@ -285,7 +285,7 @@ private fun ApprovedCustomPluginsDialog(
 private suspend fun loadInstalledPluginOptions(): List<InstalledPluginOption> {
     PackageCache.awaitLoad()
     return buildList {
-        for ((packageName, plugin) in PackageCache.installedPluginPackages) {
+        for ([packageName, plugin] in PackageCache.installedPluginPackages) {
             try {
                 val id = plugin.providers?.firstOrNull()?.loadString(Plugins.METADATA_KEY_ID)
                 if (id.isNullOrBlank()) {

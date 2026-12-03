@@ -214,7 +214,7 @@ class MacOsSystemProxyBackendTest {
         )
 
         override fun readServices(trackedServices: Set<String>): Map<String, MacOsProxyService> {
-            return services.filter { (id, service) -> service.inCurrentSet || id in trackedServices }
+            return services.filter { [id, service] -> service.inCurrentSet || id in trackedServices }
         }
     }
 

@@ -28,7 +28,7 @@ class ObtainiumTest {
 
     @Test
     fun `link carries every field Obtainium requires to import an app`() {
-        val (app, _) = parseLink(obtainiumAddAppLink(PACKAGE_NAME, false))
+        val [app, _] = parseLink(obtainiumAddAppLink(PACKAGE_NAME, false))
 
         assertEquals("fr.husi", app.getValue("id").jsonPrimitive.content)
         assertEquals(
@@ -43,7 +43,7 @@ class ObtainiumTest {
     @Test
     fun `link always filters out plugin releases`() {
         for (includePreReleases in listOf(false, true)) {
-            val (_, settings) = parseLink(obtainiumAddAppLink(PACKAGE_NAME, includePreReleases))
+            val [_, settings] = parseLink(obtainiumAddAppLink(PACKAGE_NAME, includePreReleases))
             val filter = Regex(settings.getValue("filterReleaseTitlesByRegEx").jsonPrimitive.content)
 
             assertTrue(filter.containsMatchIn("v2.1.2"))
@@ -54,10 +54,10 @@ class ObtainiumTest {
 
     @Test
     fun `pre releases are only allowed when asked for`() {
-        val (_, allowed) = parseLink(obtainiumAddAppLink(PACKAGE_NAME, true))
+        val [_, allowed] = parseLink(obtainiumAddAppLink(PACKAGE_NAME, true))
         assertEquals(true, allowed.getValue("includePrereleases").jsonPrimitive.boolean)
 
-        val (_, rejected) = parseLink(obtainiumAddAppLink(PACKAGE_NAME, false))
+        val [_, rejected] = parseLink(obtainiumAddAppLink(PACKAGE_NAME, false))
         assertEquals(false, rejected.getValue("includePrereleases").jsonPrimitive.boolean)
     }
 }

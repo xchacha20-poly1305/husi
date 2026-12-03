@@ -30,7 +30,7 @@ internal fun <S : Any, R : Any> GrpcServerStreamingCall<S, R>.responses(request:
 internal fun <S : Any, R : Any> GrpcStreamingCall<S, R>.responses(requests: Flow<S>): Flow<R> = flow {
     coroutineScope {
         val call = this@responses.clone()
-        val (outbound, inbound) = call.executeIn(this)
+        val [outbound, inbound] = call.executeIn(this)
         val sender = launch {
             requests.collect { outbound.send(it) }
             outbound.close()

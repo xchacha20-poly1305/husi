@@ -36,7 +36,7 @@ internal class ConfigJsonSyntaxStyles(colorScheme: ColorScheme) {
 
     private val quoteStyles = contentStyles
         .filterKeys { type -> type.isStringLiteral }
-        .mapValues { (_, style) -> SpanStyle(color = style.color.copy(alpha = QUOTE_ALPHA)) }
+        .mapValues { [_, style] -> SpanStyle(color = style.color.copy(alpha = QUOTE_ALPHA)) }
 
     fun contentStyle(type: ConfigJsonTokenType): SpanStyle = contentStyles.getValue(type)
 

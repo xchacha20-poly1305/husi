@@ -303,7 +303,7 @@ private fun InboxOverflowMenu(actions: List<InboxMenuAction>) {
             onDismissRequest = { expanded = false },
         ) {
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                for ((index, action) in actions.withIndex()) {
+                for ([index, action] in actions.withIndex()) {
                     DropdownMenuItem(
                         text = { Text(stringResource(action.label)) },
                         onClick = {
@@ -321,9 +321,14 @@ private fun InboxOverflowMenu(actions: List<InboxMenuAction>) {
     }
 }
 
+internal data class TaildropSaveName(
+    val suggestedName: String,
+    val extension: String,
+)
+
 /** Suggested file name and extension for the save dialog. */
-internal fun taildropSaveName(name: String): Pair<String, String> {
+internal fun taildropSaveName(name: String): TaildropSaveName {
     val dot = name.lastIndexOf('.')
-    if (dot <= 0 || dot == name.lastIndex) return name to "bin"
-    return name.substring(0, dot) to name.substring(dot + 1)
+    if (dot <= 0 || dot == name.lastIndex) return TaildropSaveName(name, "bin")
+    return TaildropSaveName(name.substring(0, dot), name.substring(dot + 1))
 }

@@ -136,7 +136,7 @@ private class ApiTailscaleStatusCommand : ApiClientCommand("status") {
             echo("no tailscale endpoint found", err = true)
             throw ProgramResult(1)
         }
-        for ((index, endpoint) in endpoints.withIndex()) {
+        for ([index, endpoint] in endpoints.withIndex()) {
             if (index > 0) {
                 println()
             }
@@ -653,7 +653,9 @@ private class ApiTailscaleTaildropGetCommand : ApiTailscaleCommandBase("get") {
             writeStderrLine("saved $name (${formatTaildropSize(downloaded)})")
         } catch (e: Exception) {
             if (!isStdout && outputStream != null) {
-                runCatching { outputStream.close() }
+                val _ = runCatching {
+                    outputStream.close()
+                }
                 PlatformFile(outputPath).deleteBlocking()
             }
             throw e
@@ -668,7 +670,7 @@ private class ApiTailscaleTaildropGetCommand : ApiTailscaleCommandBase("get") {
                 StandardOpenOption.CREATE_NEW,
                 StandardOpenOption.WRITE,
             )
-        } catch (e: FileAlreadyExistsException) {
+        } catch (_: FileAlreadyExistsException) {
             echo("open $outputPath: file exists", err = true)
             throw ProgramResult(1)
         }

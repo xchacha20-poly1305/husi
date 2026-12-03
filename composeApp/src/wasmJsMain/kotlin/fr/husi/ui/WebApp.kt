@@ -253,10 +253,10 @@ private fun WebAppContent(appTheme: Int, isDarkMode: Boolean) {
                                     Res.drawable.settings,
                                 ),
                             )
-                                .filter { (route, _, _) ->
+                                .filter { [route, _, _] ->
                                     remoteRouteAvailable(route, state.isClash)
                                 }
-                                .map { (route, label, icon) ->
+                                .map { [route, label, icon] ->
                                     NavigationSuiteItem(
                                         label,
                                         icon,

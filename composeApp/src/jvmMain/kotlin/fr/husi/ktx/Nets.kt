@@ -95,13 +95,15 @@ fun String.isIPv6(): Boolean {
     return regV6.matches(addr)
 }
 
-fun splitAddress(address: String): Pair<String, String>? {
+data class HostPort(val host: String, val port: String)
+
+fun splitAddress(address: String): HostPort? {
     val separator = address.lastIndexOf(':')
     if (separator <= 0 || separator == address.lastIndex) return null
     val host = address.substring(0, separator)
     val bracketed = host.startsWith("[") && host.endsWith("]")
     if (!bracketed && ':' in host) return null
-    return host.unwrapIPV6Host() to address.substring(separator + 1)
+    return HostPort(host.unwrapIPV6Host(), address.substring(separator + 1))
 }
 
 private val VALID_PORTS = 1..65535

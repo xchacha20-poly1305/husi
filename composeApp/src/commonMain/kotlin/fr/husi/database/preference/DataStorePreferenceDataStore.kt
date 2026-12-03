@@ -133,7 +133,7 @@ class DataStorePreferenceDataStore private constructor(
         val flow = dataStore.data
             .map { prefs ->
                 prefs.asMap()
-                    .filter { (key, _) -> key.name in keysToWatch }
+                    .filter { (key) -> key.name in keysToWatch }
                     .values
                     .toList()
             }
@@ -187,7 +187,7 @@ class DataStorePreferenceDataStore private constructor(
             }
             prefs.clear()
 
-            for ((key, value) in entries) {
+            for ([key, value] in entries) {
                 prefs[key as Preferences.Key<Any>] = value
             }
             for ((key, value) in preserved) {

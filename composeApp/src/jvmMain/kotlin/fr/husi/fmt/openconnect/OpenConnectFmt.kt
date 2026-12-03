@@ -46,19 +46,24 @@ fun parseOpenConnectConfig(conf: String): OpenConnectBean {
     return bean
 }
 
-private fun parseOpenConnectConfigOption(rawLine: String): Pair<String, String?>? {
+private data class OpenConnectConfigOption(
+    val name: String,
+    val value: String?,
+)
+
+private fun parseOpenConnectConfigOption(rawLine: String): OpenConnectConfigOption? {
     val line = rawLine.trim()
     if (line.isEmpty() || line.startsWith('#')) return null
 
     val separator = line.indexOfFirst { it == '=' || it.isWhitespace() }
-    if (separator == -1) return line.lowercase() to null
+    if (separator == -1) return OpenConnectConfigOption(line.lowercase(), null)
 
     val name = line.substring(0, separator).lowercase()
     val value = line.substring(separator)
         .trimStart()
         .removePrefix("=")
         .trimStart()
-    return name to value
+    return OpenConnectConfigOption(name, value)
 }
 
 private fun String.toOpenConnectFormEntry(): OpenConnectFormEntry? {

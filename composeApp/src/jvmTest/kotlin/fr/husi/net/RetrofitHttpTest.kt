@@ -80,7 +80,7 @@ class RetrofitHttpTest {
 
     @Test
     fun `GitHubApi latestRelease and releases decode JSON and send headers`() = runTest {
-        val (retrofit, recorded) = createRetrofitWithStub { request ->
+        val [retrofit, recorded] = createRetrofitWithStub { request ->
             val body = when (request.url.encodedPath) {
                 "/repos/xchacha20-poly1305/husi/releases/latest" -> {
                     """{"tag_name":"1.2.3","body":"notes","draft":false,"html_url":"https://example.invalid/1.2.3","assets":[]}"""
@@ -167,7 +167,7 @@ class RetrofitHttpTest {
         val tempDir = PlatformFile(createTempDirectory("husi-retrofit-fetcher-").toString())
         try {
             val payload = ByteArray(32) { it.toByte() }
-            val (retrofit, recorded) = createRetrofitWithStub { request ->
+            val [retrofit, recorded] = createRetrofitWithStub { request ->
                 when (request.url.encodedPath) {
                     "/sub" -> textResponse(
                         request = request,
@@ -244,7 +244,7 @@ class RetrofitHttpTest {
         var directoryExists = false
         var storedPayload = ByteArray(0)
 
-        val (retrofit, _) = createRetrofitWithStub { request ->
+        val [retrofit, _] = createRetrofitWithStub { request ->
             seenMethods += request.method
             seenDepths += request.header("Depth")
             seenOptions += request.tag(HttpRequestOptions::class.java)
@@ -349,7 +349,7 @@ class RetrofitHttpTest {
             .code(code)
             .message(message)
             .body(body.toResponseBody("text/plain; charset=utf-8".toMediaType()))
-        for ((name, value) in headers) {
+        for ([name, value] in headers) {
             builder.header(name, value)
         }
         return builder.build()
@@ -420,7 +420,7 @@ class RetrofitHttpTest {
             val retrofit = createAppRetrofit(AppHttpClient(rootsFile = unusedRoots))
             val fetcher = RetrofitHttpFetcher(retrofit.create())
             var caught: Throwable? = null
-            val job = launch {
+            val job = this@runBlocking.launch {
                 try {
                     fetcher.fetchText(
                         HttpFetchRequest(
@@ -435,7 +435,7 @@ class RetrofitHttpTest {
             }
 
             headersSent.await()
-            delay(50)
+            delay(50.milliseconds)
             val elapsed = measureTime {
                 withTimeout(2.seconds) {
                     job.cancelAndJoin()
@@ -481,7 +481,7 @@ class RetrofitHttpTest {
             val client = RetrofitWebDAVClient(retrofit.create())
             val server = WebDAVServer(url = "$baseUrl/dav", username = "", password = "")
             var caught: Throwable? = null
-            val job = launch {
+            val job = this@runBlocking.launch {
                 try {
                     client.download(server, "backup.json")
                 } catch (t: Throwable) {
@@ -491,7 +491,7 @@ class RetrofitHttpTest {
             }
 
             headersSent.await()
-            delay(50)
+            delay(50.milliseconds)
             val elapsed = measureTime {
                 withTimeout(2.seconds) {
                     job.cancelAndJoin()
@@ -526,7 +526,7 @@ class RetrofitHttpTest {
                 closed = true
             }
         }
-        val (retrofit, _) = createRetrofitWithStub { request ->
+        val [retrofit, _] = createRetrofitWithStub { request ->
             Response.Builder()
                 .request(request)
                 .protocol(Protocol.HTTP_2)
@@ -683,7 +683,7 @@ class RetrofitHttpTest {
                                 }
 
                                 onRequest(method)
-                                val (code, reason) = responder(method)
+                                val [code, reason] = responder(method)
                                 val rawResponse = buildString {
                                     append("HTTP/1.1 $code $reason\r\n")
                                     append("Content-Length: 50\r\n")
@@ -710,9 +710,11 @@ class RetrofitHttpTest {
         try {
             block("http://127.0.0.1:${server.localPort}")
         } finally {
-            runCatching { server.close() }
+            val _ = runCatching { server.close() }
             synchronized(accepted) {
-                accepted.forEach { runCatching { it.close() } }
+                accepted.forEach {
+                    val _ = runCatching { it.close() }
+                }
             }
             acceptThread.join(1_000)
         }
@@ -761,9 +763,11 @@ class RetrofitHttpTest {
         try {
             block("http://127.0.0.1:${server.localPort}")
         } finally {
-            runCatching { server.close() }
+            val _ = runCatching { server.close() }
             synchronized(accepted) {
-                accepted.forEach { runCatching { it.close() } }
+                accepted.forEach {
+                    val _ = runCatching { it.close() }
+                }
             }
             acceptThread.join(1_000)
         }

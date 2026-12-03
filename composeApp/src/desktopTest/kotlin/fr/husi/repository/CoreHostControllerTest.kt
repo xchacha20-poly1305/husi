@@ -318,7 +318,7 @@ class CoreHostControllerTest : HusiKoinTest() {
     @Test
     fun `turning the preference on while stopped does not call the backend and applies on start`() =
         runTest(dispatcher.scheduler) {
-            val (systemProxyController, backend) = newSystemProxyController()
+            val [systemProxyController, backend] = newSystemProxyController()
             DataStore.selectedProxy.set(createSocksProfile())
             DataStore.mixedPort.set(2080)
             DataStore.serviceState = ServiceState.Stopped
@@ -341,7 +341,7 @@ class CoreHostControllerTest : HusiKoinTest() {
     @Test
     fun `turning the preference on while connected calls enable and off calls disable`() =
         runTest(dispatcher.scheduler) {
-            val (systemProxyController, backend) = newSystemProxyController()
+            val [_, backend] = newSystemProxyController()
             DataStore.mixedPort.set(3456)
             DataStore.serviceState = ServiceState.Connected
 
@@ -360,7 +360,7 @@ class CoreHostControllerTest : HusiKoinTest() {
     @Test
     fun `inbound credentials keep the system proxy unset and clear an applied one`() =
         runTest(dispatcher.scheduler) {
-            val (_, backend) = newSystemProxyController()
+            val [_, backend] = newSystemProxyController()
             DataStore.serviceState = ServiceState.Connected
             DataStore.inboundUsername.set("user")
 
@@ -383,7 +383,7 @@ class CoreHostControllerTest : HusiKoinTest() {
 
     @Test
     fun `stop calls disable and the preference stays true`() = runTest(dispatcher.scheduler) {
-        val (systemProxyController, backend) = newSystemProxyController()
+        val [systemProxyController, backend] = newSystemProxyController()
         DataStore.serviceState = ServiceState.Connected
         systemProxyController.attachHostForTest(daemon = true)
 
@@ -410,7 +410,7 @@ class CoreHostControllerTest : HusiKoinTest() {
         val backend = RecordingSystemProxyBackend(
             onDisable = { events += "disableSystemProxy" },
         )
-        val (systemProxyController, _) = newSystemProxyController(
+        val [systemProxyController, _] = newSystemProxyController(
             backend = backend,
             coreClient = recordingClient,
         )
@@ -432,7 +432,7 @@ class CoreHostControllerTest : HusiKoinTest() {
     @Test
     fun `system proxy enable and disable dispatch through ioDispatcher`() = runTest(dispatcher.scheduler) {
         val countingDispatcher = CountingDispatcher(dispatcher)
-        val (systemProxyController, backend) = newSystemProxyController(
+        val [_, backend] = newSystemProxyController(
             ioDispatcher = countingDispatcher,
         )
         DataStore.mixedPort.set(3456)
@@ -455,7 +455,7 @@ class CoreHostControllerTest : HusiKoinTest() {
 
     @Test
     fun `reload clears and re-applies with the new port`() = runTest(dispatcher.scheduler) {
-        val (systemProxyController, backend) = newSystemProxyController()
+        val [systemProxyController, backend] = newSystemProxyController()
         DataStore.selectedProxy.set(createSocksProfile())
         DataStore.mixedPort.set(2080)
         DataStore.systemProxy.set(true)
@@ -483,7 +483,7 @@ class CoreHostControllerTest : HusiKoinTest() {
             val backend = RecordingSystemProxyBackend().apply {
                 enableThrowable = IOException("denied")
             }
-            val (systemProxyController, _) = newSystemProxyController(backend)
+            val _ = newSystemProxyController(backend)
             DataStore.serviceState = ServiceState.Connected
 
             DataStore.systemProxy.set(true)
@@ -502,7 +502,7 @@ class CoreHostControllerTest : HusiKoinTest() {
     @Test
     fun `NetworkManager session can start VPN without the system daemon`() = runTest(dispatcher.scheduler) {
         if (!PlatformInfo.isLinux) return@runTest
-        val (sessionController, _) = newSystemProxyController()
+        val [sessionController, _] = newSystemProxyController()
         DataStore.serviceMode.set(Key.MODE_VPN)
         DataStore.networkManagerTun.set(true)
         fakeClient.nextDaemonInfo = GetDaemonInfoResponse(capabilities = Capabilities(network_manager_tun = true))
@@ -523,7 +523,7 @@ class CoreHostControllerTest : HusiKoinTest() {
     @Test
     fun `NetworkManager is sent to the attached daemon without changing hosts`() = runTest(dispatcher.scheduler) {
         if (!PlatformInfo.isLinux) return@runTest
-        val (daemonController, _) = newSystemProxyController()
+        val [daemonController, _] = newSystemProxyController()
         DataStore.serviceMode.set(Key.MODE_VPN)
         DataStore.networkManagerTun.set(true)
         DataStore.selectedProxy.set(createSocksProfile())
@@ -551,7 +551,7 @@ class CoreHostControllerTest : HusiKoinTest() {
     @Test
     fun `NetworkManager rejects a host that predates backend selection`() = runTest(dispatcher.scheduler) {
         if (!PlatformInfo.isLinux) return@runTest
-        val (daemonController, _) = newSystemProxyController()
+        val [daemonController, _] = newSystemProxyController()
         DataStore.serviceMode.set(Key.MODE_VPN)
         DataStore.networkManagerTun.set(true)
         DataStore.selectedProxy.set(createSocksProfile())

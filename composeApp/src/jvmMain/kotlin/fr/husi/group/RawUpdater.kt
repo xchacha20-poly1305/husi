@@ -119,7 +119,7 @@ object RawUpdater : GroupUpdater() {
             try {
                 val beans = parseWireGuardConfig(text)
                 val hasFileName = fileName.isNotBlank()
-                for ((i, bean) in beans.withIndex()) {
+                for ([i, bean] in beans.withIndex()) {
                     if (hasFileName) bean.name = bean.name.removeSuffix(".conf")
                     if (beans.size > 1) bean.name += i
                 }

@@ -119,7 +119,7 @@ internal class VPNScannerScreenViewModel(
             }
 
         val foundApps = mutableListOf<AppInfo>()
-        for ((i, packageInfo) in vpnAppList.withIndex()) {
+        for ([i, packageInfo] in vpnAppList.withIndex()) {
             val appType = runCatching { getVPNAppType(packageInfo) }.getOrNull()
             val coreType = getVPNCoreType(packageInfo)
 

@@ -112,7 +112,7 @@ private class BinaryPropertyList(private val bytes: ByteArray) {
     fun readRootStrings(keys: Set<String>): Map<String, String> {
         val root = offsetOf(rootObject)
         if (markerOf(root) != DICTIONARY_MARKER) return emptyMap()
-        val (entryCount, contentOffset) = readCount(root)
+        (val entryCount = count, val contentOffset) = readCount(root)
         val result = LinkedHashMap<String, String>()
         for (index in 0 until entryCount) {
             val keyReference = readUnsigned(contentOffset + index * objectRefSize, objectRefSize)
@@ -128,7 +128,7 @@ private class BinaryPropertyList(private val bytes: ByteArray) {
     private fun readString(objectReference: Int): String? {
         if (objectReference >= objectCount) return null
         val objectOffset = offsetOf(objectReference)
-        val (length, contentOffset) = readCount(objectOffset)
+        (val length = count, val contentOffset) = readCount(objectOffset)
         return when (markerOf(objectOffset)) {
             ASCII_STRING_MARKER -> decode(contentOffset, length, Charsets.US_ASCII)
             UTF16_STRING_MARKER -> decode(contentOffset, length * 2, Charsets.UTF_16BE)
@@ -141,21 +141,23 @@ private class BinaryPropertyList(private val bytes: ByteArray) {
         return String(bytes, offset, byteLength, charset)
     }
 
+    private data class CountField(val count: Int, val contentOffset: Int)
+
     /**
      * @return the element count of the object at [objectOffset] and the offset its content
      * starts at. A low nibble of `0xF` means the count did not fit and is stored as an
      * integer object right after the marker.
      */
-    private fun readCount(objectOffset: Int): Pair<Int, Int> {
+    private fun readCount(objectOffset: Int): CountField {
         val lowNibble = bytes[objectOffset].toInt() and 0x0F
         if (lowNibble != EXTENDED_COUNT) {
-            return lowNibble to objectOffset + 1
+            return CountField(lowNibble, objectOffset + 1)
         }
         val countMarker = bytes[objectOffset + 1].toInt() and 0xFF
         require(countMarker shr 4 == INTEGER_MARKER) { "Extended count is not an integer" }
         val countSize = 1 shl (countMarker and 0x0F)
         val count = readUnsigned(objectOffset + 2, countSize)
-        return count to objectOffset + 2 + countSize
+        return CountField(count, objectOffset + 2 + countSize)
     }
 
     private fun markerOf(objectOffset: Int): Int = (bytes[objectOffset].toInt() and 0xFF) shr 4

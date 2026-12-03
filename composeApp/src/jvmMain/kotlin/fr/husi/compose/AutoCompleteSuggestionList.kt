@@ -52,7 +52,7 @@ fun <T> AutoCompleteSuggestionList(
             if (height == null || viewportHeight <= 0) return@snapshotFlow null
             val top = (0 until index).sumOf { itemHeights[it] ?: 0 }
             top to height
-        }.filterNotNull().distinctUntilChanged().collect { (top, height) ->
+        }.filterNotNull().distinctUntilChanged().collect { [top, height] ->
             val offset = scrollState.value
             val target = when {
                 top < offset -> top
@@ -69,7 +69,7 @@ fun <T> AutoCompleteSuggestionList(
             .onSizeChanged { viewportHeight = it.height }
             .verticalScroll(scrollState),
     ) {
-        for ((index, suggestion) in suggestions.withIndex()) {
+        for ([index, suggestion] in suggestions.withIndex()) {
             SelectableDropdownMenuItem(
                 selected = index == selectedIndex,
                 text = { itemContent(suggestion) },

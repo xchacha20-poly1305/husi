@@ -47,7 +47,7 @@ class ConfigSchemaCompleter(
     }
 
     private fun keyCompletions(context: JsonCursor): List<ConfigSchemaCompletion> {
-        return propertiesOf(context.schema).mapNotNull { (name, schema) ->
+        return propertiesOf(context.schema).mapNotNull { [name, schema] ->
             if (!name.startsWith(context.prefix, ignoreCase = true)) return@mapNotNull null
             val value = scaffold(schema)
             val replacement = "\"$name\": $value"
@@ -217,12 +217,12 @@ class ConfigSchemaCompleter(
 
     private fun propertiesOf(schema: JsonObject): Map<String, JsonObject> = variants(schema)
         .flatMap { variant ->
-            (variant["properties"] as? JsonObject).orEmpty().mapNotNull { (name, value) ->
+            (variant["properties"] as? JsonObject).orEmpty().mapNotNull { [name, value] ->
                 (value as? JsonObject)?.let { name to it }
             }
         }
         .groupBy({ it.first }, { it.second })
-        .mapValues { (_, schemas) -> combine(schemas) }
+        .mapValues { [_, schemas] -> combine(schemas) }
 
     /** Looks up one property without building the whole [propertiesOf] map, which the scan would discard. */
     private fun propertyOf(schema: JsonObject, name: String): JsonObject? {

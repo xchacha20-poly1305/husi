@@ -33,7 +33,7 @@ fun parseWireGuardConfig(conf: String): List<WireGuardBean> {
     val beans = mutableListOf<WireGuardBean>()
     loopPeer@ for (peer in peers) {
         val peerBean = bean.clone()
-        for ((keyName, keyValue) in peer) {
+        for ([keyName, keyValue] in peer) {
             when (keyName.lowercase()) {
                 "endpoint" -> {
                     val (host, port) = splitAddress(keyValue) ?: continue@loopPeer

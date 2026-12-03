@@ -69,9 +69,9 @@ class NetsKtTest {
 
     @Test
     fun `splitAddress unwraps a bracketed IPv6 host`() {
-        assertEquals("2001:db8::1" to "443", splitAddress("[2001:db8::1]:443"))
-        assertEquals("example.com" to "443", splitAddress("example.com:443"))
-        assertEquals("example.com" to "443,1000-2000", splitAddress("example.com:443,1000-2000"))
+        assertEquals(HostPort("2001:db8::1", "443"), splitAddress("[2001:db8::1]:443"))
+        assertEquals(HostPort("example.com", "443"), splitAddress("example.com:443"))
+        assertEquals(HostPort("example.com", "443,1000-2000"), splitAddress("example.com:443,1000-2000"))
     }
 
     @Test

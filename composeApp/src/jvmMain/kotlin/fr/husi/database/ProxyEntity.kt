@@ -381,7 +381,7 @@ data class ProxyEntity(
 
                 val logLevel = DataStore.logLevel.get()
                 for ((chain) in config.metadata.externalIndex) {
-                    chain.entries.forEach { (port, profile) ->
+                    chain.entries.forEach { [port, profile] ->
                         when (val bean = profile.requireBean()) {
                             is MieruBean -> {
                                 append("\n\n")

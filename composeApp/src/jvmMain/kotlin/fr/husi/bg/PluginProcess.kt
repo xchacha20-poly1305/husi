@@ -47,60 +47,70 @@ fun resolvePluginExecutable(bean: AbstractBean): String = when (bean) {
     else -> PluginManager.init(bean.pluginEntry().pluginId)!!.path
 }
 
+data class PluginConfig(val type: Int, val content: String)
+
 fun initPlugins(
     metadata: ConfigMetadata,
     cacheFiles: MutableList<PlatformFile>,
-): Map<Int, Pair<Int, String>> {
+): Map<Int, PluginConfig> {
     val repository = resolveRepository()
-    val pluginConfigs = hashMapOf<Int, Pair<Int, String>>()
+    val pluginConfigs = hashMapOf<Int, PluginConfig>()
     val logLevel = DataStore.logLevel.getBlocking()
     val caInfo = readPluginCaInfo(repository.externalAssetsDir)
     val cacheDir = repository.cacheDir.invariantPathString()
     for ((chain) in metadata.externalIndex) {
-        chain.entries.forEach { (port, profile) ->
+        chain.entries.forEach { [port, profile] ->
             val shouldProtect = port in metadata.protectedPluginPorts
             val bean = profile.requireBean()
             resolvePluginExecutable(bean)
             when (bean) {
                 is MieruBean -> {
-                    pluginConfigs[port] = profile.type to bean.buildMieruConfig(port, logLevel)
+                    pluginConfigs[port] = PluginConfig(profile.type, bean.buildMieruConfig(port, logLevel))
                 }
 
                 is NaiveBean -> {
-                    pluginConfigs[port] = profile.type to bean.buildNaiveConfig(port)
+                    pluginConfigs[port] = PluginConfig(profile.type, bean.buildNaiveConfig(port))
                 }
 
                 is HysteriaBean -> {
-                    pluginConfigs[port] = profile.type to bean.buildHysteriaConfig(port, shouldProtect) { type ->
-                        PlatformFile(repository.cacheDir, "hysteria_${System.currentTimeMillis()}.$type").also {
-                            it.parent()?.createDirectories()
-                            cacheFiles.add(it)
-                        }
-                    }
+                    pluginConfigs[port] = PluginConfig(
+                        profile.type,
+                        bean.buildHysteriaConfig(port, shouldProtect) { type ->
+                            PlatformFile(repository.cacheDir, "hysteria_${System.currentTimeMillis()}.$type").also {
+                                it.parent()?.createDirectories()
+                                cacheFiles.add(it)
+                            }
+                        },
+                    )
                 }
 
                 is JuicityBean -> {
-                    pluginConfigs[port] = profile.type to bean.buildJuicityConfig(port, shouldProtect)
+                    pluginConfigs[port] = PluginConfig(profile.type, bean.buildJuicityConfig(port, shouldProtect))
                 }
 
                 is ShadowQUICBean -> {
-                    pluginConfigs[port] = profile.type to
+                    pluginConfigs[port] = PluginConfig(
+                        profile.type,
                         bean.buildShadowQUICConfig(port, shouldProtect, logLevel) { type ->
                             PlatformFile(repository.cacheDir, "shadowquic_${System.currentTimeMillis()}.$type").also {
                                 it.parent()?.createDirectories()
                                 cacheFiles.add(it)
                             }
-                        }
+                        },
+                    )
                 }
 
                 is CustomPluginBean -> {
-                    pluginConfigs[port] = profile.type to bean.buildCustomPluginConfig(
-                        port = port,
-                        shouldProtect = shouldProtect,
-                        logLevel = logLevel,
-                        caPath = caInfo.path,
-                        caContent = caInfo.content,
-                        cacheDir = cacheDir,
+                    pluginConfigs[port] = PluginConfig(
+                        profile.type,
+                        bean.buildCustomPluginConfig(
+                            port = port,
+                            shouldProtect = shouldProtect,
+                            logLevel = logLevel,
+                            caPath = caInfo.path,
+                            caContent = caInfo.content,
+                            cacheDir = cacheDir,
+                        ),
                     )
                 }
             }
@@ -111,7 +121,7 @@ fun initPlugins(
 
 fun buildPluginSpecs(
     metadata: ConfigMetadata,
-    pluginConfigs: Map<Int, Pair<Int, String>>,
+    pluginConfigs: Map<Int, PluginConfig>,
 ): List<PluginProcessSpec> {
     val repository = resolveRepository()
     val logLevel = DataStore.logLevel.getBlocking()
@@ -130,9 +140,9 @@ fun buildPluginSpecs(
         }
 
     for ((chain) in metadata.externalIndex) {
-        chain.entries.forEach { (port, profile) ->
+        chain.entries.forEach { [port, profile] ->
             val bean = profile.requireBean()
-            val (_, cfg) = pluginConfigs[port] ?: return@forEach
+            (val content) = pluginConfigs[port] ?: return@forEach
             val executable = resolvePluginExecutable(bean)
             val env = linkedMapOf<String, String>().apply { putAll(sharedEnv) }
 
@@ -148,7 +158,7 @@ fun buildPluginSpecs(
                         name = pluginId,
                         command = listOf(executable, "run"),
                         environment = env,
-                        files = listOf(pluginConfigFile(configName, cfg)),
+                        files = listOf(pluginConfigFile(configName, content)),
                     )
                 }
 
@@ -159,7 +169,7 @@ fun buildPluginSpecs(
                         name = pluginId,
                         command = listOf(executable, pluginFileToken(configName)),
                         environment = env,
-                        files = listOf(pluginConfigFile(configName, cfg)),
+                        files = listOf(pluginConfigFile(configName, content)),
                     )
                 }
 
@@ -197,7 +207,7 @@ fun buildPluginSpecs(
                         name = pluginId,
                         command = commands,
                         environment = env,
-                        files = listOf(pluginConfigFile(configName, cfg)),
+                        files = listOf(pluginConfigFile(configName, content)),
                     )
                 }
 
@@ -209,7 +219,7 @@ fun buildPluginSpecs(
                         name = pluginId,
                         command = listOf(executable, "run", "-c", pluginFileToken(configName)),
                         environment = env,
-                        files = listOf(pluginConfigFile(configName, cfg)),
+                        files = listOf(pluginConfigFile(configName, content)),
                     )
                 }
 
@@ -220,14 +230,14 @@ fun buildPluginSpecs(
                         name = pluginId,
                         command = listOf(executable, "-c", pluginFileToken(configName)),
                         environment = env,
-                        files = listOf(pluginConfigFile(configName, cfg)),
+                        files = listOf(pluginConfigFile(configName, content)),
                     )
                 }
 
                 is CustomPluginBean -> {
                     val shouldProtect = port in metadata.protectedPluginPorts
                     val configName = bean.sanitizedConfigFileName(port)
-                    val hasConfig = cfg.isNotBlank()
+                    val hasConfig = content.isNotBlank()
                     val context = CustomPluginRenderContext(
                         port = port,
                         shouldProtect = shouldProtect,
@@ -244,7 +254,7 @@ fun buildPluginSpecs(
                         command = listOf(executable) + bean.renderCommandArgs(context),
                         environment = env,
                         files = if (hasConfig) {
-                            listOf(pluginConfigFile(configName, cfg))
+                            listOf(pluginConfigFile(configName, content))
                         } else {
                             emptyList()
                         },

@@ -78,7 +78,7 @@ fun <T> DropDownSelector(
             containerColor = MenuDefaults.groupStandardContainerColor,
             shape = MenuDefaults.standaloneGroupShape,
         ) {
-            for ((i, item) in values.withIndex()) {
+            for ([i, item] in values.withIndex()) {
                 val isSelected = item == value
                 SelectableDropdownMenuItem(
                     selected = isSelected,

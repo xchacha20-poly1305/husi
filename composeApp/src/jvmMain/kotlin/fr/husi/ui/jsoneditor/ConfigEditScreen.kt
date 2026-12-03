@@ -433,7 +433,7 @@ private fun ConfigEditScreenContent(
     LaunchedEffect(viewModel) {
         snapshotFlow {
             viewModel.textFieldState.text.toString() to viewModel.textFieldState.selection
-        }.collect { (text, selection) ->
+        }.collect { [text, selection] ->
             viewModel.onEditorChange(text, selection)
         }
     }

@@ -24,7 +24,7 @@ class FakeWebDAVClient : WebDAVClient {
 
     override suspend fun list(server: WebDAVServer): List<WebDAVEntry> {
         record(server)
-        return listing ?: files.map { (name, content) ->
+        return listing ?: files.map { [name, content] ->
             WebDAVEntry(name = name, size = content.size.toLong(), modified = 0L)
         }
     }

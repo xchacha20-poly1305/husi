@@ -58,7 +58,7 @@ fun parseGoDuration(text: String): Duration {
     try {
         while (index < unsigned.length) {
             val match = GO_DURATION_COMPONENT.matchAt(unsigned, index)!!
-            val (integerDigits, fractionDigits, unitName) = match.destructured
+            val [integerDigits, fractionDigits, unitName] = match.destructured
             if (integerDigits.isEmpty() && fractionDigits.isEmpty()) {
                 invalid()
             }

@@ -30,7 +30,7 @@ class DashboardViewModelConnectionSpeedTest : HusiKoinMainDispatcherTest() {
     }
 
     private fun newViewModel() = DashboardViewModel(
-        loadPlatformNetworkInfo = { Triple(emptyList(), null, null) },
+        loadPlatformNetworkInfo = { PlatformNetworkInfo() },
         coreClient = coreClient,
         computeDispatcher = dispatcher,
     )

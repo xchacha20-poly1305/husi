@@ -24,7 +24,7 @@ class IPProbeTest : HusiKoinMainDispatcherTest() {
     }
 
     private fun newViewModel(client: FakeCoreClient) = DashboardViewModel(
-        loadPlatformNetworkInfo = { Triple(emptyList(), null, null) },
+        loadPlatformNetworkInfo = { PlatformNetworkInfo() },
         coreClient = client,
     )
 
