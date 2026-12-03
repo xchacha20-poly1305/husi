@@ -14,6 +14,8 @@ import (
 	"github.com/sagernet/sing-box/log"
 	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
+
+	"golang.org/x/exp/collection/set"
 )
 
 const (
@@ -46,7 +48,7 @@ type geositeParsedList struct {
 type geositeProcessor struct {
 	parsedLists map[string]*geositeParsedList
 	finalLists  map[string][]*geositeEntry
-	circular    map[string]bool
+	circular    set.Set[string]
 }
 
 func generateGeosite(reader io.Reader) (sortedStringMap[[]geosite.Item], error) {
@@ -305,7 +307,7 @@ func validateGeositeListName(name string) bool {
 func (p *geositeProcessor) generateDomainMap() (sortedStringMap[[]geosite.Item], error) {
 	listCount := len(p.parsedLists)
 	p.finalLists = make(map[string][]*geositeEntry, listCount)
-	p.circular = make(map[string]bool)
+	p.circular = set.Of[string]()
 	for listName := range p.parsedLists {
 		if err := p.resolveList(listName); err != nil {
 			return nil, E.Cause(err, "resolve list: ", listName)
@@ -384,11 +386,10 @@ func (p *geositeProcessor) resolveList(listName string) error {
 	if !loaded {
 		return E.New("list not found")
 	}
-	if p.circular[listName] {
+	if !p.circular.Insert(listName) {
 		return E.New("circular inclusion")
 	}
-	p.circular[listName] = true
-	defer delete(p.circular, listName)
+	defer p.circular.Delete(listName)
 
 	roughMap := make(map[string]*geositeEntry)
 	for _, entry := range parsedList.Entries {
@@ -432,13 +433,13 @@ func isMatchGeositeAttrFilters(entry *geositeEntry, inclusion *geositeInclusion)
 func polishGeositeList(roughMap map[string]*geositeEntry) []*geositeEntry {
 	finalList := make([]*geositeEntry, 0, len(roughMap))
 	queuedList := make([]*geositeEntry, 0, len(roughMap))
-	domains := make(map[string]bool)
+	domains := set.Of[string]()
 	for _, entry := range roughMap {
 		switch entry.Type {
 		case geositeRuleTypeRegexp, geositeRuleTypeKeyword:
 			finalList = append(finalList, entry)
 		case geositeRuleTypeDomain:
-			domains[entry.Value] = true
+			domains.Insert(entry.Value)
 			if len(entry.Attrs) != 0 {
 				finalList = append(finalList, entry)
 			} else {
@@ -464,7 +465,7 @@ func polishGeositeList(roughMap map[string]*geositeEntry) []*geositeEntry {
 			if !hasParent {
 				break
 			}
-			if domains[parentDomain] {
+			if domains.Contains(parentDomain) {
 				redundant = true
 				break
 			}
@@ -526,13 +527,13 @@ func filterGeositeTags(data sortedStringMap[[]geosite.Item]) {
 		}
 		data.Remove(it.badCode)
 		items := data.Get(it.code)
-		seen := make(map[geosite.Item]struct{}, len(items))
+		seen := make(set.Set[geosite.Item], len(items))
 		newList := make([]geosite.Item, 0, len(items))
 		for _, item := range items {
 			newList = appendUniqueGeositeItem(newList, seen, item)
 		}
 		for _, item := range badList {
-			delete(seen, item)
+			seen.Delete(item)
 		}
 		newList = filterGeositeItems(newList, seen)
 		data.Put(it.code, newList)
@@ -573,7 +574,7 @@ func mergeGeositeTags(data sortedStringMap[[]geosite.Item]) {
 		}
 		cnCodeList = append(cnCodeList, code)
 	}
-	seen := make(map[geosite.Item]struct{})
+	seen := set.Of[geosite.Item]()
 	var newList []geosite.Item
 	cnLocation := data.Get("geolocation-cn")
 	for _, item := range cnLocation {
@@ -593,18 +594,17 @@ func mergeGeositeTags(data sortedStringMap[[]geosite.Item]) {
 	log.Info("merged cn categories: " + strings.Join(cnCodeList, ","))
 }
 
-func appendUniqueGeositeItem(items []geosite.Item, seen map[geosite.Item]struct{}, item geosite.Item) []geosite.Item {
-	if _, loaded := seen[item]; loaded {
+func appendUniqueGeositeItem(items []geosite.Item, seen set.Set[geosite.Item], item geosite.Item) []geosite.Item {
+	if !seen.Insert(item) {
 		return items
 	}
-	seen[item] = struct{}{}
 	return append(items, item)
 }
 
-func filterGeositeItems(items []geosite.Item, keep map[geosite.Item]struct{}) []geosite.Item {
+func filterGeositeItems(items []geosite.Item, keep set.Set[geosite.Item]) []geosite.Item {
 	filtered := items[:0]
 	for _, item := range items {
-		if _, loaded := keep[item]; loaded {
+		if keep.Contains(item) {
 			filtered = append(filtered, item)
 		}
 	}

@@ -1,13 +1,13 @@
 package rootcerts
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/pem"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
@@ -104,7 +104,7 @@ func TestAppendSystemRootCAsHonorsCertificateEnvironment(t *testing.T) {
 			require.NoError(t, appendSystemRootCAs(roots, false))
 			// The platform store must not be consulted, so the test certificate
 			// is the only one loaded, once even when several sources list it.
-			assert.Equal(t, 1, strings.Count(string(roots.PEM()), string(certificatePEM)))
+			assert.Equal(t, 1, bytes.Count(roots.PEM(), certificatePEM))
 			assertPoolTrustsOnly(t, roots.pool, certificatePEM)
 		})
 	}
@@ -138,7 +138,7 @@ func TestLoadEmbeddedStoresLeaveOutDistrustedRoots(t *testing.T) {
 
 		distrustedCount := 0
 		for _, der := range embedded {
-			if _, isDistrusted := distrustedRoots[sha256.Sum256(der)]; isDistrusted {
+			if distrustedRoots.Contains(sha256.Sum256(der)) {
 				distrustedCount++
 			}
 		}

@@ -13,6 +13,7 @@ import (
 	"github.com/sagernet/cors"
 	"github.com/sagernet/sing-box/log"
 
+	"golang.org/x/exp/collection/set"
 	"google.golang.org/grpc"
 )
 
@@ -175,14 +176,15 @@ func (w *webResponseWriter) finish() {
 }
 
 func (w *webResponseWriter) writeTrailerFrame() {
-	flushedKeys := make(map[string]bool)
-	for key := range w.rawWriter.Header() {
-		flushedKeys[strings.ToLower(key)] = true
+	flushedHeaders := w.rawWriter.Header()
+	flushedKeys := make(set.Set[string], len(flushedHeaders))
+	for key := range flushedHeaders {
+		flushedKeys.Insert(strings.ToLower(key))
 	}
 	trailerHeader := make(http.Header)
 	for key, values := range w.header {
 		lowerKey := strings.ToLower(strings.TrimPrefix(key, http.TrailerPrefix))
-		if lowerKey == "trailer" || flushedKeys[lowerKey] {
+		if lowerKey == "trailer" || flushedKeys.Contains(lowerKey) {
 			continue
 		}
 		trailerHeader[lowerKey] = values

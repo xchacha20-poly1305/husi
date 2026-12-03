@@ -6,12 +6,13 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/sagernet/sing-box/log"
 	E "github.com/sagernet/sing/common/exceptions"
 
 	"github.com/google/licensecheck"
+	"github.com/xchacha20-poly1305/husi/libcore/v2/caseinsensitive"
+	"golang.org/x/exp/collection/hashed"
 )
 
 const (
@@ -22,20 +23,16 @@ const (
 
 var licenseFileNames = buildLicenseFileNames()
 
-func buildLicenseFileNames() map[string]bool {
+func buildLicenseFileNames() *hashed.Set[string] {
 	stems := []string{"LICENSE", "LICENCE", "COPYING", "NOTICE"}
 	extensions := []string{"", ".MD", ".MARKDOWN", ".TXT"}
-	names := make(map[string]bool, len(stems)*len(extensions))
+	names := hashed.NewSet(caseinsensitive.Hasher())
 	for _, stem := range stems {
 		for _, extension := range extensions {
-			names[stem+extension] = true
+			names.Insert(stem + extension)
 		}
 	}
 	return names
-}
-
-func isLicenseFileName(name string) bool {
-	return licenseFileNames[strings.ToUpper(name)]
 }
 
 func scanModuleLicenses(ctx context.Context, dir string) ([]string, error) {
@@ -46,7 +43,7 @@ func scanModuleLicenses(ctx context.Context, dir string) ([]string, error) {
 
 	var licenses []string
 	for _, entry := range entries {
-		if entry.IsDir() || !isLicenseFileName(entry.Name()) {
+		if entry.IsDir() || !licenseFileNames.Contains(entry.Name()) {
 			continue
 		}
 		licenseFile := filepath.Join(dir, entry.Name())

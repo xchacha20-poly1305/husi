@@ -109,6 +109,72 @@ Truly readable code is more than just clear—it's understandable even without c
 * Write **unit tests** wherever possible.
 * Make **documentation writing** a habit.
 
+#### Prefer `set.Set[T]` over `map[T]bool` / `map[T]struct{}`
+
+* Use `set.Set[T]` from `golang.org/x/exp/collection/set` instead of `map[T]bool` or `map[T]struct{}` when representing a set.
+  A map-based set forces readers to infer intent from dummy values (`true` or `struct{}{}`) and invites verbose check-then-insert boilerplate, whereas `set.Set[T]` expresses set semantics directly.
+* Initialize with `set.Of[T]()` (or `set.Of(items...)`), or `make(set.Set[T], capacity)` when pre-allocating a known capacity.
+* Use `Insert`'s `bool` return value for deduplication (`if !seen.Insert(item)`), `Delete` for removal (which also returns whether the element existed), `Contains` for membership checks, and `All()` for iteration.
+* When custom equality or hashing is needed (such as case-insensitive strings), use `*hashed.Set[T]` from `golang.org/x/exp/collection/hashed` (for example, `hashed.NewSet(caseinsensitive.Hasher())`).
+
+**Bad:**
+
+```go
+allowed := make(map[string]bool, len(items))
+for _, item := range items {
+    allowed[item] = true
+}
+if allowed["deprecated"] {
+    delete(allowed, "deprecated")
+    warnForDeprecated()
+}
+if allowed["important"] {
+	thisIsImportant()
+}
+
+seen := make(map[string]struct{})
+for _, entry := range entries {
+    if !allowed[entry] {
+        continue
+    }
+    if _, exists := seen[entry]; exists {
+        continue
+    }
+    seen[entry] = struct{}{}
+    process(entry)
+}
+
+for item := range seen {
+    report(item)
+}
+```
+
+**Good:**
+
+```go
+import "golang.org/x/exp/collection/set"
+
+allowed := set.Of(items...)
+if allowed.Delete("deprecated") {
+	warnForDeprecated()
+}
+if allowed.Contains("important") {
+	thisIsImportant()
+}
+
+seen := set.Of[string]()
+for _, entry := range entries {
+    if !seen.Insert(entry) {
+        continue
+    }
+    process(entry)
+}
+
+for item := range seen.All() {
+    report(item)
+}
+```
+
 ---
 
 ### Java / Kotlin Guidelines

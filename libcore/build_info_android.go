@@ -13,6 +13,7 @@ import (
 	"github.com/sagernet/sing/common"
 
 	"github.com/xchacha20-poly1305/husi/libcore/v2/pb/husi/v1"
+	"golang.org/x/exp/collection/set"
 )
 
 const (
@@ -101,22 +102,21 @@ func readAndroidVPNTypeEntry(zipFile *zip.File) (*husiv1.AndroidVPNType, error) 
 		return vpnType, nil
 	}
 
-	dependencies := make(map[string]bool)
-	dependencies[buildInfo.Path] = true
+	dependencies := set.Of(buildInfo.Path)
 	for _, module := range buildInfo.Deps {
-		dependencies[module.Path] = true
-		if module.Replace != nil {
-			dependencies[module.Replace.Path] = true
+		dependencies.Insert(module.Path)
+		if replace := module.Replace; replace != nil {
+			dependencies.Insert(replace.Path)
 		}
 	}
-	for dependency := range dependencies {
+	for dependency := range dependencies.All() {
 		pkgType, loaded := determinePkgType(dependency)
 		if loaded {
 			vpnType.CoreType = pkgType
 		}
 	}
 	if vpnType.CoreType == androidVPNCoreTypeUnknown {
-		for dependency := range dependencies {
+		for dependency := range dependencies.All() {
 			pkgType, loaded := determinePkgTypeSecondary(dependency)
 			if loaded {
 				vpnType.CoreType = pkgType
@@ -128,7 +128,7 @@ func readAndroidVPNTypeEntry(zipFile *zip.File) (*husiv1.AndroidVPNType, error) 
 		vpnType.CorePath, _ = determineCorePath(buildInfo, vpnType.CoreType)
 		return vpnType, nil
 	}
-	if dependencies["github.com/golang/protobuf"] && dependencies["github.com/v2fly/ss-bloomring"] {
+	if dependencies.Contains("github.com/golang/protobuf") && dependencies.Contains("github.com/v2fly/ss-bloomring") {
 		vpnType.CoreType = androidVPNCoreTypeV2Ray
 		return vpnType, nil
 	}

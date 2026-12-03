@@ -1,11 +1,11 @@
 package rootcerts
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha1"
 	"encoding/hex"
 	"errors"
-	"fmt"
 	"maps"
 	"os"
 	"os/exec"
@@ -16,6 +16,7 @@ import (
 	"github.com/sagernet/sing-box/log"
 	E "github.com/sagernet/sing/common/exceptions"
 
+	"golang.org/x/exp/collection/set"
 	"howett.net/plist"
 )
 
@@ -31,8 +32,14 @@ func appendMacOSCommandRootCAs(roots *Bundle, withUserTrust bool, run func(...st
 			log.Warn(E.Cause(err, "remove trust settings directory"))
 		}
 	}()
-	denied := make(map[[sha1.Size]byte]struct{})
-	for _, domain := range []struct{ name, flag string }{{"system", "-s"}, {"admin", "-d"}, {"user", ""}} {
+	denied := set.Of[[sha1.Size]byte]()
+	for _, domain := range []struct {
+		name, flag string
+	}{
+		{"system", "-s"},
+		{"admin", "-d"},
+		{"user", ""},
+	} {
 		path := filepath.Join(directory, domain.name+".plist")
 		args := []string{"trust-settings-export"}
 		if domain.flag != "" {
@@ -41,7 +48,7 @@ func appendMacOSCommandRootCAs(roots *Bundle, withUserTrust bool, run func(...st
 		args = append(args, path)
 		if _, err := run(args...); err != nil {
 			// security reports errSecNoTrustSettings as text and exits with status 1.
-			if exitError, ok := errors.AsType[*exec.ExitError](err); ok && strings.Contains(string(exitError.Stderr), "SecTrustSettingsCreateExternalRepresentation: No Trust Settings were found.") {
+			if exitError, isExitError := errors.AsType[*exec.ExitError](err); isExitError && strings.Contains(string(exitError.Stderr), "SecTrustSettingsCreateExternalRepresentation: No Trust Settings were found.") {
 				continue
 			}
 			return E.Cause(err, "export ", domain.name, " trust settings")
@@ -72,7 +79,7 @@ func appendMacOSCommandRootCAs(roots *Bundle, withUserTrust bool, run func(...st
 		for _, der := range certificates {
 			// SHA-1 is the identifier in Apple's trust-settings format, not a
 			// certificate signature or the fingerprint used by Bundle.
-			if _, rejected := denied[sha1.Sum(der)]; rejected {
+			if denied.Contains(sha1.Sum(der)) {
 				if err := roots.distrust(der); err != nil {
 					return err
 				}
@@ -89,7 +96,7 @@ func appendMacOSCommandRootCAs(roots *Bundle, withUserTrust bool, run func(...st
 	return nil
 }
 
-func macOSDeniedFingerprints(content []byte) (map[[sha1.Size]byte]struct{}, error) {
+func macOSDeniedFingerprints(content []byte) (set.Set[[sha1.Size]byte], error) {
 	// Apple's TrustSettingsSchema.h defines the export format. Each trustList
 	// key is the certificate's hexadecimal SHA-1 digest.
 	var settings struct {
@@ -106,7 +113,7 @@ func macOSDeniedFingerprints(content []byte) (map[[sha1.Size]byte]struct{}, erro
 	if settings.Version != 1 || settings.Certificates == nil {
 		return nil, E.New("unsupported macOS trust settings format")
 	}
-	denied := make(map[[sha1.Size]byte]struct{})
+	denied := set.Of[[sha1.Size]byte]()
 	const trustResultDeny = 3
 	for fingerprint, certificate := range settings.Certificates {
 		for _, setting := range certificate.Settings {
@@ -119,7 +126,7 @@ func macOSDeniedFingerprints(content []byte) (map[[sha1.Size]byte]struct{}, erro
 			if err != nil || len(decoded) != sha1.Size {
 				return nil, E.New("invalid denied certificate fingerprint: ", fingerprint)
 			}
-			denied[[sha1.Size]byte(decoded)] = struct{}{}
+			denied.Insert([sha1.Size]byte(decoded))
 			break
 		}
 	}
@@ -136,8 +143,12 @@ func runMacOSSecurity(args ...string) ([]byte, error) {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		if exitError, ok := errors.AsType[*exec.ExitError](err); ok {
-			return nil, fmt.Errorf("security: %s: %w", strings.TrimSpace(string(exitError.Stderr)), err)
+		if exitError, isExitError := errors.AsType[*exec.ExitError](err); isExitError {
+			message := "security"
+			if stderr := bytes.TrimSpace(exitError.Stderr); len(stderr) > 0 {
+				message += ": " + string(stderr)
+			}
+			return nil, E.Cause(err, message)
 		}
 	}
 	return output, err

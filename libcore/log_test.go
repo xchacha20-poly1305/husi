@@ -14,6 +14,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/exp/collection/set"
 )
 
 func TestLogWriterConcurrentWritesStayWholeLines(t *testing.T) {
@@ -43,20 +44,20 @@ func TestLogWriterConcurrentWritesStayWholeLines(t *testing.T) {
 	require.NoError(t, err)
 	defer written.Close()
 
-	seen := make(map[string]bool, writerCount*linesPerWriter)
+	seen := make(set.Set[string], writerCount*linesPerWriter)
 	scanner := bufio.NewScanner(written)
 	for scanner.Scan() {
-		seen[scanner.Text()] = true
+		seen.Insert(scanner.Text())
 	}
 	err = scanner.Err()
 	require.NoError(t, err)
 	for id := range writerCount {
 		for line := range linesPerWriter {
 			expected := F.ToString("writer ", id, " line ", id, line)
-			assert.True(t, seen[expected], "missing or torn line: %q", expected)
+			assert.True(t, seen.Contains(expected), "missing or torn line: %q", expected)
 		}
 	}
-	assert.Equal(t, len(seen), writerCount*linesPerWriter)
+	assert.Equal(t, seen.Len(), writerCount*linesPerWriter)
 }
 
 func TestLogWriterDropsMessagesAboveItsLevel(t *testing.T) {
