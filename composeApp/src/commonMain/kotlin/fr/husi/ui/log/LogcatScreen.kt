@@ -88,6 +88,7 @@ import fr.husi.resources.share
 import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.StringOrRes
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
+import io.github.xchacha20_poly1305.libghostty.compose.GhosttyDialogs
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -403,6 +404,10 @@ fun <Level> LogcatContent(
                 shareAction()
             }
         }
+
+    if (terminalSession != null) {
+        GhosttyDialogs(terminalState)
+    }
 }
 
 @Composable

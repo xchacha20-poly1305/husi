@@ -19,12 +19,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,22 +48,30 @@ import fr.husi.compose.material3.Text
 import fr.husi.compose.safeDrawingInsets
 import fr.husi.compose.scaffoldContentWindowInsets
 import fr.husi.ktx.blankAsNull
+import fr.husi.ktx.showAndDismissOld
+import fr.husi.platform.PlatformInfo
 import fr.husi.resources.Res
 import fr.husi.resources.add
 import fr.husi.resources.arrow_back
 import fr.husi.resources.back
 import fr.husi.resources.close
+import fr.husi.resources.copy_success
 import fr.husi.resources.more
 import fr.husi.resources.more_vert
 import fr.husi.resources.tailscale_ssh_close_session
 import fr.husi.resources.tailscale_ssh_connecting
 import fr.husi.resources.tailscale_ssh_new_session
 import fr.husi.resources.tailscale_ssh_sessions
+import fr.husi.resources.terminal_copied_by_program
 import fr.husi.tailscale.TailscaleSSHPhase
 import fr.husi.tailscale.TailscaleSSHSessionView
 import fr.husi.ui.terminal.TerminalPane
+import fr.husi.ui.terminal.TerminalPasteConfirmationDialog
+import io.github.xchacha20_poly1305.libghostty.compose.GhosttyCopySource
 import io.github.xchacha20_poly1305.libghostty.compose.GhosttyDialogs
 import io.github.xchacha20_poly1305.libghostty.compose.GhosttyTerminalState
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
@@ -77,9 +89,15 @@ fun TailscaleSSHTerminalContent(
     val terminalState = remember {
         GhosttyTerminalState().apply {
             linkHoverUnderlineEnabled = true
+            copyOnSelectEnabled = !PlatformInfo.isAndroid
         }
     }
     var isOverflowMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var copySnackbarJob by remember { mutableStateOf<Job?>(null) }
+    val copiedMessage = stringResource(Res.string.copy_success)
+    val programCopiedMessage = stringResource(Res.string.terminal_copied_by_program)
 
     LaunchedEffect(sessions.isEmpty()) {
         if (sessions.isEmpty()) onClose()
@@ -141,11 +159,39 @@ fun TailscaleSSHTerminalContent(
             // padding so the rows behind them show through.
             modifier = Modifier.fillMaxSize().consumeWindowInsets(innerPadding).imePadding(),
             contentPadding = innerPadding,
-            overlay = { SessionStatus(activeSession) },
+            onCopied = { _, source ->
+                val message = when (source) {
+                    GhosttyCopySource.PROGRAM -> programCopiedMessage
+                    GhosttyCopySource.SELECTION,
+                    GhosttyCopySource.COPY_ON_SELECT,
+                    GhosttyCopySource.LINK -> copiedMessage
+                }
+                copySnackbarJob?.cancel()
+                copySnackbarJob = scope.launch {
+                    snackbarHostState.showAndDismissOld(
+                        message = message,
+                        withDismissAction = true,
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+            },
+            overlay = {
+                SessionStatus(activeSession)
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            },
         )
     }
 
-    GhosttyDialogs(terminalState)
+    GhosttyDialogs(terminalState) { text, confirm, dismiss ->
+        TerminalPasteConfirmationDialog(
+            text = text,
+            onConfirm = confirm,
+            onDismiss = dismiss,
+        )
+    }
 }
 
 @Composable

@@ -343,7 +343,7 @@ val ghosttyWasm = configurations.create("ghosttyWasm") {
 dependencies {
     add(
         ghosttyWasm.name,
-        "io.github.xchacha20-poly1305:libghostty-wasm-js:${libs.versions.libghostty.get()}:ghostty-vt@wasm",
+        "io.github.xchacha20-poly1305:libghostty:${libs.versions.libghostty.get()}:ghostty-vt@wasm",
     )
 }
 

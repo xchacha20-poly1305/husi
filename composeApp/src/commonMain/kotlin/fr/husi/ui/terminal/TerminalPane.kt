@@ -30,6 +30,7 @@ import fr.husi.platform.Platform
 import fr.husi.platform.PlatformInfo
 import io.github.xchacha20_poly1305.libghostty.GhosttyTerminalSession
 import io.github.xchacha20_poly1305.libghostty.compose.GhosttyContentPaddingMode
+import io.github.xchacha20_poly1305.libghostty.compose.GhosttyCopySource
 import io.github.xchacha20_poly1305.libghostty.compose.GhosttyJumpToBottomButton
 import io.github.xchacha20_poly1305.libghostty.compose.GhosttyProgressIndicator
 import io.github.xchacha20_poly1305.libghostty.compose.GhosttyScrollIndicator
@@ -50,6 +51,7 @@ fun TerminalPane(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
     fontFamily: FontFamily = FontFamily.Monospace,
+    onCopied: ((text: String, source: GhosttyCopySource) -> Unit)? = null,
     overlay: @Composable BoxScope.() -> Unit = {},
 ) {
     var extraKeysHeightPx by remember { mutableIntStateOf(0) }
@@ -85,6 +87,7 @@ fun TerminalPane(
             onFinishedSessionKey = onFinishedSessionKey,
             contentPadding = terminalPadding,
             contentPaddingMode = GhosttyContentPaddingMode.INSET,
+            onCopied = onCopied,
         )
         GhosttyProgressIndicator(
             session,

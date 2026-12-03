@@ -326,4 +326,7 @@
         <item quantity="one">Received %1$d file</item>
         <item quantity="other">Received %1$d files</item>
     </plurals>
+    <string name="terminal_copied_by_program">Copied by remote program</string>
+    <string name="terminal_paste_unsafe_title">Paste text?</string>
+    <string name="terminal_paste_unsafe_message">Contains line breaks or escape sequences that may execute commands.</string>
 </resources>
