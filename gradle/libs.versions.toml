@@ -1,5 +1,5 @@
 [versions]
-ksp = "2.3.14"
+ksp = "2.3.15"
 kotlinComposePlugin = "2.5.0"
 clikt = "5.2.1"
 composeMultiplatform = "1.12.2"
