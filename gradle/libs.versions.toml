@@ -46,7 +46,7 @@ nucleus = "3.0.0"
 agp = "9.5.3"
 desugarJdkLibs = "2.1.5"
 kotlinGradlePlugin = "2.5.0"
-haze = "2.1.0"
+haze = "2.2.0"
 
 [libraries]
 wire-grpc-client = { module = "com.squareup.wire:wire-grpc-client", version.ref = "wire" }
