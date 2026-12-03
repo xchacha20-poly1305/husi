@@ -21,5 +21,10 @@
     "spdx-expression-parse": "4.0.0",
     "typescript": "7.0.2",
     "ws": "8.23.1"
+  },
+  "overrides": {
+    "tar": "^8.0.2",
+    "minimatch": "^11.0.8",
+    "glob": "^14.0.6"
   }
 }
