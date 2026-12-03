@@ -1,5 +1,5 @@
 [versions]
-ksp = "2.3.14"
+ksp = "2.3.15"
 kotlinComposePlugin = "2.5.0"
 clikt = "5.2.1"
 composeMultiplatform = "1.13.0"
@@ -36,7 +36,7 @@ ini4j = "0.5.4"
 okio = "3.18.2"
 junitBom = "6.1.3"
 jna = "5.19.1"
-mockk = "1.14.12"
+mockk = "1.14.13"
 shizuku = "13.1.5"
 hiddenApiBypass = "6.2"
 aboutlibraries = "15.3.0"
@@ -46,7 +46,7 @@ nucleus = "3.0.1"
 agp = "9.5.3"
 desugarJdkLibs = "2.1.5"
 kotlinGradlePlugin = "2.5.0"
-haze = "2.1.0"
+haze = "2.2.0"
 
 [libraries]
 wire-grpc-client = { module = "com.squareup.wire:wire-grpc-client", version.ref = "wire" }
