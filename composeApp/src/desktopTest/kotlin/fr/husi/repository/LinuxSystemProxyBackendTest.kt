@@ -1,6 +1,7 @@
 package fr.husi.repository
 
 import io.github.vinceglb.filekit.PlatformFile
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -73,7 +74,7 @@ class LinuxSystemProxyBackendTest {
     }
 
     @Test
-    fun `backend prefers kwriteconfig5 and runs commands in order`() {
+    fun `backend prefers kwriteconfig5 and runs commands in order`() = runTest {
         val commands = mutableListOf<List<String>>()
         val backend = LinuxSystemProxyBackend(
             runner = { command -> commands += command; "" },
@@ -87,7 +88,7 @@ class LinuxSystemProxyBackendTest {
     }
 
     @Test
-    fun `backend fails without any supported settings tool`() {
+    fun `backend fails without any supported settings tool`() = runTest {
         val backend = LinuxSystemProxyBackend(
             runner = { error("no command should run") },
             findExecutable = { null },

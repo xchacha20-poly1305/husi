@@ -384,8 +384,10 @@ type Capabilities struct {
 	StartAtBoot bool `protobuf:"varint,2,opt,name=start_at_boot,json=startAtBoot,proto3" json:"start_at_boot,omitempty"`
 	// Supports selecting NetworkManager through ServiceOptions.
 	NetworkManagerTun bool `protobuf:"varint,3,opt,name=network_manager_tun,json=networkManagerTun,proto3" json:"network_manager_tun,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Whether the host can apply system proxy settings with elevated privileges.
+	SystemProxy   bool `protobuf:"varint,4,opt,name=system_proxy,json=systemProxy,proto3" json:"system_proxy,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Capabilities) Reset() {
@@ -435,6 +437,13 @@ func (x *Capabilities) GetStartAtBoot() bool {
 func (x *Capabilities) GetNetworkManagerTun() bool {
 	if x != nil {
 		return x.NetworkManagerTun
+	}
+	return false
+}
+
+func (x *Capabilities) GetSystemProxy() bool {
+	if x != nil {
+		return x.SystemProxy
 	}
 	return false
 }
@@ -1270,6 +1279,230 @@ func (*SetStartAtBootResponse) Descriptor() ([]byte, []int) {
 	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{21}
 }
 
+// SetSystemProxy applies OS system proxy changes through the privileged daemon.
+// Used on macOS where writing SystemConfiguration preferences from an
+// unprivileged process prompts for administrator authorization.
+type SetSystemProxyRequest struct {
+	state    protoimpl.MessageState      `protogen:"open.v1"`
+	Services []*SystemProxyServiceUpdate `protobuf:"bytes,1,rep,name=services,proto3" json:"services,omitempty"`
+	// Apply preferences even when services is empty, e.g. to retry a failed apply.
+	ApplyPending  bool `protobuf:"varint,2,opt,name=apply_pending,json=applyPending,proto3" json:"apply_pending,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetSystemProxyRequest) Reset() {
+	*x = SetSystemProxyRequest{}
+	mi := &file_husi_v1_daemon_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetSystemProxyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetSystemProxyRequest) ProtoMessage() {}
+
+func (x *SetSystemProxyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_husi_v1_daemon_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetSystemProxyRequest.ProtoReflect.Descriptor instead.
+func (*SetSystemProxyRequest) Descriptor() ([]byte, []int) {
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *SetSystemProxyRequest) GetServices() []*SystemProxyServiceUpdate {
+	if x != nil {
+		return x.Services
+	}
+	return nil
+}
+
+func (x *SetSystemProxyRequest) GetApplyPending() bool {
+	if x != nil {
+		return x.ApplyPending
+	}
+	return false
+}
+
+type SystemProxyServiceUpdate struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Platform network service identifier (SCNetworkServiceID on macOS).
+	ServiceId string `protobuf:"bytes,1,opt,name=service_id,json=serviceId,proto3" json:"service_id,omitempty"`
+	// Absent leaves the protocol unchanged.
+	Http          *SystemProxyEndpoint `protobuf:"bytes,2,opt,name=http,proto3" json:"http,omitempty"`
+	Https         *SystemProxyEndpoint `protobuf:"bytes,3,opt,name=https,proto3" json:"https,omitempty"`
+	Socks         *SystemProxyEndpoint `protobuf:"bytes,4,opt,name=socks,proto3" json:"socks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SystemProxyServiceUpdate) Reset() {
+	*x = SystemProxyServiceUpdate{}
+	mi := &file_husi_v1_daemon_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SystemProxyServiceUpdate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SystemProxyServiceUpdate) ProtoMessage() {}
+
+func (x *SystemProxyServiceUpdate) ProtoReflect() protoreflect.Message {
+	mi := &file_husi_v1_daemon_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SystemProxyServiceUpdate.ProtoReflect.Descriptor instead.
+func (*SystemProxyServiceUpdate) Descriptor() ([]byte, []int) {
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *SystemProxyServiceUpdate) GetServiceId() string {
+	if x != nil {
+		return x.ServiceId
+	}
+	return ""
+}
+
+func (x *SystemProxyServiceUpdate) GetHttp() *SystemProxyEndpoint {
+	if x != nil {
+		return x.Http
+	}
+	return nil
+}
+
+func (x *SystemProxyServiceUpdate) GetHttps() *SystemProxyEndpoint {
+	if x != nil {
+		return x.Https
+	}
+	return nil
+}
+
+func (x *SystemProxyServiceUpdate) GetSocks() *SystemProxyEndpoint {
+	if x != nil {
+		return x.Socks
+	}
+	return nil
+}
+
+type SystemProxyEndpoint struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Enabled bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// Ignored when enabled is false so disabling preserves existing host/port.
+	Host string `protobuf:"bytes,2,opt,name=host,proto3" json:"host,omitempty"`
+	// Ignored when enabled is false; must be 1..65535 when enabled is true.
+	Port          uint32 `protobuf:"varint,3,opt,name=port,proto3" json:"port,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SystemProxyEndpoint) Reset() {
+	*x = SystemProxyEndpoint{}
+	mi := &file_husi_v1_daemon_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SystemProxyEndpoint) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SystemProxyEndpoint) ProtoMessage() {}
+
+func (x *SystemProxyEndpoint) ProtoReflect() protoreflect.Message {
+	mi := &file_husi_v1_daemon_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SystemProxyEndpoint.ProtoReflect.Descriptor instead.
+func (*SystemProxyEndpoint) Descriptor() ([]byte, []int) {
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *SystemProxyEndpoint) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *SystemProxyEndpoint) GetHost() string {
+	if x != nil {
+		return x.Host
+	}
+	return ""
+}
+
+func (x *SystemProxyEndpoint) GetPort() uint32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
+}
+
+type SetSystemProxyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetSystemProxyResponse) Reset() {
+	*x = SetSystemProxyResponse{}
+	mi := &file_husi_v1_daemon_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetSystemProxyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetSystemProxyResponse) ProtoMessage() {}
+
+func (x *SetSystemProxyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_husi_v1_daemon_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetSystemProxyResponse.ProtoReflect.Descriptor instead.
+func (*SetSystemProxyResponse) Descriptor() ([]byte, []int) {
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{25}
+}
+
 var File_husi_v1_daemon_proto protoreflect.FileDescriptor
 
 const file_husi_v1_daemon_proto_rawDesc = "" +
@@ -1289,11 +1522,12 @@ const file_husi_v1_daemon_proto_rawDesc = "" +
 	"\x0fowned_by_caller\x18\x02 \x01(\bR\rownedByCaller\x12\x19\n" +
 	"\bowner_id\x18\x03 \x01(\tR\aownerId\x12\x1d\n" +
 	"\n" +
-	"owner_name\x18\x04 \x01(\tR\townerName\"t\n" +
+	"owner_name\x18\x04 \x01(\tR\townerName\"\x97\x01\n" +
 	"\fCapabilities\x12\x10\n" +
 	"\x03tun\x18\x01 \x01(\bR\x03tun\x12\"\n" +
 	"\rstart_at_boot\x18\x02 \x01(\bR\vstartAtBoot\x12.\n" +
-	"\x13network_manager_tun\x18\x03 \x01(\bR\x11networkManagerTun\"\x15\n" +
+	"\x13network_manager_tun\x18\x03 \x01(\bR\x11networkManagerTun\x12!\n" +
+	"\fsystem_proxy\x18\x04 \x01(\bR\vsystemProxy\"\x15\n" +
 	"\x13ClaimServiceRequest\"\x16\n" +
 	"\x14ClaimServiceResponse\"\x18\n" +
 	"\x16TakeOverServiceRequest\"\x19\n" +
@@ -1334,7 +1568,21 @@ const file_husi_v1_daemon_proto_rawDesc = "" +
 	"\x0fclient_metadata\x18\x01 \x01(\v2\x17.husi.v1.ClientMetadataR\x0eclientMetadata\"1\n" +
 	"\x15SetStartAtBootRequest\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\"\x18\n" +
-	"\x16SetStartAtBootResponse*K\n" +
+	"\x16SetStartAtBootResponse\"{\n" +
+	"\x15SetSystemProxyRequest\x12=\n" +
+	"\bservices\x18\x01 \x03(\v2!.husi.v1.SystemProxyServiceUpdateR\bservices\x12#\n" +
+	"\rapply_pending\x18\x02 \x01(\bR\fapplyPending\"\xd3\x01\n" +
+	"\x18SystemProxyServiceUpdate\x12\x1d\n" +
+	"\n" +
+	"service_id\x18\x01 \x01(\tR\tserviceId\x120\n" +
+	"\x04http\x18\x02 \x01(\v2\x1c.husi.v1.SystemProxyEndpointR\x04http\x122\n" +
+	"\x05https\x18\x03 \x01(\v2\x1c.husi.v1.SystemProxyEndpointR\x05https\x122\n" +
+	"\x05socks\x18\x04 \x01(\v2\x1c.husi.v1.SystemProxyEndpointR\x05socks\"W\n" +
+	"\x13SystemProxyEndpoint\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x12\n" +
+	"\x04host\x18\x02 \x01(\tR\x04host\x12\x12\n" +
+	"\x04port\x18\x03 \x01(\rR\x04port\"\x18\n" +
+	"\x16SetSystemProxyResponse*K\n" +
 	"\aHosting\x12\x17\n" +
 	"\x13HOSTING_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eHOSTING_DAEMON\x10\x01\x12\x13\n" +
@@ -1348,7 +1596,7 @@ const file_husi_v1_daemon_proto_rawDesc = "" +
 	"\x1dROOT_CERTIFICATE_STORE_SYSTEM\x10\x01\x12*\n" +
 	"&ROOT_CERTIFICATE_STORE_SYSTEM_AND_USER\x10\x02\x12\"\n" +
 	"\x1eROOT_CERTIFICATE_STORE_MOZILLA\x10\x03\x12!\n" +
-	"\x1dROOT_CERTIFICATE_STORE_CHROME\x10\x042\x97\x05\n" +
+	"\x1dROOT_CERTIFICATE_STORE_CHROME\x10\x042\xea\x05\n" +
 	"\rDaemonService\x12N\n" +
 	"\rGetDaemonInfo\x12\x1d.husi.v1.GetDaemonInfoRequest\x1a\x1e.husi.v1.GetDaemonInfoResponse\x12K\n" +
 	"\fClaimService\x12\x1c.husi.v1.ClaimServiceRequest\x1a\x1d.husi.v1.ClaimServiceResponse\x12T\n" +
@@ -1357,7 +1605,8 @@ const file_husi_v1_daemon_proto_rawDesc = "" +
 	"\fStartService\x12\x1c.husi.v1.StartServiceRequest\x1a\x1d.husi.v1.StartServiceResponse\x12H\n" +
 	"\vStopService\x12\x1b.husi.v1.StopServiceRequest\x1a\x1c.husi.v1.StopServiceResponse\x12Z\n" +
 	"\x11GetClientMetadata\x12!.husi.v1.GetClientMetadataRequest\x1a\".husi.v1.GetClientMetadataResponse\x12Q\n" +
-	"\x0eSetStartAtBoot\x12\x1e.husi.v1.SetStartAtBootRequest\x1a\x1f.husi.v1.SetStartAtBootResponseB<\n" +
+	"\x0eSetStartAtBoot\x12\x1e.husi.v1.SetStartAtBootRequest\x1a\x1f.husi.v1.SetStartAtBootResponse\x12Q\n" +
+	"\x0eSetSystemProxy\x12\x1e.husi.v1.SetSystemProxyRequest\x1a\x1f.husi.v1.SetSystemProxyResponseB<\n" +
 	"\x10fr.husi.proto.v1B\vDaemonProtoP\x01Z\x19libcore/pb/husi/v1;husiv1b\x06proto3"
 
 var (
@@ -1373,7 +1622,7 @@ func file_husi_v1_daemon_proto_rawDescGZIP() []byte {
 }
 
 var file_husi_v1_daemon_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_husi_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_husi_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_husi_v1_daemon_proto_goTypes = []any{
 	(Hosting)(0),                      // 0: husi.v1.Hosting
 	(TunBackend)(0),                   // 1: husi.v1.TunBackend
@@ -1400,8 +1649,12 @@ var file_husi_v1_daemon_proto_goTypes = []any{
 	(*GetClientMetadataResponse)(nil), // 22: husi.v1.GetClientMetadataResponse
 	(*SetStartAtBootRequest)(nil),     // 23: husi.v1.SetStartAtBootRequest
 	(*SetStartAtBootResponse)(nil),    // 24: husi.v1.SetStartAtBootResponse
-	nil,                               // 25: husi.v1.PluginProcessSpec.EnvironmentEntry
-	(daemon.LogLevel)(0),              // 26: daemon.LogLevel
+	(*SetSystemProxyRequest)(nil),     // 25: husi.v1.SetSystemProxyRequest
+	(*SystemProxyServiceUpdate)(nil),  // 26: husi.v1.SystemProxyServiceUpdate
+	(*SystemProxyEndpoint)(nil),       // 27: husi.v1.SystemProxyEndpoint
+	(*SetSystemProxyResponse)(nil),    // 28: husi.v1.SetSystemProxyResponse
+	nil,                               // 29: husi.v1.PluginProcessSpec.EnvironmentEntry
+	(daemon.LogLevel)(0),              // 30: daemon.LogLevel
 }
 var file_husi_v1_daemon_proto_depIdxs = []int32{
 	0,  // 0: husi.v1.GetDaemonInfoResponse.hosting:type_name -> husi.v1.Hosting
@@ -1410,33 +1663,39 @@ var file_husi_v1_daemon_proto_depIdxs = []int32{
 	14, // 3: husi.v1.StartServiceRequest.plugins:type_name -> husi.v1.PluginProcessSpec
 	16, // 4: husi.v1.StartServiceRequest.options:type_name -> husi.v1.ServiceOptions
 	17, // 5: husi.v1.StartServiceRequest.client_metadata:type_name -> husi.v1.ClientMetadata
-	25, // 6: husi.v1.PluginProcessSpec.environment:type_name -> husi.v1.PluginProcessSpec.EnvironmentEntry
+	29, // 6: husi.v1.PluginProcessSpec.environment:type_name -> husi.v1.PluginProcessSpec.EnvironmentEntry
 	15, // 7: husi.v1.PluginProcessSpec.files:type_name -> husi.v1.PluginFile
-	26, // 8: husi.v1.ServiceOptions.log_level:type_name -> daemon.LogLevel
+	30, // 8: husi.v1.ServiceOptions.log_level:type_name -> daemon.LogLevel
 	2,  // 9: husi.v1.ServiceOptions.root_certificates:type_name -> husi.v1.RootCertificateStore
 	1,  // 10: husi.v1.ServiceOptions.tun_backend:type_name -> husi.v1.TunBackend
 	17, // 11: husi.v1.GetClientMetadataResponse.client_metadata:type_name -> husi.v1.ClientMetadata
-	3,  // 12: husi.v1.DaemonService.GetDaemonInfo:input_type -> husi.v1.GetDaemonInfoRequest
-	7,  // 13: husi.v1.DaemonService.ClaimService:input_type -> husi.v1.ClaimServiceRequest
-	9,  // 14: husi.v1.DaemonService.TakeOverService:input_type -> husi.v1.TakeOverServiceRequest
-	11, // 15: husi.v1.DaemonService.AttachClient:input_type -> husi.v1.AttachClientRequest
-	13, // 16: husi.v1.DaemonService.StartService:input_type -> husi.v1.StartServiceRequest
-	19, // 17: husi.v1.DaemonService.StopService:input_type -> husi.v1.StopServiceRequest
-	21, // 18: husi.v1.DaemonService.GetClientMetadata:input_type -> husi.v1.GetClientMetadataRequest
-	23, // 19: husi.v1.DaemonService.SetStartAtBoot:input_type -> husi.v1.SetStartAtBootRequest
-	4,  // 20: husi.v1.DaemonService.GetDaemonInfo:output_type -> husi.v1.GetDaemonInfoResponse
-	8,  // 21: husi.v1.DaemonService.ClaimService:output_type -> husi.v1.ClaimServiceResponse
-	10, // 22: husi.v1.DaemonService.TakeOverService:output_type -> husi.v1.TakeOverServiceResponse
-	12, // 23: husi.v1.DaemonService.AttachClient:output_type -> husi.v1.AttachClientResponse
-	18, // 24: husi.v1.DaemonService.StartService:output_type -> husi.v1.StartServiceResponse
-	20, // 25: husi.v1.DaemonService.StopService:output_type -> husi.v1.StopServiceResponse
-	22, // 26: husi.v1.DaemonService.GetClientMetadata:output_type -> husi.v1.GetClientMetadataResponse
-	24, // 27: husi.v1.DaemonService.SetStartAtBoot:output_type -> husi.v1.SetStartAtBootResponse
-	20, // [20:28] is the sub-list for method output_type
-	12, // [12:20] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	26, // 12: husi.v1.SetSystemProxyRequest.services:type_name -> husi.v1.SystemProxyServiceUpdate
+	27, // 13: husi.v1.SystemProxyServiceUpdate.http:type_name -> husi.v1.SystemProxyEndpoint
+	27, // 14: husi.v1.SystemProxyServiceUpdate.https:type_name -> husi.v1.SystemProxyEndpoint
+	27, // 15: husi.v1.SystemProxyServiceUpdate.socks:type_name -> husi.v1.SystemProxyEndpoint
+	3,  // 16: husi.v1.DaemonService.GetDaemonInfo:input_type -> husi.v1.GetDaemonInfoRequest
+	7,  // 17: husi.v1.DaemonService.ClaimService:input_type -> husi.v1.ClaimServiceRequest
+	9,  // 18: husi.v1.DaemonService.TakeOverService:input_type -> husi.v1.TakeOverServiceRequest
+	11, // 19: husi.v1.DaemonService.AttachClient:input_type -> husi.v1.AttachClientRequest
+	13, // 20: husi.v1.DaemonService.StartService:input_type -> husi.v1.StartServiceRequest
+	19, // 21: husi.v1.DaemonService.StopService:input_type -> husi.v1.StopServiceRequest
+	21, // 22: husi.v1.DaemonService.GetClientMetadata:input_type -> husi.v1.GetClientMetadataRequest
+	23, // 23: husi.v1.DaemonService.SetStartAtBoot:input_type -> husi.v1.SetStartAtBootRequest
+	25, // 24: husi.v1.DaemonService.SetSystemProxy:input_type -> husi.v1.SetSystemProxyRequest
+	4,  // 25: husi.v1.DaemonService.GetDaemonInfo:output_type -> husi.v1.GetDaemonInfoResponse
+	8,  // 26: husi.v1.DaemonService.ClaimService:output_type -> husi.v1.ClaimServiceResponse
+	10, // 27: husi.v1.DaemonService.TakeOverService:output_type -> husi.v1.TakeOverServiceResponse
+	12, // 28: husi.v1.DaemonService.AttachClient:output_type -> husi.v1.AttachClientResponse
+	18, // 29: husi.v1.DaemonService.StartService:output_type -> husi.v1.StartServiceResponse
+	20, // 30: husi.v1.DaemonService.StopService:output_type -> husi.v1.StopServiceResponse
+	22, // 31: husi.v1.DaemonService.GetClientMetadata:output_type -> husi.v1.GetClientMetadataResponse
+	24, // 32: husi.v1.DaemonService.SetStartAtBoot:output_type -> husi.v1.SetStartAtBootResponse
+	28, // 33: husi.v1.DaemonService.SetSystemProxy:output_type -> husi.v1.SetSystemProxyResponse
+	25, // [25:34] is the sub-list for method output_type
+	16, // [16:25] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_husi_v1_daemon_proto_init() }
@@ -1450,7 +1709,7 @@ func file_husi_v1_daemon_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_husi_v1_daemon_proto_rawDesc), len(file_husi_v1_daemon_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   23,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -43,6 +43,7 @@ func (s *sessionDaemonService) GetDaemonInfo(context.Context, *husiv1.GetDaemonI
 			Tun:               false,
 			NetworkManagerTun: supportsNetworkManagerTun,
 			StartAtBoot:       false,
+			SystemProxy:       false,
 		},
 		StartAtBoot: false,
 	}, nil
@@ -112,6 +113,10 @@ func (s *sessionDaemonService) TakeOverService(context.Context, *husiv1.TakeOver
 
 func (s *sessionDaemonService) SetStartAtBoot(context.Context, *husiv1.SetStartAtBootRequest) (*husiv1.SetStartAtBootResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "start at boot is only available in daemon mode")
+}
+
+func (s *sessionDaemonService) SetSystemProxy(context.Context, *husiv1.SetSystemProxyRequest) (*husiv1.SetSystemProxyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "system proxy is only available in daemon mode")
 }
 
 // stopLocked stops plugins and the box instance and clears client metadata.

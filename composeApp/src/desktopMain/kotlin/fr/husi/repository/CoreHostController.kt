@@ -107,12 +107,14 @@ internal class CoreHostController(
     private val resolveCoreBinary: () -> PlatformFile? = ::resolveHusiCoreBinary,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val systemProxyBackend: SystemProxyBackend = platformSystemProxyBackend(),
+    systemProxyBackend: SystemProxyBackend? = null,
     private val daemonBasePath: String = daemonSocketBasePath(),
     private val createDaemonClient: (String) -> CoreClient = { path ->
         WireCoreClient.local { path }
     },
 ) {
+    private val systemProxyBackend: SystemProxyBackend = systemProxyBackend
+        ?: platformSystemProxyBackend(daemonClient = { if (connectedToDaemon) coreClient else null })
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val access = Mutex()
 

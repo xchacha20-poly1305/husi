@@ -76,14 +76,14 @@ internal object WindowsSystemProxyBackend : SystemProxyBackend {
     private const val PROXY_TYPE_PROXY = 0x2
     private const val PROXY_TYPE_AUTO_DETECT = 0x8
 
-    override fun enable(host: String, port: Int) {
+    override suspend fun enable(host: String, port: Int) {
         setPerConnectionOptions(
             flags = PROXY_TYPE_PROXY or PROXY_TYPE_DIRECT,
             proxyServer = "http://$host:$port",
         )
     }
 
-    override fun disable() {
+    override suspend fun disable() {
         setPerConnectionOptions(
             flags = PROXY_TYPE_DIRECT or PROXY_TYPE_AUTO_DETECT,
             proxyServer = null,

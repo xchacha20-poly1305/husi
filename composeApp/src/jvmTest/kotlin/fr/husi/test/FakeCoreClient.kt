@@ -37,6 +37,7 @@ import fr.husi.proto.v1.PingProtocol
 import fr.husi.proto.v1.PluginProcessSpec
 import fr.husi.proto.v1.RootCertificateStore
 import fr.husi.proto.v1.SchemaKind
+import fr.husi.proto.v1.SetSystemProxyRequest
 import fr.husi.proto.v1.StartServiceRequest
 import fr.husi.proto.v1.URLTestOptions
 import io.github.vinceglb.filekit.PlatformFile
@@ -422,6 +423,14 @@ open class FakeCoreClient : CoreClient {
     override suspend fun getClientMetadata(): GetClientMetadataResponse = nextClientMetadata
 
     override suspend fun setStartAtBoot(enabled: Boolean) = Unit
+
+    val setSystemProxyRequests = mutableListOf<SetSystemProxyRequest>()
+    var setSystemProxyThrowable: Throwable? = null
+
+    override suspend fun setSystemProxy(request: SetSystemProxyRequest) {
+        setSystemProxyRequests += request
+        setSystemProxyThrowable?.let { throw it }
+    }
 
     override suspend fun probe() {
         probeCalls += 1

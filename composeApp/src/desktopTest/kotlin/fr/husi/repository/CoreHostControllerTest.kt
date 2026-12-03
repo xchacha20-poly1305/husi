@@ -659,12 +659,12 @@ private class RecordingSystemProxyBackend(
     var disableCalls = 0
     var enableThrowable: Throwable? = null
 
-    override fun enable(host: String, port: Int) {
+    override suspend fun enable(host: String, port: Int) {
         enableCalls += host to port
         enableThrowable?.let { throw it }
     }
 
-    override fun disable() {
+    override suspend fun disable() {
         disableCalls += 1
         onDisable()
     }

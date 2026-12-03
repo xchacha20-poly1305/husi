@@ -35,6 +35,7 @@ service DaemonService {
   rpc StopService(StopServiceRequest) returns (StopServiceResponse);
   rpc GetClientMetadata(GetClientMetadataRequest) returns (GetClientMetadataResponse);
   rpc SetStartAtBoot(SetStartAtBootRequest) returns (SetStartAtBootResponse);
+  rpc SetSystemProxy(SetSystemProxyRequest) returns (SetSystemProxyResponse);
 }
 
 message GetDaemonInfoRequest {}
@@ -78,6 +79,8 @@ message Capabilities {
   bool start_at_boot = 2;
   // Supports selecting NetworkManager through ServiceOptions.
   bool network_manager_tun = 3;
+  // Whether the host can apply system proxy settings with elevated privileges.
+  bool system_proxy = 4;
 }
 
 message ClaimServiceRequest {}
@@ -205,3 +208,31 @@ message SetStartAtBootRequest {
 }
 
 message SetStartAtBootResponse {}
+
+// SetSystemProxy applies OS system proxy changes through the privileged daemon.
+// Used on macOS where writing SystemConfiguration preferences from an
+// unprivileged process prompts for administrator authorization.
+message SetSystemProxyRequest {
+  repeated SystemProxyServiceUpdate services = 1;
+  // Apply preferences even when services is empty, e.g. to retry a failed apply.
+  bool apply_pending = 2;
+}
+
+message SystemProxyServiceUpdate {
+  // Platform network service identifier (SCNetworkServiceID on macOS).
+  string service_id = 1;
+  // Absent leaves the protocol unchanged.
+  SystemProxyEndpoint http = 2;
+  SystemProxyEndpoint https = 3;
+  SystemProxyEndpoint socks = 4;
+}
+
+message SystemProxyEndpoint {
+  bool enabled = 1;
+  // Ignored when enabled is false so disabling preserves existing host/port.
+  string host = 2;
+  // Ignored when enabled is false; must be 1..65535 when enabled is true.
+  uint32 port = 3;
+}
+
+message SetSystemProxyResponse {}

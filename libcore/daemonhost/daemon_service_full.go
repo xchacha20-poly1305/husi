@@ -32,9 +32,10 @@ type daemonDaemonService struct {
 	version    string
 	owner      *OwnerStore
 
-	access   sync.Mutex
-	plugins  *pluginpool.PluginPool
-	metadata *husiv1.ClientMetadata
+	access      sync.Mutex
+	proxyAccess sync.Mutex
+	plugins     *pluginpool.PluginPool
+	metadata    *husiv1.ClientMetadata
 	// lastCredentialAttr holds the Windows token (if any) for the active pool.
 	lastCredentialAttr *syscall.SysProcAttr
 
@@ -88,6 +89,7 @@ func (s *daemonDaemonService) GetDaemonInfo(ctx context.Context, _ *husiv1.GetDa
 			Tun:               hasNetworkAdminCapability(),
 			NetworkManagerTun: supportsNetworkManagerTun,
 			StartAtBoot:       true,
+			SystemProxy:       supportsDaemonSystemProxy(),
 		},
 		StartAtBoot: StartAtBoot(s.workingDir),
 	}, nil
@@ -268,6 +270,21 @@ func (s *daemonDaemonService) SetStartAtBoot(_ context.Context, req *husiv1.SetS
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	return &husiv1.SetStartAtBootResponse{}, nil
+}
+
+func (s *daemonDaemonService) SetSystemProxy(_ context.Context, req *husiv1.SetSystemProxyRequest) (*husiv1.SetSystemProxyResponse, error) {
+	if !supportsDaemonSystemProxy() {
+		return nil, status.Error(codes.Unimplemented, "daemon system proxy is not supported on this platform")
+	}
+	if err := validateSystemProxyRequest(req); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	s.proxyAccess.Lock()
+	defer s.proxyAccess.Unlock()
+	if err := applySystemProxy(req); err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	return &husiv1.SetSystemProxyResponse{}, nil
 }
 
 // restore starts from a saved snapshot without owner checks (boot path).

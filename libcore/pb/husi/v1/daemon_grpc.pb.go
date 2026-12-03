@@ -27,6 +27,7 @@ const (
 	DaemonService_StopService_FullMethodName       = "/husi.v1.DaemonService/StopService"
 	DaemonService_GetClientMetadata_FullMethodName = "/husi.v1.DaemonService/GetClientMetadata"
 	DaemonService_SetStartAtBoot_FullMethodName    = "/husi.v1.DaemonService/SetStartAtBoot"
+	DaemonService_SetSystemProxy_FullMethodName    = "/husi.v1.DaemonService/SetSystemProxy"
 )
 
 // DaemonServiceClient is the client API for DaemonService service.
@@ -56,6 +57,7 @@ type DaemonServiceClient interface {
 	StopService(ctx context.Context, in *StopServiceRequest, opts ...grpc.CallOption) (*StopServiceResponse, error)
 	GetClientMetadata(ctx context.Context, in *GetClientMetadataRequest, opts ...grpc.CallOption) (*GetClientMetadataResponse, error)
 	SetStartAtBoot(ctx context.Context, in *SetStartAtBootRequest, opts ...grpc.CallOption) (*SetStartAtBootResponse, error)
+	SetSystemProxy(ctx context.Context, in *SetSystemProxyRequest, opts ...grpc.CallOption) (*SetSystemProxyResponse, error)
 }
 
 type daemonServiceClient struct {
@@ -155,6 +157,16 @@ func (c *daemonServiceClient) SetStartAtBoot(ctx context.Context, in *SetStartAt
 	return out, nil
 }
 
+func (c *daemonServiceClient) SetSystemProxy(ctx context.Context, in *SetSystemProxyRequest, opts ...grpc.CallOption) (*SetSystemProxyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetSystemProxyResponse)
+	err := c.cc.Invoke(ctx, DaemonService_SetSystemProxy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DaemonServiceServer is the server API for DaemonService service.
 // All implementations must embed UnimplementedDaemonServiceServer
 // for forward compatibility.
@@ -182,6 +194,7 @@ type DaemonServiceServer interface {
 	StopService(context.Context, *StopServiceRequest) (*StopServiceResponse, error)
 	GetClientMetadata(context.Context, *GetClientMetadataRequest) (*GetClientMetadataResponse, error)
 	SetStartAtBoot(context.Context, *SetStartAtBootRequest) (*SetStartAtBootResponse, error)
+	SetSystemProxy(context.Context, *SetSystemProxyRequest) (*SetSystemProxyResponse, error)
 	mustEmbedUnimplementedDaemonServiceServer()
 }
 
@@ -215,6 +228,9 @@ func (UnimplementedDaemonServiceServer) GetClientMetadata(context.Context, *GetC
 }
 func (UnimplementedDaemonServiceServer) SetStartAtBoot(context.Context, *SetStartAtBootRequest) (*SetStartAtBootResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetStartAtBoot not implemented")
+}
+func (UnimplementedDaemonServiceServer) SetSystemProxy(context.Context, *SetSystemProxyRequest) (*SetSystemProxyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetSystemProxy not implemented")
 }
 func (UnimplementedDaemonServiceServer) mustEmbedUnimplementedDaemonServiceServer() {}
 func (UnimplementedDaemonServiceServer) testEmbeddedByValue()                       {}
@@ -374,6 +390,24 @@ func _DaemonService_SetStartAtBoot_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DaemonService_SetSystemProxy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetSystemProxyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DaemonServiceServer).SetSystemProxy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DaemonService_SetSystemProxy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DaemonServiceServer).SetSystemProxy(ctx, req.(*SetSystemProxyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // DaemonService_ServiceDesc is the grpc.ServiceDesc for DaemonService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -408,6 +442,10 @@ var DaemonService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetStartAtBoot",
 			Handler:    _DaemonService_SetStartAtBoot_Handler,
+		},
+		{
+			MethodName: "SetSystemProxy",
+			Handler:    _DaemonService_SetSystemProxy_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

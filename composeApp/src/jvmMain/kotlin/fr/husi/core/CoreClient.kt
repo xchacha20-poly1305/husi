@@ -84,6 +84,7 @@ import fr.husi.proto.v1.RootCertificateStore
 import fr.husi.proto.v1.RunTaskRequest
 import fr.husi.proto.v1.SchemaKind
 import fr.husi.proto.v1.SetStartAtBootRequest
+import fr.husi.proto.v1.SetSystemProxyRequest
 import fr.husi.proto.v1.StandaloneNetworkQualityTestRequest
 import fr.husi.proto.v1.StandaloneSTUNTestRequest
 import fr.husi.proto.v1.StandaloneURLTestRequest
@@ -94,7 +95,6 @@ import fr.husi.proto.v1.TakeOverServiceRequest
 import fr.husi.proto.v1.URLTestOptions
 import fr.husi.proto.v1.URLTestRequest
 import io.github.vinceglb.filekit.PlatformFile
-import io.github.vinceglb.filekit.name
 import io.grpc.health.v1.GrpcHealthClient
 import io.grpc.health.v1.HealthCheckRequest
 import io.grpc.health.v1.HealthCheckResponse.ServingStatus
@@ -263,6 +263,7 @@ interface CoreClient {
     suspend fun stopService()
     suspend fun getClientMetadata(): GetClientMetadataResponse
     suspend fun setStartAtBoot(enabled: Boolean)
+    suspend fun setSystemProxy(request: SetSystemProxyRequest)
 
     suspend fun probe()
     suspend fun close()
@@ -774,6 +775,10 @@ class WireCoreClient internal constructor(
 
     override suspend fun setStartAtBoot(enabled: Boolean) {
         unary({ daemon.SetStartAtBoot() }, SetStartAtBootRequest(enabled = enabled))
+    }
+
+    override suspend fun setSystemProxy(request: SetSystemProxyRequest) {
+        unary({ daemon.SetSystemProxy() }, request)
     }
 
     override suspend fun probe() {
