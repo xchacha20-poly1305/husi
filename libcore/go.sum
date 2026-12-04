@@ -49,8 +49,8 @@ github.com/ebitengine/purego v0.10.0/go.mod h1:iIjxzd6CiRiOG0UyXP+V1+jWqUXVjPKLA
 github.com/envoyproxy/go-control-plane v0.9.0/go.mod h1:YTl/9mNaCwkRvm6d1a2C3ymFceY/DCBVvsKhRF0iEA4=
 github.com/envoyproxy/go-control-plane v0.9.4/go.mod h1:6rpuAdCZL397s3pYoYcLgu1mIlRU8Am5FuJP05cCM98=
 github.com/envoyproxy/protoc-gen-validate v0.1.0/go.mod h1:iSmxcyjqTsJpI2R4NaDN7+kN2VEUnK/pcBlmesArF7c=
-github.com/exclavenetwork/sing-juicity v0.3.2-0.20261130143154-e643a8134c1e h1:jeXiEkkqfEhcFfpJ3J8q+cNCu2BaVQOewNROySGf71s=
-github.com/exclavenetwork/sing-juicity v0.3.2-0.20261130143154-e643a8134c1e/go.mod h1:T5DgiMhry3popyz4fFDT3KnscAqdqNA/jYQlfw/xNMI=
+github.com/exclavenetwork/sing-juicity v0.3.2 h1:dzLy5Cg0jNHeW0iMdqjhRvq7BJJIbTRO0Hc8c8YqVCM=
+github.com/exclavenetwork/sing-juicity v0.3.2/go.mod h1:6ShPI5F5+2gTWqT3TJufV7/1zPOKx2M5yy7a5GGzfeE=
 github.com/florianl/go-nfqueue/v2 v2.1.0 h1:Fywt30TY/evxyDySpXjxQ1jsRW7nQbLpOhELqpr4068=
 github.com/florianl/go-nfqueue/v2 v2.1.0/go.mod h1:8PKUM5rYoVFO5IZV1bifx4/b0jHAglKkHXr9PRwzi4Y=
 github.com/fsnotify/fsnotify v1.10.1 h1:b0/UzAf9yR5rhf3RPm9gf3ehBPpf0oZKIjtpKrx59Ho=
