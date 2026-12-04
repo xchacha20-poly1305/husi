@@ -24,7 +24,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -45,10 +44,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -64,10 +61,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import fr.husi.compose.AgeRecipientTextField
+import fr.husi.compose.AgeSecretKeyTextField
 import fr.husi.compose.BoxedVerticalScrollbar
 import fr.husi.compose.CapsuleTopBar
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextButton
+import fr.husi.compose.rememberAgeRecipientFieldState
 import fr.husi.compose.material3.Button
 import fr.husi.compose.material3.Checkbox
 import fr.husi.compose.material3.Icon
@@ -93,10 +93,6 @@ import fr.husi.resources.backup_age_armor
 import fr.husi.resources.backup_age_decrypt_failed
 import fr.husi.resources.backup_age_identity_invalid
 import fr.husi.resources.backup_age_no_matching_identity
-import fr.husi.resources.backup_age_private_key
-import fr.husi.resources.backup_age_recipient
-import fr.husi.resources.backup_age_recipient_invalid
-import fr.husi.resources.backup_age_recipient_optional
 import fr.husi.resources.backup_age_restore_title
 import fr.husi.resources.backup_groups_and_configurations
 import fr.husi.resources.backup_import
@@ -108,16 +104,12 @@ import fr.husi.resources.cancel
 import fr.husi.resources.delete
 import fr.husi.resources.error
 import fr.husi.resources.error_title
-import fr.husi.resources.hide
 import fr.husi.resources.ok
 import fr.husi.resources.password
 import fr.husi.resources.question_mark
 import fr.husi.resources.settings
 import fr.husi.resources.share
-import fr.husi.resources.show
 import fr.husi.resources.username
-import fr.husi.resources.visibility
-import fr.husi.resources.visibility_off
 import fr.husi.resources.webdav
 import fr.husi.resources.webdav_configure
 import fr.husi.resources.webdav_delete
@@ -138,7 +130,6 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFileSaverLauncher
 import io.github.vinceglb.filekit.readBytes
 import io.github.vinceglb.filekit.write
-import io.github.xchacha20_poly1305.yan.Age
 import io.github.xchacha20_poly1305.yan.KeyFormatException
 import io.github.xchacha20_poly1305.yan.NoMatchingIdentityException
 import kotlinx.coroutines.CancellationException
@@ -537,47 +528,23 @@ private fun BackupEncryptionDialog(
     onConfirm: (BackupEncryption?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var recipient by remember { mutableStateOf("") }
+    val recipientState = rememberAgeRecipientFieldState()
     var armor by remember { mutableStateOf(false) }
-    var invalidRecipient by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(title)) },
         confirmButton = {
             TextButton(stringResource(Res.string.ok)) {
-                val encryption = try {
-                    if (recipient.isBlank()) null else BackupEncryption(Age.parseRecipient(recipient.trim()), armor)
-                } catch (_: KeyFormatException) {
-                    invalidRecipient = true
-                    return@TextButton
+                recipientState.resolveOrMarkInvalid { recipient ->
+                    onConfirm(recipient?.let { BackupEncryption(it, armor) })
                 }
-                onConfirm(encryption)
             }
         },
         dismissButton = { TextButton(stringResource(Res.string.cancel), onDismiss) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = recipient,
-                    onValueChange = {
-                        recipient = it
-                        invalidRecipient = false
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(Res.string.backup_age_recipient)) },
-                    supportingText = {
-                        val message = if (invalidRecipient) {
-                            Res.string.backup_age_recipient_invalid
-                        } else {
-                            Res.string.backup_age_recipient_optional
-                        }
-                        Text(stringResource(message))
-                    },
-                    isError = invalidRecipient,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                )
-                val armorEnabled = recipient.isNotBlank()
+                AgeRecipientTextField(state = recipientState)
+                val armorEnabled = recipientState.isNotBlank
                 Row(
                     modifier = Modifier.fillMaxWidth().toggleable(
                         value = armor && armorEnabled,
@@ -602,22 +569,25 @@ private fun BackupDecryptionDialog(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var identity by remember { mutableStateOf("") }
+    val identityState = rememberTextFieldState()
     var error by remember { mutableStateOf<StringResource?>(null) }
     var decrypting by remember { mutableStateOf(false) }
+    LaunchedEffect(identityState.text.toString()) {
+        error = null
+    }
     AlertDialog(
         onDismissRequest = { if (!decrypting) onDismiss() },
         title = { Text(stringResource(Res.string.backup_age_restore_title)) },
         confirmButton = {
             TextButton(
-                enabled = identity.isNotBlank() && !decrypting,
+                enabled = identityState.text.isNotBlank() && !decrypting,
                 onClick = {
                     decrypting = true
                     error = null
                     scope.launch {
                         try {
-                            onDecrypt(identity)
-                            identity = ""
+                            onDecrypt(identityState.text.toString())
+                            identityState.setTextAndPlaceCursorAtEnd("")
                         } catch (e: CancellationException) {
                             throw e
                         } catch (_: KeyFormatException) {
@@ -641,63 +611,12 @@ private fun BackupDecryptionDialog(
             }
         },
         text = {
-            BackupIdentityField(
-                identity = identity,
-                onIdentityChange = {
-                    identity = it
-                    error = null
-                },
+            AgeSecretKeyTextField(
+                state = identityState,
                 error = error,
                 enabled = !decrypting,
             )
         },
-    )
-}
-
-@Composable
-private fun BackupIdentityField(
-    identity: String,
-    onIdentityChange: (String) -> Unit,
-    error: StringResource? = null,
-    enabled: Boolean = true,
-) {
-    var identityVisible by remember { mutableStateOf(false) }
-    val identityState = rememberTextFieldState(initialText = identity)
-    val currentIdentity by rememberUpdatedState(identity)
-    val currentOnIdentityChange by rememberUpdatedState(onIdentityChange)
-    LaunchedEffect(identityState) {
-        snapshotFlow { identityState.text.toString() }.collect { text ->
-            if (text != currentIdentity) {
-                currentOnIdentityChange(text)
-            }
-        }
-    }
-    LaunchedEffect(identity) {
-        if (identityState.text.toString() != identity) {
-            identityState.setTextAndPlaceCursorAtEnd(identity)
-        }
-    }
-    OutlinedSecureTextField(
-        state = identityState,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(Res.string.backup_age_private_key)) },
-        supportingText = error?.let { { Text(stringResource(it)) } },
-        isError = error != null,
-        enabled = enabled,
-        textObfuscationMode = if (identityVisible) {
-            TextObfuscationMode.Visible
-        } else {
-            TextObfuscationMode.System
-        },
-        trailingIcon = {
-            SimpleIconButton(
-                imageVector = vectorResource(if (identityVisible) Res.drawable.visibility_off else Res.drawable.visibility),
-                contentDescription = stringResource(if (identityVisible) Res.string.hide else Res.string.show),
-                enabled = enabled,
-                onClick = { identityVisible = !identityVisible },
-            )
-        },
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
     )
 }
 
