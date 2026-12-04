@@ -123,8 +123,6 @@ data class DesktopTarget(
     val arch: DesktopArch,
 ) {
     val id: String = "${platform.id}/${arch.id}"
-    val composeDependencyNotation: String =
-        "org.jetbrains.compose.desktop:desktop-jvm-${platform.composeDependencyId}-${arch.composeDependencyId}"
     val nativeKeepPrefixes: Set<String> =
         platform.nativeNames
             .flatMap { platformName ->
@@ -152,6 +150,9 @@ data class DesktopTarget(
             add("lib$baseName.so.sha256")
             add("lib$baseName.dylib")
             add("lib$baseName.dylib.sha256")
+            if (platform == DesktopPlatform.Windows) {
+                add("icudtl.dat")
+            }
         }
 
     override fun toString(): String = id
@@ -215,8 +216,8 @@ val requestedDesktopTarget =
     } else {
         null
     }
-val desktopTarget = requestedDesktopTarget ?: resolveHostDesktopTarget()
-val composeDesktopVersion = libs.versions.composeMultiplatform.get()
+val hostDesktopTarget = resolveHostDesktopTarget()
+val desktopTarget = requestedDesktopTarget ?: hostDesktopTarget
 
 val libcoreAarFile = layout.projectDirectory.file("libs/libcore.aar").asFile
 val checkLibcoreAar = tasks.register("checkLibcoreAar") {
@@ -284,6 +285,14 @@ val collectDesktopLibraryProguardRules =
         description = "Merges the ProGuard rules that desktop dependencies ship in their jars."
         runtimeClasspath.from(configurations.named("desktopRuntimeClasspath"))
         outputFile.set(layout.buildDirectory.file("compose/proguard/library-rules.pro"))
+    }
+
+val extractTargetSkikoNatives =
+    tasks.register<ExtractSkikoNativesTask>("extractTargetSkikoNatives") {
+        description = "Extracts Skiko native binaries for the requested desktop target."
+        runtimeClasspath.from(configurations.named("desktopRuntimeClasspath"))
+        keepEntries.set(desktopTarget.skikoNativeKeepEntries)
+        outputDir.set(layout.buildDirectory.dir("compose/skiko-natives/${desktopTarget.id}"))
     }
 
 buildkonfig {
@@ -432,6 +441,7 @@ kotlin {
             dependencies {
                 implementation(project(":proto"))
                 implementation(libs.androidx.datastore.preferences.core)
+                implementation(libs.jetbrains.compose.ui)
                 implementation(libs.jetbrains.compose.foundation)
                 implementation(libs.jetbrains.compose.material3)
                 implementation(libs.jetbrains.compose.material3.adaptive.navigation.suite)
@@ -533,11 +543,6 @@ kotlin {
                 resources.srcDir("src/desktopMain/windowsResources")
             }
             dependencies {
-                if (requestedDesktopTarget == null) {
-                    implementation(compose.desktop.currentOs)
-                } else {
-                    implementation("${desktopTarget.composeDependencyNotation}:$composeDesktopVersion")
-                }
                 implementation(libs.clikt)
                 implementation(libs.jna)
                 implementation(libs.kotlinx.coroutines.swing)
@@ -703,6 +708,12 @@ tasks.matching { it.name == "packageReleaseUberJarForCurrentOS" }.configureEach 
 
         outputs.file(targetJar)
 
+        // Compose's flattenReleaseJars strips skiko-awt-runtime-all to the host OS/arch.
+        // Re-inject the target platform's Skiko binaries when cross-building.
+        if (desktopTarget != hostDesktopTarget) {
+            from(extractTargetSkikoNatives)
+        }
+
         eachFile {
             val entryPath = path
             // Keep only the target bucket of the natives/ family (androidx sqlite's
@@ -740,7 +751,10 @@ tasks.matching { it.name == "packageReleaseUberJarForCurrentOS" }.configureEach 
             }
 
             val fileName = entryPath.substringAfterLast('/')
-            if (fileName.contains("skiko-", ignoreCase = false) && fileName !in skikoNativeKeepEntries) {
+            if (
+                (fileName.contains("skiko-", ignoreCase = false) || fileName == "icudtl.dat") &&
+                fileName !in skikoNativeKeepEntries
+            ) {
                 exclude()
             }
         }
