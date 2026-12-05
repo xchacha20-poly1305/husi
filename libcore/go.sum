@@ -340,8 +340,8 @@ github.com/xchacha20-poly1305/libping v0.10.5 h1:YswEIbhL0EmIFR9FetRBjHDK62nNr5p
 github.com/xchacha20-poly1305/libping v0.10.5/go.mod h1:SXTHinnDLUAnAaMSy3sg5Ts07EUil3XQNt40+uOzgu8=
 github.com/xchacha20-poly1305/protect-go v0.2.0 h1:sOb/DToy4P4oeofpUbJDKSilIPjBjEwFMs/4INbpWKc=
 github.com/xchacha20-poly1305/protect-go v0.2.0/go.mod h1:tddzCrw5CXwFuDB9ti1RlDg+sYjFPaD+4OYw2Zwn2uc=
-github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.1.0.20261203104253-3bafeabed757 h1:CAfUrHsjeMQ1OEtrBf2V3x01HIJevBipNqiBD4V9rQE=
-github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.1.0.20261203104253-3bafeabed757/go.mod h1:a9ftUD/Xc8iUrkLdDG1mC+dwYNrFgWRZkg5rO0NtsOM=
+github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.2 h1:2KQe+ATi3NGNdOxSd7LNfdIorB6Kpr92jhWKB15OscU=
+github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.2/go.mod h1:a9ftUD/Xc8iUrkLdDG1mC+dwYNrFgWRZkg5rO0NtsOM=
 github.com/xchacha20-poly1305/sing-vmess v0.2.9-0.20261203102654-b4caf8ad9303 h1:wkLWcWRNrnZqEL8B7z15chZVlC3zG+NF2vybMwYoACo=
 github.com/xchacha20-poly1305/sing-vmess v0.2.9-0.20261203102654-b4caf8ad9303/go.mod h1:ZeRYl1GULgvP4GWhqW/W1v0OoD8+iukQReyTNcFdiA8=
 github.com/xchacha20-poly1305/stunuri-go v0.2.0 h1:acE/f7KfbyHPigxWYfKfoIkHazFLVWzyDELaT1Y+mtQ=
