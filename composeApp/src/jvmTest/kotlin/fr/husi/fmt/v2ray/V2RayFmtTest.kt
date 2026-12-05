@@ -129,7 +129,7 @@ class V2RayFmtTest {
     }
 
     @Test
-    fun `toUriVMessVLESSTrojan should preserve http transport method`() {
+    fun `toUriVMessVLESSTrojan should not include http transport method`() {
         val source = VLESSBean().apply {
             serverAddress = "example.com"
             serverPort = 443
@@ -143,11 +143,13 @@ class V2RayFmtTest {
             name = "vless-node"
         }
 
-        val parsed = parseV2Ray(source.toUriVMessVLESSTrojan())
+        val uri = source.toUriVMessVLESSTrojan()
+        val parsed = parseV2Ray(uri)
 
         assertIs<VLESSBean>(parsed)
+        assertFalse(uri.contains("method="))
         assertEquals("http", parsed.v2rayTransport)
-        assertEquals("PUT", parsed.httpMethod)
+        assertEquals("", parsed.httpMethod)
     }
 
     @Test

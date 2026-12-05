@@ -169,7 +169,6 @@ fun StandardV2RayBean.parseDuckSoft(url: Url) {
         "http" -> {
             host = url.queryParameter("host").orEmpty()
             path = url.queryParameter("path").orEmpty()
-            httpMethod = url.queryParameter("method").orEmpty()
         }
 
         "ws" -> {
@@ -336,9 +335,6 @@ fun StandardV2RayBean.toUriVMessVLESSTrojan(): String {
                 }
                 if (bean.path.isNotBlank()) {
                     addQueryParameter("path", bean.path)
-                }
-                if (bean.v2rayTransport == "http" && bean.httpMethod.isNotBlank()) {
-                    addQueryParameter("method", bean.httpMethod.trim().uppercase())
                 }
                 if (bean.v2rayTransport == "ws") {
                     if (bean.wsMaxEarlyData > 0) {
