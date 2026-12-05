@@ -14,6 +14,7 @@ internal sealed interface StandardV2RayUiState : ProfileEditorUiState {
     val host: String
     val path: String
     val headers: String
+    val httpMethod: String
     val wsMaxEarlyData: Int
     val wsEarlyDataHeaderName: String
 
@@ -58,6 +59,7 @@ internal abstract class StandardV2RaySettingsViewModel<T : StandardV2RayBean> :
     abstract fun setHost(host: String)
     abstract fun setPath(path: String)
     abstract fun setHeaders(headers: String)
+    abstract fun setHttpMethod(method: String)
     abstract fun setWsMaxEarlyData(maxEarlyData: Int)
     abstract fun setWsEarlyDataHeaderName(headerName: String)
     abstract fun setSecurity(security: String)

@@ -49,6 +49,7 @@
     <string name="protocol">Protocol</string>
     <string name="network">Network</string>
     <string name="http_host">HTTP Host</string>
+    <string name="http_method">HTTP Method</string>
     <string name="proxy">Proxy</string>
     <string name="direct">Direct</string>
     <string name="dashboard_speed">Speed</string>

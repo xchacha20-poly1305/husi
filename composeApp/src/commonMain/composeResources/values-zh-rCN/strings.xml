@@ -38,6 +38,7 @@
     <string name="dashboard_speed">速度</string>
     <string name="disable">禁用</string>
     <string name="http_host">HTTP 主机</string>
+    <string name="http_method">HTTP 方法</string>
     <string name="version_x">版本 (%1$s)</string>
     <string name="reset">重置</string>
     <string name="theme">主题颜色</string>

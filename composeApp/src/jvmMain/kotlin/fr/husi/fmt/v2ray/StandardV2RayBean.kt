@@ -26,6 +26,7 @@ abstract class StandardV2RayBean : AbstractBean() {
     var host: String = ""
     var path: String = ""
     var headers: String = ""
+    var httpMethod: String = ""
     var security: String = ""
     var sni: String = ""
     var alpn: String = ""
@@ -62,7 +63,7 @@ abstract class StandardV2RayBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(13)
+        output.writeInt(14)
         super.serialize(output)
 
         output.writeString(uuid)
@@ -88,6 +89,7 @@ abstract class StandardV2RayBean : AbstractBean() {
                 output.writeString(host)
                 output.writeString(path)
                 output.writeString(headers)
+                output.writeString(httpMethod)
             }
 
             "grpc" -> {
@@ -167,6 +169,7 @@ abstract class StandardV2RayBean : AbstractBean() {
                 host = input.readString()
                 path = input.readString()
                 if (version >= 5) headers = input.readString()
+                if (version >= 14) httpMethod = input.readString()
             }
 
             "grpc" -> {

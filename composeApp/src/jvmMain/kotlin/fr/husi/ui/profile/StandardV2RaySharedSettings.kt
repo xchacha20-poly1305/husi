@@ -51,6 +51,7 @@ import fr.husi.resources.enhanced_encryption
 import fr.husi.resources.grpc_service_name
 import fr.husi.resources.http_headers
 import fr.husi.resources.http_host
+import fr.husi.resources.http_method
 import fr.husi.resources.http_path
 import fr.husi.resources.http_upgrade_host
 import fr.husi.resources.http_upgrade_path
@@ -683,6 +684,20 @@ internal fun LazyListScope.transportSettings(
                         )
                     },
                     summary = { Text(contentOrUnset(state.path)) },
+                    valueToText = { it },
+                )
+                TextFieldPreference(
+                    value = state.httpMethod,
+                    onValueChange = { viewModel.setHttpMethod(it) },
+                    title = { Text(stringResource(Res.string.http_method)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.type_specimen,
+                            color = IconMaskColors.IconLightGreen,
+                        )
+                    },
+                    summary = { Text(contentOrUnset(state.httpMethod)) },
                     valueToText = { it },
                 )
                 TextFieldPreference(
