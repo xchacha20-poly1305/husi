@@ -476,6 +476,7 @@ kotlin {
                 implementation(libs.ini4j)
                 implementation(libs.okio)
                 implementation(libs.bcprov)
+                implementation(libs.bctls)
                 implementation(libs.filekit.dialogs.compose)
                 implementation(libs.zxing.core)
                 implementation(libs.kpuri)
@@ -494,7 +495,6 @@ kotlin {
                 )
 
                 implementation(libs.kotlinx.coroutines.android)
-                implementation(libs.bctls)
 
                 implementation(libs.androidx.appcompat)
                 implementation(libs.androidx.work.multiprocess)

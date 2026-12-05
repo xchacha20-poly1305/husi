@@ -42,7 +42,6 @@ import java.net.SocketTimeoutException
 import java.nio.charset.StandardCharsets.UTF_8
 import java.security.cert.X509Certificate
 import java.util.concurrent.ConcurrentHashMap
-import javax.net.ssl.SSLContext
 import javax.net.ssl.X509TrustManager
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
@@ -52,8 +51,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 internal val HTTP_TIMEOUT = 15_000.milliseconds
-
-internal expect fun appTlsContext(trust: X509TrustManager, restrictedTls: Boolean): SSLContext
 
 internal data class HttpRequestOptions(
     val proxy: LocalHttpProxy? = null,
@@ -85,7 +82,7 @@ internal class AppHttpClient(
 
     private class Roots(val pem: ByteString) {
         val trust = rootCertificatesTrustManager(pem.toByteArray().inputStream())
-        val socketFactory = appTlsContext(trust, restrictedTls = false).socketFactory
+        val socketFactory = appTlsContext(trust).socketFactory
     }
 
     private var cachedRoots: Roots? = null
@@ -133,8 +130,8 @@ internal class AppHttpClient(
             } else {
                 roots.trust
             }
-            val socketFactory = if (restrictedTls || pin != null) {
-                appTlsContext(trust, restrictedTls).socketFactory
+            val socketFactory = if (pin != null) {
+                appTlsContext(trust).socketFactory
             } else {
                 roots.socketFactory
             }
