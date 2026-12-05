@@ -20,6 +20,7 @@ internal data class VMessUiState(
     override val host: String = "",
     override val path: String = "",
     override val headers: String = "",
+    override val httpMethod: String = "",
     override val wsMaxEarlyData: Int = 0,
     override val wsEarlyDataHeaderName: String = "",
 
@@ -81,6 +82,7 @@ internal class VMessSettingsViewModel : StandardV2RaySettingsViewModel<VMessBean
                 host = host,
                 path = path,
                 headers = headers,
+                httpMethod = httpMethod,
                 wsMaxEarlyData = wsMaxEarlyData,
                 wsEarlyDataHeaderName = earlyDataHeaderName,
 
@@ -136,6 +138,7 @@ internal class VMessSettingsViewModel : StandardV2RaySettingsViewModel<VMessBean
         host = state.host
         path = state.path
         headers = state.headers
+        httpMethod = state.httpMethod
         wsMaxEarlyData = state.wsMaxEarlyData
         earlyDataHeaderName = state.wsEarlyDataHeaderName
 
@@ -212,6 +215,10 @@ internal class VMessSettingsViewModel : StandardV2RaySettingsViewModel<VMessBean
 
     override fun setHeaders(headers: String) {
         uiState.update { it.copy(headers = headers) }
+    }
+
+    override fun setHttpMethod(method: String) {
+        uiState.update { it.copy(httpMethod = method.trim().uppercase()) }
     }
 
     override fun setWsMaxEarlyData(maxEarlyData: Int) {

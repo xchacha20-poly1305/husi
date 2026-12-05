@@ -129,6 +129,28 @@ class V2RayFmtTest {
     }
 
     @Test
+    fun `toUriVMessVLESSTrojan should preserve http transport method`() {
+        val source = VLESSBean().apply {
+            serverAddress = "example.com"
+            serverPort = 443
+            uuid = "test-uuid"
+            v2rayTransport = "http"
+            host = "host.example.com"
+            path = "/http"
+            httpMethod = "PUT"
+            security = "tls"
+            sni = "sni.example.com"
+            name = "vless-node"
+        }
+
+        val parsed = parseV2Ray(source.toUriVMessVLESSTrojan())
+
+        assertIs<VLESSBean>(parsed)
+        assertEquals("http", parsed.v2rayTransport)
+        assertEquals("PUT", parsed.httpMethod)
+    }
+
+    @Test
     fun `toUriVMessVLESSTrojan should preserve ECH config in sing-box format`() {
         val source = VLESSBean().apply {
             serverAddress = "example.com"
@@ -249,6 +271,28 @@ class V2RayFmtTest {
         val vless = assertIs<SingBoxOptions.Outbound_VLESSOptions>(outbound)
         assertEquals(SingBoxOptions.TYPE_VLESS, vless.type)
         assertEquals("xtls-rprx-vision", vless.flow)
+    }
+
+    @Test
+    fun `buildSingBoxOutboundStandardV2RayBean should preserve http transport method`() = runTest {
+        val bean = VLESSBean().apply {
+            serverAddress = "example.com"
+            serverPort = 443
+            uuid = "test-uuid"
+            v2rayTransport = "http"
+            host = "host.example.com"
+            path = "/http"
+            httpMethod = "put"
+            security = "tls"
+            sni = "sni.example.com"
+        }
+
+        val outboundMap = buildSingBoxOutboundStandardV2RayBean(bean).asKxsMap()
+        val transport = assertIs<Map<*, *>>(outboundMap["transport"])
+        assertEquals("http", transport["type"])
+        assertEquals(listOf("host.example.com"), transport["host"])
+        assertEquals("/http", transport["path"])
+        assertEquals("PUT", transport["method"])
     }
 
     @Test
@@ -443,5 +487,34 @@ class V2RayFmtTest {
         assertIs<VLESSBean>(bean)
         assertEquals("test-uuid", bean.uuid)
         assertEquals("xtls-rprx-vision", bean.flow)
+    }
+
+    @Test
+    fun `parseStandardV2RayOutbound should parse http transport method`() {
+        val json: JSONMap = mutableMapOf(
+            "type" to "vless",
+            "tag" to "vless-node",
+            "server" to "example.com",
+            "server_port" to 443L,
+            "uuid" to "test-uuid",
+            "transport" to mutableMapOf<String, Any?>(
+                "type" to "http",
+                "host" to listOf("host.example.com"),
+                "path" to "/http",
+                "method" to "PUT",
+            ),
+            "tls" to mutableMapOf<String, Any?>(
+                "enabled" to true,
+                "server_name" to "sni.example.com",
+            ),
+        )
+
+        val bean = parseStandardV2RayOutbound(json)
+
+        assertIs<VLESSBean>(bean)
+        assertEquals("http", bean.v2rayTransport)
+        assertEquals("host.example.com", bean.host)
+        assertEquals("/http", bean.path)
+        assertEquals("PUT", bean.httpMethod)
     }
 }

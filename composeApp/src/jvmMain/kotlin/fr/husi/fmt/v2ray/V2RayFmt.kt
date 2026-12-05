@@ -169,6 +169,7 @@ fun StandardV2RayBean.parseDuckSoft(url: Url) {
         "http" -> {
             host = url.queryParameter("host").orEmpty()
             path = url.queryParameter("path").orEmpty()
+            httpMethod = url.queryParameter("method").orEmpty()
         }
 
         "ws" -> {
@@ -336,6 +337,9 @@ fun StandardV2RayBean.toUriVMessVLESSTrojan(): String {
                 if (bean.path.isNotBlank()) {
                     addQueryParameter("path", bean.path)
                 }
+                if (bean.v2rayTransport == "http" && bean.httpMethod.isNotBlank()) {
+                    addQueryParameter("method", bean.httpMethod.trim().uppercase())
+                }
                 if (bean.v2rayTransport == "ws") {
                     if (bean.wsMaxEarlyData > 0) {
                         setQueryParameter("ed", "${bean.wsMaxEarlyData}")
@@ -441,7 +445,8 @@ fun buildSingBoxOutboundStreamSettings(bean: StandardV2RayBean): V2RayTransportO
         "http" -> {
             return V2RayTransportOptions_V2RayHTTPOptions().apply {
                 type = TRANSPORT_HTTP
-                if (!bean.isTLS) method = HttpMethod.GET // v2ray tcp header
+                method = bean.httpMethod.trim().uppercase().blankAsNull()
+                if (method == null && !bean.isTLS) method = HttpMethod.GET // v2ray tcp header
                 if (bean.host.isNotBlank()) {
                     host = bean.host.listByLineOrComma().toMutableList()
                 }
@@ -659,6 +664,7 @@ fun parseStandardV2RayOutbound(json: JSONMap): StandardV2RayBean {
                     is V2RayTransportOptions_V2RayHTTPOptions -> {
                         bean.host = transport.host?.joinToString("\n").orEmpty()
                         bean.path = transport.path.orEmpty()
+                        bean.httpMethod = transport.method.orEmpty()
                         bean.headers = transport.headers?.let {
                             parseHeader(it).map { entry ->
                                 entry.key + ":" + entry.value.joinToString(",")
@@ -735,6 +741,7 @@ fun parseTransport(json: JSONMap): V2RayTransportOptions? = when (json["type"]?.
         type = TRANSPORT_HTTP
         host = listable<String>(json["host"])
         path = json["path"]?.toString()
+        method = json["method"]?.toString()
         headers = (json["headers"] as? JSONMap)?.let {
             parseHeader(it).toMutableMap()
         } ?: mutableMapOf()
