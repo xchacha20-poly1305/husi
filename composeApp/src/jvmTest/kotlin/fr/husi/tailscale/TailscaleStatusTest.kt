@@ -5,6 +5,7 @@ import fr.husi.proto.daemon.TailscaleEndpointStatus
 import fr.husi.proto.daemon.TailscalePeer
 import fr.husi.proto.daemon.TailscaleStatusUpdate
 import fr.husi.proto.daemon.TailscaleUserGroup
+import fr.husi.proto.daemon.Version
 import fr.husi.test.FakeCoreClient
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelChildren
@@ -241,6 +242,51 @@ class TailscaleStatusTest {
         assertEquals(remoteTarget, repository.snapshot.value.target)
         assertEquals("remote", repository.snapshot.value.endpoints.single().endpointTag)
         collecting.cancel()
+        coroutineContext.cancelChildren()
+    }
+
+    @Test
+    fun `repository enables reauthenticate only for daemon api version 5 or newer`() = runTest {
+        val coreClient = FakeCoreClient().apply {
+            nextDaemonVersion = Version(apiVersion = TAILSCALE_MIN_API_VERSION_REAUTHENTICATE)
+        }
+        val repository = TailscaleStatusRepository(MutableStateFlow(CoreTarget(coreClient)), this)
+
+        val collecting = launch { repository.snapshot.collect { } }
+        advanceUntilIdle()
+        coreClient.tailscaleStatusFlow.emit(
+            TailscaleStatusUpdate(endpoints = listOf(TailscaleEndpointStatus(endpointTag = "ts"))),
+        )
+        advanceUntilIdle()
+        assertTrue(repository.snapshot.value.supportsReauthenticate)
+
+        val legacyClient = FakeCoreClient().apply {
+            nextDaemonVersion = Version(apiVersion = TAILSCALE_MIN_API_VERSION_REAUTHENTICATE - 1)
+        }
+        val legacyRepository = TailscaleStatusRepository(MutableStateFlow(CoreTarget(legacyClient)), this)
+        val legacyCollecting = launch { legacyRepository.snapshot.collect { } }
+        advanceUntilIdle()
+        legacyClient.tailscaleStatusFlow.emit(
+            TailscaleStatusUpdate(endpoints = listOf(TailscaleEndpointStatus(endpointTag = "ts"))),
+        )
+        advanceUntilIdle()
+        assertFalse(legacyRepository.snapshot.value.supportsReauthenticate)
+
+        val failingClient = FakeCoreClient().apply {
+            daemonVersionThrowable = IllegalStateException("unavailable")
+        }
+        val failingRepository = TailscaleStatusRepository(MutableStateFlow(CoreTarget(failingClient)), this)
+        val failingCollecting = launch { failingRepository.snapshot.collect { } }
+        advanceUntilIdle()
+        failingClient.tailscaleStatusFlow.emit(
+            TailscaleStatusUpdate(endpoints = listOf(TailscaleEndpointStatus(endpointTag = "ts"))),
+        )
+        advanceUntilIdle()
+        assertFalse(failingRepository.snapshot.value.supportsReauthenticate)
+
+        collecting.cancel()
+        legacyCollecting.cancel()
+        failingCollecting.cancel()
         coroutineContext.cancelChildren()
     }
 }

@@ -21,7 +21,7 @@ class TailscalePeerViewModel(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     val uiState: StateFlow<TailscalePeerUiState>
-        field = MutableStateFlow(stateFrom(repository.snapshot.value.endpoints))
+        field = MutableStateFlow(stateFrom(repository.snapshot.value))
 
     val closed: SharedFlow<Unit>
         field = MutableSharedFlow()
@@ -36,8 +36,12 @@ class TailscalePeerViewModel(
         viewModelScope.launch {
             repository.snapshot.collect { snapshot ->
                 uiState.update { current ->
-                    val next = stateFrom(snapshot.endpoints)
-                    current.copy(endpoint = next.endpoint, peer = next.peer)
+                    val next = stateFrom(snapshot)
+                    current.copy(
+                        endpoint = next.endpoint,
+                        peer = next.peer,
+                        supportsReauthenticate = next.supportsReauthenticate,
+                    )
                 }
                 if (presence.shouldClose(snapshot)) {
                     closed.emit(Unit)
@@ -95,6 +99,19 @@ class TailscalePeerViewModel(
         uiState.update { state -> state.copy(ping = state.ping.copy(running = false)) }
     }
 
+    fun reauthenticate() {
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                presence.requireTarget().client.tailscaleReauthenticate(endpointTag)
+                closed.emit(Unit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                uiEvent.emit(TailscaleUiEvent.Message(e.readableMessage))
+            }
+        }
+    }
+
     fun logout() {
         viewModelScope.launch(ioDispatcher) {
             try {
@@ -112,11 +129,12 @@ class TailscalePeerViewModel(
         super.onCleared()
     }
 
-    private fun stateFrom(endpoints: List<TailscaleEndpointState>): TailscalePeerUiState {
-        val endpoint = endpoints.firstOrNull { it.endpointTag == endpointTag }
+    private fun stateFrom(snapshot: TailscaleSnapshot): TailscalePeerUiState {
+        val endpoint = snapshot.endpoints.firstOrNull { it.endpointTag == endpointTag }
         return TailscalePeerUiState(
             endpoint = endpoint,
             peer = endpoint?.findPeer(peerId),
+            supportsReauthenticate = snapshot.supportsReauthenticate,
         )
     }
 }

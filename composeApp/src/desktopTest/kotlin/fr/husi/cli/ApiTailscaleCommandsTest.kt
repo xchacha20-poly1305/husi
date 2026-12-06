@@ -3,7 +3,10 @@ package fr.husi.cli
 import com.github.ajalt.clikt.core.ProgramResult
 import fr.husi.proto.daemon.TailscaleEndpointStatus
 import fr.husi.proto.daemon.TailscalePeer
+import fr.husi.proto.daemon.TailscaleStatusUpdate
 import fr.husi.proto.daemon.TailscaleUserGroup
+import fr.husi.test.FakeCoreClient
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -176,5 +179,106 @@ class ApiTailscaleCommandsTest {
         assertEquals("1.00 MB", formatTaildropSize(1_000_000))
         assertEquals("50.0 MB", formatTaildropSize(50_000_000))
         assertEquals("1.00 GB", formatTaildropSize(1_000_000_000))
+    }
+
+    @Test
+    fun `runTailscaleReauthenticate prints auth urls until running`() = runTest {
+        val client = object : FakeCoreClient() {
+            override suspend fun tailscaleReauthenticate(tag: String) {
+                super.tailscaleReauthenticate(tag)
+                tailscaleStatusFlow.emit(
+                    TailscaleStatusUpdate(
+                        endpoints = listOf(
+                            TailscaleEndpointStatus(
+                                endpointTag = tag,
+                                backendState = "NeedsLogin",
+                                authURL = "https://login.example/first",
+                            ),
+                        ),
+                    ),
+                )
+                tailscaleStatusFlow.emit(
+                    TailscaleStatusUpdate(
+                        endpoints = listOf(
+                            TailscaleEndpointStatus(
+                                endpointTag = tag,
+                                backendState = "NeedsLogin",
+                                authURL = "https://login.example/first",
+                            ),
+                        ),
+                    ),
+                )
+                tailscaleStatusFlow.emit(
+                    TailscaleStatusUpdate(
+                        endpoints = listOf(
+                            TailscaleEndpointStatus(
+                                endpointTag = tag,
+                                backendState = "NeedsLogin",
+                                authURL = "https://login.example/second",
+                            ),
+                        ),
+                    ),
+                )
+                tailscaleStatusFlow.emit(
+                    TailscaleStatusUpdate(
+                        endpoints = listOf(
+                            TailscaleEndpointStatus(
+                                endpointTag = tag,
+                                backendState = "Running",
+                                authURL = "",
+                            ),
+                        ),
+                    ),
+                )
+            }
+        }
+        client.tailscaleStatusFlow.emit(
+            TailscaleStatusUpdate(
+                endpoints = listOf(
+                    TailscaleEndpointStatus(
+                        endpointTag = "ts-main",
+                        backendState = "Running",
+                    ),
+                ),
+            ),
+        )
+        val output = mutableListOf<String>()
+
+        runTailscaleReauthenticate(client, "ts-main", onOutput = output::add)
+
+        assertEquals("ts-main", client.lastTailscaleReauthenticate)
+        assertEquals(
+            listOf(
+                "To authenticate, visit: https://login.example/first",
+                "To authenticate, visit: https://login.example/second",
+                "ts-main: authenticated",
+            ),
+            output,
+        )
+    }
+
+    @Test
+    fun `runTailscaleReauthenticate fails when endpoint disappears`() = runTest {
+        val client = object : FakeCoreClient() {
+            override suspend fun tailscaleReauthenticate(tag: String) {
+                super.tailscaleReauthenticate(tag)
+                tailscaleStatusFlow.emit(TailscaleStatusUpdate(endpoints = emptyList()))
+            }
+        }
+        client.tailscaleStatusFlow.emit(
+            TailscaleStatusUpdate(
+                endpoints = listOf(
+                    TailscaleEndpointStatus(
+                        endpointTag = "ts-main",
+                        backendState = "NeedsLogin",
+                    ),
+                ),
+            ),
+        )
+
+        val error = assertFailsWith<VpnCliException> {
+            runTailscaleReauthenticate(client, "ts-main", onOutput = {})
+        }
+        assertEquals("endpoint not found: ts-main", error.message)
     }
 }

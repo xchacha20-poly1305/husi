@@ -20,6 +20,9 @@ class TailscaleEndpointViewModel(
     val endpoint: StateFlow<TailscaleEndpointState?>
         field = MutableStateFlow(repository.snapshot.value.endpoints.findEndpoint())
 
+    val supportsReauthenticate: StateFlow<Boolean>
+        field = MutableStateFlow(repository.snapshot.value.supportsReauthenticate)
+
     val closed: SharedFlow<Unit>
         field = MutableSharedFlow()
 
@@ -32,6 +35,7 @@ class TailscaleEndpointViewModel(
         viewModelScope.launch {
             repository.snapshot.collect { snapshot ->
                 endpoint.value = snapshot.endpoints.findEndpoint()
+                supportsReauthenticate.value = snapshot.supportsReauthenticate
                 if (presence.shouldClose(snapshot)) {
                     closed.emit(Unit)
                 }
@@ -42,6 +46,10 @@ class TailscaleEndpointViewModel(
     /** Empty [stableId] clears the exit node. */
     fun setExitNode(stableId: String) = launchAction {
         presence.requireTarget().client.setTailscaleExitNode(endpointTag, stableId)
+    }
+
+    fun reauthenticate() = launchAction {
+        presence.requireTarget().client.tailscaleReauthenticate(endpointTag)
     }
 
     private fun launchAction(block: suspend () -> Unit) {

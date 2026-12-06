@@ -974,7 +974,7 @@ internal class CoreHostController(
 
     companion object {
 
-        const val API_VERSION = 4
+        const val API_VERSION = 5
 
         private val HOST_READY_TIMEOUT = 15.seconds
 

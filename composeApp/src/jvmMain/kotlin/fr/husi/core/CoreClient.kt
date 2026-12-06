@@ -49,6 +49,7 @@ import fr.husi.proto.daemon.TailscaleCertificateRequest
 import fr.husi.proto.daemon.TailscaleLogoutRequest
 import fr.husi.proto.daemon.TailscalePingRequest
 import fr.husi.proto.daemon.TailscalePingResponse
+import fr.husi.proto.daemon.TailscaleReauthenticateRequest
 import fr.husi.proto.daemon.TailscaleSSHClientMessage
 import fr.husi.proto.daemon.TailscaleSSHServerMessage
 import fr.husi.proto.daemon.TailscaleStatusUpdate
@@ -157,6 +158,7 @@ interface CoreClient {
     /** [stableId] empty clears the exit node. */
     suspend fun setTailscaleExitNode(tag: String, stableId: String)
     suspend fun tailscaleLogout(tag: String)
+    suspend fun tailscaleReauthenticate(tag: String)
     suspend fun getTailscaleCertificate(
         tag: String,
         domain: String,
@@ -511,6 +513,13 @@ class WireCoreClient internal constructor(
 
     override suspend fun tailscaleLogout(tag: String) {
         unary({ started.TailscaleLogout() }, TailscaleLogoutRequest(endpointTag = tag))
+    }
+
+    override suspend fun tailscaleReauthenticate(tag: String) {
+        unary(
+            { started.TailscaleReauthenticate() },
+            TailscaleReauthenticateRequest(endpointTag = tag),
+        )
     }
 
     override suspend fun getTailscaleCertificate(

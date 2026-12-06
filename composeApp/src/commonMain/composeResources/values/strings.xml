@@ -249,6 +249,7 @@
     <string name="tailscale_open_auth_url_qr_code">Show Auth URL QR Code</string>
     <string name="tailscale_this_device">This Device</string>
     <string name="tailscale_logout">Log out</string>
+    <string name="tailscale_reauthenticate">Reauthenticate</string>
     <string name="tailscale_key_expiry">Key Expiry</string>
     <string name="tailscale_os" translatable="false">OS</string>
     <string name="tailscale_exit_node">Exit Node</string>

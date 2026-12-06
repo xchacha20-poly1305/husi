@@ -36,6 +36,7 @@ fun TailscaleEndpointScreen(
     },
 ) {
     val endpoint by viewModel.endpoint.collectAsStateWithLifecycle()
+    val supportsReauthenticate by viewModel.supportsReauthenticate.collectAsStateWithLifecycle()
     val snapshot by repository.snapshot.collectAsStateWithLifecycle()
     val endpoints = snapshot.endpoints
     val sessions by sendManager.sessions.collectAsStateWithLifecycle()
@@ -63,8 +64,16 @@ fun TailscaleEndpointScreen(
         )
 
     TailscaleEndpointContent(
-        endpointTag, endpoint, onBackPress, onOpenPeer, onOpenExitNode, onOpenInbox,
-        modifier, dropModifier,
+        endpointTag = endpointTag,
+        endpoint = endpoint,
+        supportsReauthenticate = supportsReauthenticate,
+        onBackPress = onBackPress,
+        onOpenPeer = onOpenPeer,
+        onOpenExitNode = onOpenExitNode,
+        onOpenInbox = onOpenInbox,
+        onReauthenticate = viewModel::reauthenticate,
+        modifier = modifier,
+        contentModifier = dropModifier,
     )
 
     TaildropTargetPicker(

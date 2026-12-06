@@ -19,10 +19,12 @@ import org.jetbrains.compose.resources.stringResource
 fun TailscaleEndpointContent(
     endpointTag: String,
     endpoint: TailscaleEndpointState?,
+    supportsReauthenticate: Boolean,
     onBackPress: () -> Unit,
     onOpenPeer: (String) -> Unit,
     onOpenExitNode: () -> Unit,
     onOpenInbox: () -> Unit,
+    onReauthenticate: () -> Unit,
     modifier: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
 ) {
@@ -38,11 +40,13 @@ fun TailscaleEndpointContent(
         val current = endpoint ?: return@TailscaleScreenScaffold
         tailscaleEndpointContent(
             current = current,
+            supportsReauthenticate = supportsReauthenticate,
             onOpenPeer = onOpenPeer,
             onOpenExitNode = onOpenExitNode,
             onOpenInbox = onOpenInbox,
             onOpenAuthUrl = { uriHandler.openUri(current.authUrl) },
             onShowQr = { showQr = true },
+            onReauthenticate = onReauthenticate,
         )
     }
 

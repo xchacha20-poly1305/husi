@@ -5,21 +5,27 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleStartEffect
+import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.compose.preferenceGroup
 import fr.husi.proto.daemon.SetTailscaleExitNodeRequest
 import fr.husi.proto.daemon.TailscaleLogoutRequest
+import fr.husi.proto.daemon.TailscaleReauthenticateRequest
 import fr.husi.remote.RemoteState
 import fr.husi.tailscale.RemoteInboxModel
 import fr.husi.tailscale.RemotePeerModel
 import fr.husi.tailscale.RemoteSshSessions
 import fr.husi.tailscale.RemoteUploads
+import fr.husi.tailscale.TAILSCALE_MIN_API_VERSION_REAUTHENTICATE
 import fr.husi.tailscale.TailscaleSSHLogin
 import fr.husi.tailscale.TailscaleSSHTarget
 import fr.husi.tailscale.toTailscaleEndpoints
 import fr.husi.ui.LocalNavigator
 import fr.husi.ui.RemoteRoute
+import fr.husi.ui.StringOrRes
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -28,13 +34,27 @@ import org.koin.core.parameter.parametersOf
 internal fun RemoteEndpointBinding(tag: String) {
     val remote = koinInject<RemoteState>()
     val navigator = LocalNavigator.current
+    val snackbar = LocalSnackbarEmitter.current
+    val scope = rememberCoroutineScope()
+    val supportsReauthenticate = (remote.coreVersion?.apiVersion ?: 0) >= TAILSCALE_MIN_API_VERSION_REAUTHENTICATE
     TailscaleEndpointContent(
         endpointTag = tag,
         endpoint = remote.tailscale.toTailscaleEndpoints().firstOrNull { it.endpointTag == tag },
+        supportsReauthenticate = supportsReauthenticate,
         onBackPress = { navigator.popBackStack() },
         onOpenPeer = { navigator.navigateTo(RemoteRoute.Peer(tag, it)) },
         onOpenExitNode = { navigator.navigateTo(RemoteRoute.ExitNode(tag)) },
         onOpenInbox = { navigator.navigateTo(RemoteRoute.Inbox(tag)) },
+        onReauthenticate = {
+            scope.launch {
+                val failure = remote.perform {
+                    TailscaleReauthenticate().execute(TailscaleReauthenticateRequest(tag))
+                }
+                if (failure != null) {
+                    snackbar.show(StringOrRes.Direct(failure))
+                }
+            }
+        },
     )
 }
 
@@ -45,6 +65,9 @@ internal fun RemotePeerBinding(tag: String, id: String) {
     val ssh = koinInject<RemoteSshSessions>()
     val uploads = koinInject<RemoteUploads>()
     val navigator = LocalNavigator.current
+    val snackbar = LocalSnackbarEmitter.current
+    val scope = rememberCoroutineScope()
+    val supportsReauthenticate = (remote.coreVersion?.apiVersion ?: 0) >= TAILSCALE_MIN_API_VERSION_REAUTHENTICATE
     val endpoint = remote.tailscale.toTailscaleEndpoints().firstOrNull { it.endpointTag == tag }
     val peer = endpoint?.findPeer(id)
     var showLogin by remember { mutableStateOf(false) }
@@ -55,11 +78,24 @@ internal fun RemotePeerBinding(tag: String, id: String) {
         endpoint = endpoint,
         peer = peer,
         ping = model.ping,
+        supportsReauthenticate = supportsReauthenticate,
         onBackPress = { navigator.popBackStack() },
         onStartPing = model::startPing,
         onStopPing = model::stopPing,
         onSsh = { if (remote.terminalReady) showLogin = true },
         onSendFiles = { peer?.let { uploads.send(tag, it) } },
+        onReauthenticate = {
+            scope.launch {
+                val failure = remote.perform {
+                    TailscaleReauthenticate().execute(TailscaleReauthenticateRequest(tag))
+                }
+                if (failure == null) {
+                    navigator.popBackStack()
+                } else {
+                    snackbar.show(StringOrRes.Direct(failure))
+                }
+            }
+        },
         onLogout = {
             remote.call {
                 TailscaleLogout()

@@ -18,4 +18,5 @@ data class TailscalePeerUiState(
     val endpoint: TailscaleEndpointState? = null,
     val peer: TailscalePeerState? = null,
     val ping: TailscalePingState = TailscalePingState(),
+    val supportsReauthenticate: Boolean = false,
 )

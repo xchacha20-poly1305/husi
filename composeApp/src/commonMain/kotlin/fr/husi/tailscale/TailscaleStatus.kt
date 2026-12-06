@@ -91,3 +91,4 @@ data class TailscaleEndpointState(
 const val TAILSCALE_STATE_RUNNING = "Running"
 const val TAILSCALE_STATE_NEEDS_LOGIN = "NeedsLogin"
 const val TAILSCALE_STATE_STOPPED = "Stopped"
+const val TAILSCALE_MIN_API_VERSION_REAUTHENTICATE = 5

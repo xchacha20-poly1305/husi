@@ -241,6 +241,7 @@
     <string name="tailscale_open_auth_url_qr_code">显示认证链接二维码</string>
     <string name="tailscale_this_device">此设备</string>
     <string name="tailscale_logout">登出</string>
+    <string name="tailscale_reauthenticate">重新认证</string>
     <string name="tailscale_key_expiry">密钥过期</string>
     <string name="tailscale_exit_node">出口节点</string>
     <string name="tailscale_ping">Ping</string>

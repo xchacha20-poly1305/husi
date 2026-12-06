@@ -27,7 +27,9 @@ import fr.husi.proto.daemon.TaildropSendStart
 import fr.husi.proto.daemon.TailscaleEndpointStatus
 import fr.husi.proto.daemon.TailscalePeer
 import fr.husi.proto.daemon.TailscalePingResponse
+import fr.husi.proto.daemon.TailscaleStatusUpdate
 import fr.husi.proto.daemon.TailscaleUserGroup
+import fr.husi.tailscale.TAILSCALE_STATE_RUNNING
 import fr.husi.repository.resolveOnPath
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.exists
@@ -116,6 +118,7 @@ internal class ApiTailscaleCommand : CliktCommand("tailscale") {
             ApiTailscaleExitNodeCommand(),
             ApiTailscalePingCommand(),
             ApiTailscaleLogoutCommand(),
+            ApiTailscaleReauthenticateCommand(),
             ApiTailscaleCertificateCommand(),
             ApiTailscaleTaildropCommand(),
             ApiTailscaleSshCommand(),
@@ -393,6 +396,72 @@ private class ApiTailscaleLogoutCommand : ApiTailscaleCommandBase("logout") {
     override fun run() = withClient { client ->
         val endpointTag = resolveEndpointTag(client)
         client.tailscaleLogout(endpointTag)
+    }
+}
+
+private class ApiTailscaleReauthenticateCommand : ApiTailscaleCommandBase("reauthenticate") {
+    override fun help(context: Context) = "Reauthenticate with the Tailscale network without logging out"
+
+    override fun run() = withClient { client ->
+        val endpoint = fetchTailscaleEndpoint(client)
+        val endpointTag = endpoint.endpointTag
+        if (endpoint.keyAuth) {
+            throw VpnCliException("endpoint $endpointTag is authenticated with an auth key")
+        }
+        runTailscaleReauthenticate(client, endpointTag, onOutput = ::println)
+    }
+}
+
+internal suspend fun runTailscaleReauthenticate(
+    client: CoreClient,
+    endpointTag: String,
+    onOutput: (String) -> Unit,
+) {
+    coroutineScope {
+        val updates = Channel<TailscaleStatusUpdate>(Channel.UNLIMITED)
+        val job = launch {
+            try {
+                client.subscribeTailscaleStatus().collect { updates.send(it) }
+            } catch (e: Throwable) {
+                updates.close(e)
+            } finally {
+                updates.close()
+            }
+        }
+        try {
+            val initialResult = withTimeout(CLI_STREAM_TIMEOUT) { updates.receiveCatching() }
+            if (initialResult.isClosed) {
+                initialResult.exceptionOrNull()?.let { throw it }
+                throw VpnCliException("tailscale status stream closed unexpectedly")
+            }
+            client.tailscaleReauthenticate(endpointTag)
+            var authUrl = ""
+            var pendingResult = initialResult
+            while (true) {
+                val update = pendingResult.getOrThrow()
+                val current = update.endpoints.firstOrNull { it.endpointTag == endpointTag }
+                    ?: throw VpnCliException("endpoint not found: $endpointTag")
+                if (current.authURL.isNotEmpty() && current.authURL != authUrl) {
+                    authUrl = current.authURL
+                    onOutput("To authenticate, visit: $authUrl")
+                } else if (
+                    authUrl.isNotEmpty() &&
+                    current.authURL.isEmpty() &&
+                    current.backendState == TAILSCALE_STATE_RUNNING
+                ) {
+                    onOutput("$endpointTag: authenticated")
+                    return@coroutineScope
+                }
+                val nextResult = updates.receiveCatching()
+                if (nextResult.isClosed) {
+                    nextResult.exceptionOrNull()?.let { throw it }
+                    throw VpnCliException("tailscale status stream closed unexpectedly")
+                }
+                pendingResult = nextResult
+            }
+        } finally {
+            job.cancel()
+        }
     }
 }
 
