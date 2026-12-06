@@ -126,3 +126,13 @@
     void removeSigHandler(...);
 }
 
+# BouncyCastleProvider discovers algorithm $Mappings classes and JCA/JCE service
+# implementations by class name via reflection (ClassUtil.loadClass / Provider.Service),
+# and BCJSSE loads session/trust-manager adapters reflectively. Without these rules,
+# the shrinker strips them and TLS setup fails with:
+#   unable to create JcaTlsCrypto: no such algorithm: SHA-512 for provider BC
+-keep class org.bouncycastle.jcajce.provider.** { *; }
+-keep class org.bouncycastle.jce.provider.** { *; }
+-keep class org.bouncycastle.pqc.jcajce.provider.** { *; }
+-keep class org.bouncycastle.jsse.** { *; }
+

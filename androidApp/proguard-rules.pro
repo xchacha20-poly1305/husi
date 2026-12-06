@@ -37,3 +37,12 @@
 -dontwarn java.beans.PropertyVetoException
 -dontwarn android.app.ActivityThread
 -dontwarn kotlinx.parcelize.Parcelize
+
+# BouncyCastleProvider discovers algorithm $Mappings classes and JCA/JCE service
+# implementations by class name via reflection (ClassUtil.loadClass / Provider.Service),
+# and BCJSSE loads session/trust-manager adapters reflectively.
+-keep class org.bouncycastle.jcajce.provider.** { *; }
+-keep class org.bouncycastle.jce.provider.** { *; }
+-keep class org.bouncycastle.pqc.jcajce.provider.** { *; }
+-keep class org.bouncycastle.jsse.** { *; }
+-dontwarn javax.naming.**
