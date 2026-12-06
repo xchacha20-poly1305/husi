@@ -71,7 +71,7 @@ internal suspend fun installApk(
         }
     } catch (e: Throwable) {
         PendingApkInstalls.forget(sessionId)
-        runCatching {
+        val _ = runCatching {
             host.abandonSession(sessionId)
         }
         throw e
@@ -79,7 +79,7 @@ internal suspend fun installApk(
 
     withTimeoutOrNull(INSTALL_TIMEOUT) { result.await() } ?: run {
         PendingApkInstalls.forget(sessionId)
-        runCatching { host.abandonSession(sessionId) }
+        val _ = runCatching { host.abandonSession(sessionId) }
         ApkInstallResult.Failed("the installer did not report a result in $INSTALL_TIMEOUT")
     }
 }

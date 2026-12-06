@@ -126,8 +126,8 @@ internal fun CustomPluginPlaceholderReferenceDialog(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             for (item in placeholders) {
-                val copyAction = {
-                    scope.launch {
+                val copyAction: () -> Unit = {
+                    val _ = scope.launch {
                         clipboard.setPlainText(item.token)
                         copiedToken = item.token
                     }

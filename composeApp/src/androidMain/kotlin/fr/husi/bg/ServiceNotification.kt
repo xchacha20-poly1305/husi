@@ -252,7 +252,7 @@ class ServiceNotification(
         val androidService = service as Service
         androidService.stopForeground(Service.STOP_FOREGROUND_REMOVE)
         NotificationManagerCompat.from(androidService).cancel(NOTIFICATION_ID)
-        runCatching {
+        val _ = runCatching {
             androidService.unregisterReceiver(this)
         }
         runOnMainDispatcher {

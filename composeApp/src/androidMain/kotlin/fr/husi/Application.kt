@@ -121,7 +121,7 @@ class Application : Application(),
         if (isBgProcess) initCore(isDebug)
 
         if (isMainProcess) runOnDefaultDispatcher {
-            runCatching {
+            val _ = runCatching {
                 SubscriptionUpdater.reconfigureUpdater()
                 RouteAssetUpdater.reconfigureUpdater()
             }

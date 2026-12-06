@@ -235,7 +235,7 @@ class NavigationSuiteRenderTest {
                 .flatMap { it.getAllSemanticsNodes(mergingEnabled = true) }
                 .firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }
             if (scroll != null) {
-                scroll(0f, 1000f)
+                val _ = scroll(0f, 1000f)
                 renderUntilIdle()
             }
             clickSettingsAndAssertWithinBounds()

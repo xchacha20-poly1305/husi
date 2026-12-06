@@ -58,7 +58,7 @@ actual object DefaultNetworkListener {
                 listeners.values.toList()
             }
             for (callback in callbacks) {
-                runCatching {
+                val _ = runCatching {
                     callback()
                 }
             }

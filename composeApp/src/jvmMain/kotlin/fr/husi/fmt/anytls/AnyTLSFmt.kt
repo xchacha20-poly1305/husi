@@ -100,7 +100,9 @@ fun parseAnyTLSOutbound(json: JSONMap): AnyTLSBean = AnyTLSBean().apply {
                 minIdleSession = it
             }
 
-            "disable_reuse" -> value.toString().toBoolean() // XXX
+            "disable_reuse" -> {
+                val _ = value.toString().toBoolean() // XXX
+            }
             "client_metadata" -> clientMetadata = value.toString()
 
             "tls" -> {

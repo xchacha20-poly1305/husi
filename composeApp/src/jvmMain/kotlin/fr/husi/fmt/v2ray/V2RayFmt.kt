@@ -121,9 +121,11 @@ private fun StandardV2RayBean.parseDuckSoftTlsQueries(url: Url) {
 
         if (it.contains("://")) {
             echQueryServerName = it.substringBefore("://", "").substringBefore("+", "")
-        } else runCatching {
-            if (it.b64Decode().isNotEmpty()) {
-                echConfig = it.toECHPem()
+        } else {
+            val _ = runCatching {
+                if (it.b64Decode().isNotEmpty()) {
+                    echConfig = it.toECHPem()
+                }
             }
         }
     }
@@ -275,13 +277,12 @@ private fun parseCsvVMess(csv: String): VMessBean {
             it.startsWith("tls-host=") -> bean.host = it.substringAfter("=")
             it.startsWith("obfs=") -> bean.v2rayTransport = it.substringAfter("=")
             it.startsWith("obfs-path=") || it.contains("Host:") -> {
-                runCatching {
+                val _ = runCatching {
                     bean.path = it.substringAfter("obfs-path=\"").substringBefore("\"obfs")
                 }
-                runCatching {
+                val _ = runCatching {
                     bean.host = it.substringAfter("Host:").substringBefore("[")
                 }
-
             }
 
         }

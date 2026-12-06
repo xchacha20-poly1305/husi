@@ -63,7 +63,7 @@ class CoreTrustManagerTest {
             .createServerSocket(0, 1, loopback) as SSLServerSocket
         server.use {
             val accepted = thread {
-                runCatching {
+                val _ = runCatching {
                     (server.accept() as SSLSocket).use { it.startHandshake() }
                 }
             }

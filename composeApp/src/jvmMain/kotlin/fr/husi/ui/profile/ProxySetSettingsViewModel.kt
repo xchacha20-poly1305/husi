@@ -319,7 +319,7 @@ internal class ProxySetSettingsViewModel : ProfileEditorViewModel<ProxySetBean>(
 
     private fun submitGroupProvider(index: Int, groupID: Long, filterNotRegex: String) {
         try {
-            filterNotRegex.blankAsNull()?.toRegex()
+            val _ = filterNotRegex.blankAsNull()?.toRegex()
         } catch (error: IllegalArgumentException) {
             invalidateProviderMutation()
             viewModelScope.launch {

@@ -246,7 +246,7 @@ class DesktopMain(
             }
 
             fun exitGracefully() {
-                runCatching {
+                val _ = runCatching {
                     repository.coreHostController.shutdownHost()
                     repository.releaseCoreRunDir()
                 }

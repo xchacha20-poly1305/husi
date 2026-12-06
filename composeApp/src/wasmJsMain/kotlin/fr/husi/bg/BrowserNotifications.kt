@@ -99,7 +99,7 @@ internal class WebBrowserNotificationClient : BrowserNotificationClient {
             )
             handle = BrowserNotificationHandle {
                 openHandles.remove(handle)
-                runCatching { jsHandle.close() }
+                val _ = runCatching { jsHandle.close() }
             }
             openHandles.add(handle)
             handle

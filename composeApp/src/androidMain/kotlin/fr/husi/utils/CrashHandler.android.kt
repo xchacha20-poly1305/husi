@@ -11,11 +11,11 @@ actual object CrashHandler : Thread.UncaughtExceptionHandler {
     override fun uncaughtException(thread: Thread, throwable: Throwable) {
         // note: libc / go panic is in android log
 
-        runCatching {
+        val _ = runCatching {
             Log.e(thread.toString(), throwable.stackTraceToString())
         }
 
-        runCatching {
+        val _ = runCatching {
             Logs.e(thread.toString())
             Logs.e(throwable.stackTraceToString())
         }

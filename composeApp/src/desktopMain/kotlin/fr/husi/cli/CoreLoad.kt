@@ -19,7 +19,7 @@ fun connectClient(socketBasePath: String): CoreClient? {
         // Not reaching a host is the normal case for a stopped husi, so this stays
         // at debug level; callers tell the user what they could not reach.
         Logs.d("probe core host at $socketBasePath: ${it.message}")
-        runCatching {
+        val _ = runCatching {
             runBlocking { client.close() }
         }
         return null
@@ -69,7 +69,7 @@ fun connectRemoteClient(serverURL: String, secret: String): CoreClient {
     try {
         runBlocking { client.probe() }
     } catch (e: Exception) {
-        runCatching { runBlocking { client.close() } }
+        val _ = runCatching { runBlocking { client.close() } }
         throw e
     }
     return client

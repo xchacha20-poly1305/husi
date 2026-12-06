@@ -202,7 +202,7 @@ class RemoteControlManager(
         } catch (e: Exception) {
             Result.failure(e)
         } finally {
-            runCatching { client.close() }
+            val _ = runCatching { client.close() }
         }
     }
 
@@ -265,7 +265,7 @@ class RemoteControlManager(
             DataStore.activeRemoteServerId.set(LOCAL_TARGET_ID)
         }
         if (previous != null) {
-            runCatching { previous.client.close() }
+            val _ = runCatching { previous.client.close() }
         }
     }
 

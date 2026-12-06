@@ -84,7 +84,7 @@ class BaseService {
             if (proxy != null && proxy.isInitialized() &&
                 resolveAndroidRepository().boxService?.hasInstance() == true
             ) {
-                runCatching {
+                val _ = runCatching {
                     resolveAndroidRepository().boxService?.resetNetwork()
                 }
             }
@@ -426,7 +426,7 @@ class BaseService {
                 data.notification.destroy()
                 data.notification = NoopServiceNotifier
                 if (data.closeReceiverRegistered) {
-                    runCatching {
+                    val _ = runCatching {
                         (this as Service).unregisterReceiver(data.receiver)
                     }
                     data.closeReceiverRegistered = false

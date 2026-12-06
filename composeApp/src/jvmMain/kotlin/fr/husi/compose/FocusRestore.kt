@@ -45,7 +45,7 @@ class FocusRestoreState internal constructor() {
 
     fun restore() {
         if (!isAttached) return
-        runCatching { requester.requestFocus() }
+        val _ = runCatching { requester.requestFocus() }
     }
 
 }

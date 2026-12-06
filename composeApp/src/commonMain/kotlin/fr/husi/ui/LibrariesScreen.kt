@@ -104,7 +104,7 @@ fun LibrariesScreen(
                     } else {
                         val url = library.licenses.firstOrNull()?.url
                         if (!url.isNullOrBlank()) {
-                            runCatching { uriHandler.openUri(url) }
+                            val _ = runCatching { uriHandler.openUri(url) }
                         }
                     }
                     true
