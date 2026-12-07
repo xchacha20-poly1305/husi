@@ -17,6 +17,7 @@ data class ConfigSchemaCompletion(
 private data class SchemaFrame(
     val schema: JsonObject,
     val isArray: Boolean,
+    val start: Int = 0,
     var pendingKey: String? = null,
 )
 
@@ -27,6 +28,9 @@ private data class JsonCursor(
     val prefix: String,
     val replaceStart: Int,
     val replaceEnd: Int,
+    val enclosingStarts: List<Int> = emptyList(),
+    val stringEnd: Int = replaceEnd,
+    val isEmptyValue: Boolean = false,
 )
 
 class ConfigSchemaCompleter(
@@ -36,14 +40,55 @@ class ConfigSchemaCompleter(
 
     private val variantsByReference = mutableMapOf<String, List<JsonObject>>()
 
-    fun complete(text: String, cursor: Int): List<ConfigSchemaCompletion> {
-        val context = scan(jsonEngine.document(text), cursor)
-        if (!context.isInString && context.prefix.isEmpty()) return emptyList()
+    fun complete(text: String, cursor: Int, includeTagReferences: Boolean = false): List<ConfigSchemaCompletion> {
+        val document = jsonEngine.document(text)
+        val context = scan(document, cursor)
+        val references = if (includeTagReferences && !context.inKey && (context.isInString || context.isEmptyValue)) {
+            referenceCompletions(document, context)
+        } else {
+            emptyList()
+        }
+        if (references.isNotEmpty()) {
+            return (references + valueCompletions(context)).distinctBy { it.replacement }
+        }
+        if (!context.isInString && context.prefix.isEmpty()) {
+            return emptyList()
+        }
         return if (context.inKey) {
             keyCompletions(context)
         } else {
             valueCompletions(context)
         }
+    }
+
+    private fun referenceCompletions(
+        document: ConfigJsonDocument,
+        context: JsonCursor,
+    ): List<ConfigSchemaCompletion> {
+        val kinds = variants(context.schema).mapNotNull { it["x-tag-reference"]?.jsonPrimitiveContent() }.toSet()
+        if ("outbound" !in kinds && "dns_server" !in kinds) {
+            return emptyList()
+        }
+        val prefix = if ('\\' in context.prefix) {
+            decodeJsonString("\"${context.prefix}\"") ?: context.prefix
+        } else {
+            context.prefix
+        }
+        val ownTags = context.enclosingStarts.mapNotNullTo(mutableSetOf(), document.tags::get)
+        return document.tags.values.asSequence()
+            .filter { it.referenceKind in kinds && it !in ownTags }
+            .filter { it.value.startsWith(prefix, ignoreCase = true) }
+            .distinctBy { it.value }
+            .map { tag ->
+                ConfigSchemaCompletion(
+                    label = tag.value,
+                    description = tag.referenceKind,
+                    replacement = JsonPrimitive(tag.value).toString(),
+                    replaceStart = context.replaceStart,
+                    replaceEnd = context.stringEnd,
+                )
+            }
+            .toList()
     }
 
     private fun keyCompletions(context: JsonCursor): List<ConfigSchemaCompletion> {
@@ -88,9 +133,11 @@ class ConfigSchemaCompleter(
         when (typeOf(context.schema)) {
             "object" -> values += formCompletion(context, "{}", "object", 1)
             "array" -> values += formCompletion(context, "[]", "array", 1)
+
             "string" -> if (!context.isInString) {
                 values += formCompletion(context, "\"\"", "string", 1)
             }
+
             "boolean" -> {
                 values += ConfigSchemaCompletion("true", null, "true", context.replaceStart)
                 values += ConfigSchemaCompletion("false", null, "false", context.replaceStart)
@@ -137,9 +184,13 @@ class ConfigSchemaCompleter(
         var lastString: String? = null
         var lastStringWasKey = false
         val safeCursor = cursor.coerceIn(0, text.length)
+        var nextToken: ConfigJsonToken? = null
 
         for (token in document.tokens) {
-            if (token.start >= safeCursor) break
+            if (token.start >= safeCursor) {
+                nextToken = token
+                break
+            }
             if (token.type.isStringLiteral) {
                 val stringIsKey = !frames.last().isArray &&
                     previousMeaningful(text, token.start - 1) in setOf('{', ',')
@@ -157,10 +208,24 @@ class ConfigSchemaCompleter(
                     } else {
                         safeCursor
                     }
-                    return JsonCursor(schema, stringIsKey, true, prefix, token.start, replaceEnd)
+                    return JsonCursor(
+                        schema = schema,
+                        inKey = stringIsKey,
+                        isInString = true,
+                        prefix = prefix,
+                        replaceStart = token.start,
+                        replaceEnd = replaceEnd,
+                        enclosingStarts = frames.map { it.start },
+                        stringEnd = token.end,
+                    )
                 }
                 val contentEnd = token.end - if (isClosed) 1 else 0
-                lastString = text.substring(token.start + 1, contentEnd)
+                val content = text.substring(token.start + 1, contentEnd)
+                lastString = if (stringIsKey && '\\' in content) {
+                    document.stringValue(token)
+                } else {
+                    content
+                }
                 lastStringWasKey = stringIsKey
                 continue
             }
@@ -181,7 +246,7 @@ class ConfigSchemaCompleter(
                     } else {
                         parent.pendingKey?.let { key -> propertyOf(parent.schema, key) }
                     } ?: JsonObject(emptyMap())
-                    frames += SchemaFrame(childSchema, isArray = text[token.start] == '[')
+                    frames += SchemaFrame(childSchema, isArray = text[token.start] == '[', start = token.start)
                 }
 
                 '}', ']' -> if (frames.size > 1) {
@@ -199,6 +264,13 @@ class ConfigSchemaCompleter(
         val frame = frames.last()
         val previous = previousMeaningful(text, safeCursor - 1)
         val expectsValue = previous == ':' || frame.isArray
+        val startsValue = if (frame.isArray) {
+            previous == '[' || previous == ','
+        } else {
+            previous == ':'
+        }
+        val endsEmptyValue = nextToken == null
+            || (nextToken.type == ConfigJsonTokenType.PUNCTUATION && text[nextToken.start] in emptyValueTerminators)
         return JsonCursor(
             schema = if (expectsValue) valueSchema(frame) else frame.schema,
             inKey = !expectsValue,
@@ -206,6 +278,8 @@ class ConfigSchemaCompleter(
             prefix = "",
             replaceStart = safeCursor,
             replaceEnd = safeCursor,
+            enclosingStarts = frames.map { it.start },
+            isEmptyValue = startsValue && endsEmptyValue,
         )
     }
 
@@ -317,4 +391,5 @@ class ConfigSchemaCompleter(
 }
 
 private val schemaCompositionKeys = setOf("allOf", "anyOf", "oneOf")
+private val emptyValueTerminators = setOf(',', '}', ']')
 

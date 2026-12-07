@@ -2,7 +2,10 @@ package fr.husi.ui.jsoneditor
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class ConfigJsonDocumentTest {
 
@@ -83,5 +86,60 @@ class ConfigJsonDocumentTest {
         val engine = ConfigJsonEngine()
 
         assertSame(engine.document("{}"), engine.document("{}"))
+    }
+
+    @Test
+    fun `lexer stops an unclosed string at newline`() {
+        val lfText = "{\"key\":\"unfinished\n\"next\":\"value\"}"
+        val lfDocument = ConfigJsonDocument.parse(lfText)
+        val lfStrings = lfDocument.tokens.filter { it.type.isStringLiteral }
+
+        assertEquals(
+            listOf("\"key\"", "\"unfinished", "\"next\"", "\"value\""),
+            lfStrings.map { lfText.substring(it.start, it.end) },
+        )
+        assertTrue(lfStrings[0].isTerminated)
+        assertFalse(lfStrings[1].isTerminated)
+        assertEquals(ConfigJsonTokenType.OBJECT_KEY, lfStrings[2].type)
+        assertTrue(lfStrings[2].isTerminated)
+        assertEquals(ConfigJsonTokenType.STRING, lfStrings[3].type)
+        assertTrue(lfStrings[3].isTerminated)
+
+        val crlfText = "{\"key\":\"unfinished\r\n\"next\":1}"
+        val crlfDocument = ConfigJsonDocument.parse(crlfText)
+        val crlfUnfinished = crlfDocument.tokens.first { it.type == ConfigJsonTokenType.STRING }
+        assertEquals("\"unfinished", crlfText.substring(crlfUnfinished.start, crlfUnfinished.end))
+        assertFalse(crlfUnfinished.isTerminated)
+        assertTrue(crlfDocument.tokens.any { it.type == ConfigJsonTokenType.NUMBER })
+    }
+
+    @Test
+    fun `stringValue decodes escapes and rejects non-string or unterminated tokens`() {
+        val text = "{\"\\u006bey\":\"line1\\n\\\"quoted\\\"\",\"num\":1,\"bad\":\"\\x\",\"open\":\"abc"
+        val document = ConfigJsonDocument.parse(text)
+
+        val keyToken = document.tokens.first { it.type == ConfigJsonTokenType.OBJECT_KEY }
+        val valueToken = document.tokens.first { it.type == ConfigJsonTokenType.STRING }
+        val numberToken = document.tokens.first { it.type == ConfigJsonTokenType.NUMBER }
+        val badEscapeToken = document.tokens.first {
+            it.type == ConfigJsonTokenType.STRING && text.substring(it.start, it.end) == "\"\\x\""
+        }
+        val openToken = document.tokens.last()
+
+        assertEquals("key", document.stringValue(keyToken))
+        assertEquals("line1\n\"quoted\"", document.stringValue(valueToken))
+        assertNull(document.stringValue(numberToken))
+        assertNull(document.stringValue(badEscapeToken))
+        assertNull(document.stringValue(openToken))
+    }
+
+    @Test
+    fun `decodeJsonString rejects non-string literals and malformed escapes`() {
+        assertEquals("hello", decodeJsonString("\"hello\""))
+        assertNull(decodeJsonString("123"))
+        assertNull(decodeJsonString("true"))
+        assertNull(decodeJsonString("null"))
+        assertNull(decodeJsonString("\"\\q\""))
+        assertNull(decodeJsonString("not-json"))
     }
 }

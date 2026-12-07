@@ -91,7 +91,11 @@ class ConfigEditViewModel(
                     return@launch
                 }
                 editorPosition.filterNotNull().collectLatest { position ->
-                    val completions = schemaCompleter.complete(position.text, position.cursor)
+                    val completions = schemaCompleter.complete(
+                        text = position.text,
+                        cursor = position.cursor,
+                        includeTagReferences = schema == ConfigSchema.CONFIG,
+                    )
                     uiState.update {
                         it.copy(schemaCompletions = completions, selectedSchemaCompletion = 0)
                     }

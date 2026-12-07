@@ -2,6 +2,8 @@ package fr.husi.ui.jsoneditor
 
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceAtMost
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 
 enum class ConfigJsonTokenType {
     OBJECT_KEY,
@@ -29,6 +31,15 @@ class ConfigJsonDocument private constructor(
 ) {
 
     val lineCount: Int get() = lineStarts.size
+
+    internal val tags by lazy { indexConfigTags(this) }
+
+    internal fun stringValue(token: ConfigJsonToken): String? {
+        if (!token.type.isStringLiteral || !token.isTerminated) {
+            return null
+        }
+        return decodeJsonString(text.substring(token.start, token.end))
+    }
 
     fun tokensInLines(lines: IntRange): List<ConfigJsonToken> {
         if (tokens.isEmpty() || lines.isEmpty()) return emptyList()
@@ -82,7 +93,11 @@ class ConfigJsonDocument private constructor(
                             var escaped = false
                             var terminated = false
                             while (index < text.length) {
-                                val current = text[index++]
+                                val current = text[index]
+                                if (current == '\n' || current == '\r') {
+                                    break
+                                }
+                                index++
                                 if (escaped) {
                                     escaped = false
                                 } else if (current == '\\') {
@@ -153,5 +168,12 @@ private val numberCharacters = setOf(
     '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', 'e', 'E', '+', '-',
 )
 private val delimiters = setOf('{', '}', '[', ']', ':', ',', '"')
+
+internal fun decodeJsonString(literal: String): String? = try {
+    val primitive = Json.parseToJsonElement(literal) as? JsonPrimitive
+    primitive?.takeIf { it.isString }?.content
+} catch (_: IllegalArgumentException) {
+    null
+}
 
 val configJsonEngine = ConfigJsonEngine()
