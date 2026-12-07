@@ -19,7 +19,7 @@ replace (
 
 require (
 	github.com/coder/websocket v1.8.15
-	github.com/exclavenetwork/sing-juicity v0.3.2-0.20261130143154-e643a8134c1e
+	github.com/exclavenetwork/sing-juicity v0.3.3
 	github.com/godbus/dbus/v5 v5.2.2
 	github.com/google/licensecheck v0.3.1
 	github.com/miekg/dns v1.1.72
