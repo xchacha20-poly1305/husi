@@ -171,18 +171,16 @@ fun SettingsScreen(
                             },
                             onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Ntp) },
                         )
-                        if (PlatformInfo.isAndroid) {
-                            Preference(
-                                title = { Text(stringResource(Res.string.app_update_settings)) },
-                                icon = {
-                                    MaskedIcon(
-                                        Res.drawable.update,
-                                        color = IconMaskColors.IconLightGreen,
-                                    )
-                                },
-                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.AppUpdate) },
-                            )
-                        }
+                        Preference(
+                            title = { Text(stringResource(Res.string.app_update_settings)) },
+                            icon = {
+                                MaskedIcon(
+                                    Res.drawable.update,
+                                    color = IconMaskColors.IconLightGreen,
+                                )
+                            },
+                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.AppUpdate) },
+                        )
                     }
 
                     item { PreferenceCategory(text = { Text(stringResource(Res.string.more)) }) }

@@ -24,6 +24,7 @@ import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.restrictTo
 import dev.nucleusframework.core.runtime.SingleInstanceManager
+import fr.husi.bg.AppUpdateInstaller
 import fr.husi.bg.DeepLinkDispatcher
 import fr.husi.bg.DesktopNotificationCenter
 import fr.husi.bg.DesktopTaskRegistry
@@ -253,6 +254,13 @@ class DesktopMain(
                 exitApplication()
             }
 
+            DisposableEffect(Unit) {
+                AppUpdateInstaller.registerShutdownHandler(::exitGracefully)
+                onDispose {
+                    AppUpdateInstaller.registerShutdownHandler(null)
+                }
+            }
+
             val leaveWindow: () -> Unit = if (noTray) {
                 ::exitGracefully
             } else {
@@ -406,9 +414,20 @@ class DesktopMain(
     }
 
     private fun createDesktopRepository(instanceId: String? = null): DesktopRepository {
-        val baseDir = baseDir ?: DesktopPaths.dataDir
-        baseDir.createDirectories()
-        return DesktopRepository(baseDir, instanceId)
+        val customBaseDir = baseDir
+        val resolvedBaseDir = (customBaseDir ?: DesktopPaths.dataDir).apply {
+            createDirectories()
+        }
+        return if (customBaseDir == null) {
+            DesktopRepository(
+                dataDir = resolvedBaseDir,
+                instanceId = instanceId,
+                cacheDirOverride = DesktopPaths.cacheDir,
+                stateDirOverride = DesktopPaths.stateDir,
+            )
+        } else {
+            DesktopRepository(resolvedBaseDir, instanceId)
+        }
     }
 
     private fun bootstrapDesktopRuntime(

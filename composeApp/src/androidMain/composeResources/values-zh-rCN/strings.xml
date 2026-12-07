@@ -67,13 +67,6 @@
     <string name="launcher_icon_restored">桌面图标已恢复</string>
     <string name="auth_browser_header_unsupported_android">此认证需要 Android WebView 无法采集的响应头。</string>
     <string name="auth_browser_cookie_missing">未找到认证所需的 Cookie。</string>
-    <string name="app_update_auto_check">自动检查更新</string>
-    <string name="app_update_auto_check_sum">每天启动时检查一次</string>
-    <string name="app_update_pre_release">接收预发布版本</string>
-    <string name="app_update_pre_release_sum">提供 Alpha、Beta 和候选发布版本</string>
-    <string name="app_update_only_when_connected">仅在已连接时检查</string>
-    <string name="app_update_only_when_connected_sum">仅在代理运行时执行自动检查</string>
-    <string name="app_update_token">GitHub 令牌</string>
     <string name="app_update_use_shizuku">通过 Shizuku 静默安装</string>
     <string name="app_update_use_shizuku_sum">安装下载的包时不显示系统安装提示</string>
     <string name="app_update_shizuku_not_installed">Shizuku 未安装</string>
@@ -82,11 +75,6 @@
     <string name="app_update_shizuku_denied">Shizuku 权限被拒绝</string>
     <string name="app_update_install_permission">允许安装应用</string>
     <string name="app_update_install_permission_sum">使用系统安装程序安装更新时需要此权限</string>
-    <string name="app_update_check_now">立即检查更新</string>
-    <string name="app_update_checking">检查中…</string>
-    <string name="app_update_never_checked">从未检查</string>
-    <string name="app_update_last_check">上次检查：%1$s</string>
-    <string name="app_update_up_to_date">已是最新版本</string>
     <string name="taildrop_service_not_running">发送文件前请先启动服务</string>
     <string name="taildrop_no_files">没有要发送的文件</string>
     <string name="taildrop_no_share_endpoint">没有可以发送文件的 Tailscale 端点</string>

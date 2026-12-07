@@ -20,6 +20,8 @@ open class DesktopRepository(
      * keeps `core/` itself and stays the host CLI subcommands dial.
      */
     private val instanceId: String? = null,
+    private val cacheDirOverride: PlatformFile? = null,
+    private val stateDirOverride: PlatformFile? = null,
 ) : LocalRepository {
 
     override val isMainProcess: Boolean = true
@@ -106,8 +108,15 @@ open class DesktopRepository(
         coreHostController.takeOverDaemon()
     }
 
+    override val configDir: PlatformFile
+        get() = dataDir
+
     override val cacheDir: PlatformFile by lazy {
-        dataDir.resolve("cache").apply { createDirectories() }
+        (cacheDirOverride ?: dataDir.resolve("cache")).apply { createDirectories() }
+    }
+
+    val stateDir: PlatformFile by lazy {
+        (stateDirOverride ?: dataDir.resolve("state")).apply { createDirectories() }
     }
 
     override val filesDir: PlatformFile by lazy {

@@ -61,7 +61,7 @@ func newRootCommand() *cobra.Command {
 		Use:   "husi-core",
 		Short: "Husi desktop core host",
 		PersistentPreRun: func(command *cobra.Command, _ []string) {
-			setupLogger(command.Context())
+			setupLogger(command.Context(), "")
 		},
 		SilenceErrors: true,
 		SilenceUsage:  true,
@@ -72,11 +72,12 @@ func newRootCommand() *cobra.Command {
 		newRunCommand(),
 		newSessionCommand(),
 		newServiceCommand(),
+		newApplyUpdateCommand(),
 	)
 	return root
 }
 
-func setupLogger(ctx context.Context) {
+func setupLogger(ctx context.Context, outputPath string) log.Factory {
 	factory := log.NewDefaultFactory(
 		ctx,
 		log.Formatter{
@@ -85,12 +86,13 @@ func setupLogger(ctx context.Context) {
 			DisableTimestamp: false,
 		},
 		os.Stderr,
-		"",
+		outputPath,
 		nil,
 		false,
 	)
 	common.Must(factory.Start())
 	log.SetStdLogger(factory.Logger())
+	return factory
 }
 
 func newVersionCommand() *cobra.Command {

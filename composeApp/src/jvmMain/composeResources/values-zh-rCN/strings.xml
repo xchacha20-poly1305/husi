@@ -544,4 +544,19 @@
     <string name="custom_plugin_placeholder_ca_content_json">经 JSON 转义的 plugin-ca.pem 内容（不含首尾引号）</string>
     <string name="custom_plugin_placeholder_log_level">当前日志级别（trace、debug、info、warn、error、fatal）</string>
     <string name="custom_plugin_placeholder_cache_dir">应用缓存目录路径</string>
+    <string name="app_update_auto_check">自动检查更新</string>
+    <string name="app_update_auto_check_sum">每天启动时检查一次</string>
+    <string name="app_update_pre_release">接收预发布版本</string>
+    <string name="app_update_pre_release_sum">提供 Alpha、Beta 和候选发布版本</string>
+    <string name="app_update_only_when_connected">仅在已连接时检查</string>
+    <string name="app_update_only_when_connected_sum">仅在代理运行时执行自动检查</string>
+    <string name="app_update_token">GitHub 令牌</string>
+    <string name="app_update_token_create">在 GitHub 上创建</string>
+    <string name="app_update_check_now">立即检查更新</string>
+    <string name="app_update_checking">检查中…</string>
+    <string name="app_update_never_checked">从未检查</string>
+    <string name="app_update_last_check">上次检查：%1$s</string>
+    <string name="app_update_up_to_date">已是最新版本</string>
+    <string name="app_update_opened_external">已在系统程序中打开更新包</string>
+    <string name="app_update_managed_externally">当前安装方式不支持应用内安装。请打开发布页面手动下载。</string>
 </resources>

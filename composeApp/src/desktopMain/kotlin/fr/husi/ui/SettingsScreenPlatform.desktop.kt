@@ -77,6 +77,7 @@ import fr.husi.resources.update
 import fr.husi.resources.update_daemon
 import fr.husi.resources.update_daemon_summary
 import fr.husi.resources.warning
+import fr.husi.ui.settings.appUpdateSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -139,6 +140,7 @@ internal actual fun PlatformDaemonSettingsGroup(showMessage: (String) -> Unit) {
 }
 
 internal actual fun LazyListScope.platformAppUpdateSettings() {
+    appUpdateSettings()
 }
 
 @Composable

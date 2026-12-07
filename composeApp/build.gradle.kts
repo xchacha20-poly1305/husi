@@ -318,6 +318,12 @@ val generateDesktopPlatformInfo = tasks.register<GeneratePlatformInfoTask>("gene
             DesktopPlatform.Windows -> "Windows"
         },
     )
+    desktopArch.set(
+        when (desktopTarget.arch) {
+            DesktopArch.Amd64 -> "Amd64"
+            DesktopArch.Arm64 -> "Arm64"
+        },
+    )
 }
 
 val installBrowserAssets = tasks.register<Exec>("installBrowserAssets") {

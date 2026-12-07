@@ -11,8 +11,10 @@ import kotlinx.io.asInputStream
 import kotlinx.io.asOutputStream
 import kotlinx.io.buffered
 import kotlinx.io.readByteArray
+import okio.ByteString
 import okio.FileSystem
 import okio.HashingSink
+import okio.Path
 import okio.Path.Companion.toPath
 import okio.blackholeSink
 import okio.buffer
@@ -27,7 +29,7 @@ fun PlatformFile.toJavaFile(): File = File(toKotlinxIoPath().toString())
 /** Resolves relative paths without following symbolic links or requiring the file to exist. */
 fun PlatformFile.toAbsoluteFile(): PlatformFile = PlatformFile(absolutePath())
 
-private fun PlatformFile.toOkioPath() = toKotlinxIoPath().toString().toPath()
+fun PlatformFile.toOkioPath(): Path = toKotlinxIoPath().toString().toPath()
 
 fun PlatformFile.atomicReplace(destination: PlatformFile) {
     FileSystem.SYSTEM.atomicMove(toOkioPath(), destination.toOkioPath())
@@ -60,9 +62,16 @@ fun PlatformFile.asOkioSource() = inputStream().source()
 
 fun PlatformFile.asOkioSink() = outputStream().sink()
 
-fun PlatformFile.sha256Hex(): String = HashingSink.sha256(blackholeSink()).use { hashing ->
+fun PlatformFile.sha256(): ByteString = HashingSink.sha256(blackholeSink()).use { hashing ->
     asOkioSource().buffer().use { it.readAll(hashing) }
-    hashing.hash.hex()
+    hashing.hash
+}
+
+fun PlatformFile.sha256Hex(): String = sha256().hex()
+
+fun PlatformFile.sha512(): ByteString = HashingSink.sha512(blackholeSink()).use { hashing ->
+    asOkioSource().buffer().use { it.readAll(hashing) }
+    hashing.hash
 }
 
 fun PlatformFile.listFilesOrNull(predicate: (PlatformFile) -> Boolean = { true }): List<PlatformFile>? =

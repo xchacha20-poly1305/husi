@@ -6,6 +6,8 @@ import fr.husi.platform.PlatformInfo
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.resolve
 
+private const val APP_DIR_NAME = "husi"
+
 internal object DesktopPaths {
     private val current: DesktopPathSet by lazy {
         resolve()
@@ -23,6 +25,22 @@ internal object DesktopPaths {
         current.dataDir
     }
 
+    val cacheHomeDir: PlatformFile by lazy {
+        current.cacheHomeDir
+    }
+
+    val cacheDir: PlatformFile by lazy {
+        current.cacheDir
+    }
+
+    val stateHomeDir: PlatformFile by lazy {
+        current.stateHomeDir
+    }
+
+    val stateDir: PlatformFile by lazy {
+        current.stateDir
+    }
+
     val linuxAutostartDir: PlatformFile by lazy {
         current.linuxAutostartDir
     }
@@ -33,6 +51,10 @@ internal object DesktopPaths {
 
     val macLaunchAgentsDir: PlatformFile by lazy {
         current.macLaunchAgentsDir
+    }
+
+    internal fun xdgEnvDir(env: Map<String, String>, name: String): PlatformFile? {
+        return env[name]?.blankAsNull()?.takeIf { it.startsWith('/') }?.let(::PlatformFile)
     }
 
     fun resolve(
@@ -52,14 +74,44 @@ internal object DesktopPaths {
 
         val configHomeDir = when (platform) {
             Platform.Android, Platform.Web -> error("Unsupported desktop platform")
-            Platform.Linux -> envFile("XDG_CONFIG_HOME") ?: userHomeDir.resolve(".config")
+            Platform.Linux -> xdgEnvDir(env, "XDG_CONFIG_HOME") ?: userHomeDir.resolve(".config")
             Platform.MacOs -> userHomeDir.resolve("Library").resolve("Application Support")
             Platform.Windows -> envFile("APPDATA") ?: userHomeDir.resolve("AppData").resolve("Roaming")
+        }
+
+        val cacheHomeDir = when (platform) {
+            Platform.Android, Platform.Web -> error("Unsupported desktop platform")
+            Platform.Linux -> xdgEnvDir(env, "XDG_CACHE_HOME") ?: userHomeDir.resolve(".cache")
+            Platform.MacOs -> userHomeDir.resolve("Library").resolve("Caches")
+            Platform.Windows -> envFile("LOCALAPPDATA") ?: userHomeDir.resolve("AppData").resolve("Local")
+        }
+
+        val stateHomeDir = when (platform) {
+            Platform.Android, Platform.Web -> error("Unsupported desktop platform")
+            Platform.Linux -> xdgEnvDir(env, "XDG_STATE_HOME") ?: userHomeDir.resolve(".local").resolve("state")
+            Platform.MacOs -> userHomeDir.resolve("Library").resolve("Logs")
+            Platform.Windows -> envFile("LOCALAPPDATA") ?: userHomeDir.resolve("AppData").resolve("Local")
+        }
+
+        val cacheDir = when (platform) {
+            Platform.Windows -> cacheHomeDir.resolve(APP_DIR_NAME).resolve("cache")
+            Platform.Linux, Platform.MacOs -> cacheHomeDir.resolve(APP_DIR_NAME)
+            Platform.Android, Platform.Web -> error("Unsupported desktop platform")
+        }
+
+        val stateDir = when (platform) {
+            Platform.Windows -> stateHomeDir.resolve(APP_DIR_NAME).resolve("state")
+            Platform.Linux, Platform.MacOs -> stateHomeDir.resolve(APP_DIR_NAME)
+            Platform.Android, Platform.Web -> error("Unsupported desktop platform")
         }
 
         return DesktopPathSet(
             userHomeDir = userHomeDir,
             configHomeDir = configHomeDir,
+            cacheHomeDir = cacheHomeDir,
+            cacheDir = cacheDir,
+            stateHomeDir = stateHomeDir,
+            stateDir = stateDir,
         )
     }
 }
@@ -67,9 +119,13 @@ internal object DesktopPaths {
 internal class DesktopPathSet(
     val userHomeDir: PlatformFile,
     val configHomeDir: PlatformFile,
+    val cacheHomeDir: PlatformFile,
+    val cacheDir: PlatformFile,
+    val stateHomeDir: PlatformFile,
+    val stateDir: PlatformFile,
 ) {
     val dataDir: PlatformFile by lazy {
-        configHomeDir.resolve("husi")
+        configHomeDir.resolve(APP_DIR_NAME)
     }
 
     val linuxAutostartDir: PlatformFile by lazy {

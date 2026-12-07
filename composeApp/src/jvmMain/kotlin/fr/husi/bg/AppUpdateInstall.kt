@@ -11,15 +11,21 @@ enum class ShizukuAvailability {
     Granted,
 }
 
-sealed interface ApkInstallResult {
-    data object Success : ApkInstallResult
+sealed interface AppUpdateInstallResult {
+    data object Success : AppUpdateInstallResult
 
-    data class Failed(val message: String) : ApkInstallResult
+    data object OpenedExternal : AppUpdateInstallResult
+
+    data class Failed(val message: String) : AppUpdateInstallResult
 }
 
 expect object AppUpdateInstaller {
 
     val isSupported: Boolean
+
+    val isCheckSupported: Boolean
+
+    val requiresAndroidInstallPermission: Boolean
 
     val shizukuAvailability: StateFlow<ShizukuAvailability>
 
@@ -29,5 +35,5 @@ expect object AppUpdateInstaller {
 
     suspend fun installsWithShizuku(): Boolean
 
-    suspend fun install(apk: PlatformFile): ApkInstallResult
+    suspend fun install(packageFile: PlatformFile): AppUpdateInstallResult
 }

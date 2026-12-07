@@ -31,16 +31,16 @@ internal interface ApkInstallSessionHost {
 
 internal object PendingApkInstalls {
 
-    private val pending = ConcurrentHashMap<Int, CompletableDeferred<ApkInstallResult>>()
+    private val pending = ConcurrentHashMap<Int, CompletableDeferred<AppUpdateInstallResult>>()
 
-    fun expect(sessionId: Int): CompletableDeferred<ApkInstallResult> =
-        CompletableDeferred<ApkInstallResult>().also { pending[sessionId] = it }
+    fun expect(sessionId: Int): CompletableDeferred<AppUpdateInstallResult> =
+        CompletableDeferred<AppUpdateInstallResult>().also { pending[sessionId] = it }
 
     fun forget(sessionId: Int) {
         pending.remove(sessionId)
     }
 
-    fun complete(sessionId: Int, result: ApkInstallResult) {
+    fun complete(sessionId: Int, result: AppUpdateInstallResult) {
         pending.remove(sessionId)?.complete(result)
     }
 }
@@ -49,7 +49,7 @@ internal suspend fun installApk(
     context: Context,
     host: ApkInstallSessionHost,
     apk: PlatformFile,
-): ApkInstallResult = withContext(Dispatchers.IO) {
+): AppUpdateInstallResult = withContext(Dispatchers.IO) {
     val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
     params.setAppPackageName(context.packageName)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -80,7 +80,7 @@ internal suspend fun installApk(
     withTimeoutOrNull(INSTALL_TIMEOUT) { result.await() } ?: run {
         PendingApkInstalls.forget(sessionId)
         val _ = runCatching { host.abandonSession(sessionId) }
-        ApkInstallResult.Failed("the installer did not report a result in $INSTALL_TIMEOUT")
+        AppUpdateInstallResult.Failed("the installer did not report a result in $INSTALL_TIMEOUT")
     }
 }
 

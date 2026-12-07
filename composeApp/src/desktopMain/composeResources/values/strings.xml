@@ -36,4 +36,10 @@
     <string name="network_manager_tun">Use NetworkManager TUN</string>
     <string name="network_manager_tun_summary">Let NetworkManager manage TUN, routes and DNS without the system daemon. Requires NetworkManager permission. Single queue; strict route and auto redirect are unavailable.</string>
     <string name="tun_backend_required">TUN mode requires the system daemon or NetworkManager. Choose a backend in Settings.</string>
+    <string name="app_update_source">Update source</string>
+    <string name="app_update_source_default">Default (GitHub: %1$s) — click to open config directory</string>
+    <string name="app_update_source_custom_github">Custom GitHub (%1$s)</string>
+    <string name="app_update_source_custom_generic">Custom feed (%1$s)</string>
+    <string name="app_update_source_invalid">Invalid app-update.json: %1$s</string>
+    <string name="app_update_source_open_dir_failed">Could not open the configuration directory</string>
 </resources>

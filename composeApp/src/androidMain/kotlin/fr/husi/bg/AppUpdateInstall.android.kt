@@ -16,6 +16,10 @@ actual object AppUpdateInstaller {
 
     actual val isSupported: Boolean = true
 
+    actual val isCheckSupported: Boolean = true
+
+    actual val requiresAndroidInstallPermission: Boolean = true
+
     actual val shizukuAvailability: StateFlow<ShizukuAvailability> get() = ShizukuState.availability
 
     actual fun refreshShizukuAvailability() = ShizukuState.refresh()
@@ -27,19 +31,21 @@ actual object AppUpdateInstaller {
         DataStore.appUpdateUseShizuku.get() &&
             ShizukuState.availability.value == ShizukuAvailability.Granted
 
-    actual suspend fun install(apk: PlatformFile): ApkInstallResult {
+    actual suspend fun install(packageFile: PlatformFile): AppUpdateInstallResult {
         stopRunningService()
 
         val context = resolveAndroidRepository().context
         if (installsWithShizuku()) {
             try {
                 val host = ShizukuApkInstallSessionHost(context.packageName)
-                when (val result = installApk(context, host, apk)) {
-                    ApkInstallResult.Success -> return result
-                    is ApkInstallResult.Failed -> Logs.w(
-                        "shizuku install failed, falling back to the system installer: " +
-                            result.message,
-                    )
+                when (val result = installApk(context, host, packageFile)) {
+                    AppUpdateInstallResult.Success, AppUpdateInstallResult.OpenedExternal -> {
+                        return result
+                    }
+
+                    is AppUpdateInstallResult.Failed -> {
+                        Logs.w("shizuku install failed, falling back to the system installer: ${result.message}")
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -48,7 +54,7 @@ actual object AppUpdateInstaller {
             }
         }
 
-        return installApk(context, SystemApkInstallSessionHost(context), apk)
+        return installApk(context, SystemApkInstallSessionHost(context), packageFile)
     }
 
     private suspend fun stopRunningService() {

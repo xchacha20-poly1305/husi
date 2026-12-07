@@ -36,4 +36,10 @@
     <string name="network_manager_tun">使用 NetworkManager TUN</string>
     <string name="network_manager_tun_summary">由 NetworkManager 管理 TUN、路由和 DNS，无需系统守护进程。需要 NetworkManager 授权。使用单队列，不支持严格路由和自动重定向。</string>
     <string name="tun_backend_required">TUN 模式需要系统守护进程或 NetworkManager，请在设置中选择后端。</string>
+    <string name="app_update_source">更新源</string>
+    <string name="app_update_source_default">默认（GitHub：%1$s）— 点击打开配置目录</string>
+    <string name="app_update_source_custom_github">自定义 GitHub（%1$s）</string>
+    <string name="app_update_source_custom_generic">自定义源（%1$s）</string>
+    <string name="app_update_source_invalid">无效的 app-update.json：%1$s</string>
+    <string name="app_update_source_open_dir_failed">无法打开配置目录</string>
 </resources>

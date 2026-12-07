@@ -414,15 +414,17 @@ private fun writePlatformInfo(
     packageName: String,
     fileName: String,
     platform: String,
+    desktopArch: String? = null,
 ) {
     val dir = outputDir.resolve(packageName.replace('.', '/'))
     dir.mkdirs()
+    val archLine = desktopArch?.let { "\n    val desktopArch: DesktopArch = DesktopArch.$it" }.orEmpty()
     dir.resolve(fileName).writeText(
         """
         |package $packageName
         |
         |actual object PlatformInfo {
-        |    actual val platform: Platform = Platform.$platform
+        |    actual val platform: Platform = Platform.$platform$archLine
         |    actual val isAndroid: Boolean
         |        get() = platform == Platform.Android
         |    actual val isLinux: Boolean
@@ -449,6 +451,10 @@ abstract class GeneratePlatformInfoTask : DefaultTask() {
     @get:Input
     abstract val platform: Property<String>
 
+    @get:Input
+    @get:org.gradle.api.tasks.Optional
+    abstract val desktopArch: Property<String>
+
     @TaskAction
     fun generate() {
         writePlatformInfo(
@@ -456,6 +462,7 @@ abstract class GeneratePlatformInfoTask : DefaultTask() {
             packageName = packageName.get(),
             fileName = fileName.get(),
             platform = platform.get(),
+            desktopArch = desktopArch.orNull,
         )
     }
 }

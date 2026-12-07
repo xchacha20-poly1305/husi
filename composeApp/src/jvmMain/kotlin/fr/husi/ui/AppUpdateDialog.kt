@@ -15,8 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import fr.husi.bg.ApkInstallResult
 import fr.husi.bg.AppUpdateInfo
+import fr.husi.bg.AppUpdateInstallResult
 import fr.husi.bg.AppUpdateInstaller
 import fr.husi.bg.downloadAppUpdate
 import fr.husi.compose.LocalSnackbarEmitter
@@ -33,8 +33,10 @@ import fr.husi.resources.app_update_available
 import fr.husi.resources.app_update_downloading
 import fr.husi.resources.app_update_install_failed
 import fr.husi.resources.app_update_installing
+import fr.husi.resources.app_update_managed_externally
 import fr.husi.resources.app_update_no_matching_asset
 import fr.husi.resources.app_update_open_release
+import fr.husi.resources.app_update_opened_external
 import fr.husi.resources.app_update_skip_version
 import fr.husi.resources.permission_denied
 import fr.husi.resources.update
@@ -78,8 +80,12 @@ fun AppUpdateDialog(
                 )
                 step = AppUpdateStep.Installing
                 when (val result = AppUpdateInstaller.install(apk)) {
-                    ApkInstallResult.Success -> onDismissRequest()
-                    is ApkInstallResult.Failed -> snackbar.show(
+                    AppUpdateInstallResult.Success -> onDismissRequest()
+                    AppUpdateInstallResult.OpenedExternal -> {
+                        snackbar.show(StringOrRes.Res(Res.string.app_update_opened_external))
+                        onDismissRequest()
+                    }
+                    is AppUpdateInstallResult.Failed -> snackbar.show(
                         StringOrRes.ResWithParams(
                             Res.string.app_update_install_failed,
                             result.message,
@@ -96,6 +102,10 @@ fun AppUpdateDialog(
     }
 
     fun requestInstallPermissionThenUpdate() {
+        if (!AppUpdateInstaller.requiresAndroidInstallPermission) {
+            startUpdate()
+            return
+        }
         scope.launch {
             if (AppUpdateInstaller.installsWithShizuku() ||
                 permission.hasPermission(AppPermission.InstallPackages)
@@ -142,7 +152,12 @@ fun AppUpdateDialog(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (!canDownload) {
-                Text(stringResource(Res.string.app_update_no_matching_asset))
+                val messageRes = if (AppUpdateInstaller.isSupported) {
+                    Res.string.app_update_no_matching_asset
+                } else {
+                    Res.string.app_update_managed_externally
+                }
+                Text(stringResource(messageRes))
             }
             Text(info.releaseNotes)
             when (val current = step) {

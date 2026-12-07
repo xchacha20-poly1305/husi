@@ -28,6 +28,8 @@ NFPM_VERSION="2.49.0"
 APPIMAGETOOL_VERSION="1.9.1"
 # renovate: datasource=github-releases depName=AppImage/type2-runtime
 APPIMAGE_RUNTIME_VERSION="20251108"
+# renovate: datasource=npm depName=app-builder-bin
+APP_BUILDER_VERSION="4.2.0"
 PROTOC_VERSION="36.1"
 
 # renovate: datasource=github-releases depName=Dreamacro/maxmind-geoip

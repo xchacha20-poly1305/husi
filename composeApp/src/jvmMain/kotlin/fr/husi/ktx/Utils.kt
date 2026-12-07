@@ -142,6 +142,10 @@ fun String.sha256Hex(): String = toByteArray().sha256Hex()
 
 fun ByteArray.sha256Hex(): String = toByteString().sha256().hex()
 
+fun String.sha512Hex(): String = toByteArray().sha512Hex()
+
+fun ByteArray.sha512Hex(): String = toByteString().sha512().hex()
+
 inline fun <E> MutableList<E>.removeFirstMatched(match: (E) -> Boolean): E? {
     val index = indexOfFirst(match)
     return if (index >= 0) {

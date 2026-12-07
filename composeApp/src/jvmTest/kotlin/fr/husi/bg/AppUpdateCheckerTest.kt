@@ -1,11 +1,17 @@
 package fr.husi.bg
 
 import fr.husi.database.DataStore
+import fr.husi.ktx.writeText
+import fr.husi.platform.Platform
+import fr.husi.repository.resolveRepository
 import fr.husi.test.HusiHttpKoinTest
 import fr.husi.test.RecordedGitHubCall
+import io.github.vinceglb.filekit.resolve
 import kotlinx.coroutines.test.runTest
+import okio.ByteString.Companion.decodeHex
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -15,6 +21,9 @@ private const val TEST_REPOSITORY = "xchacha20-poly1305/husi"
 
 private const val ASSET_SHA256 =
     "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7"
+private val ASSET_SHA256_BASE64 = ASSET_SHA256.decodeHex().base64()
+private const val GENERIC_SHA512_BASE64 =
+    "z4PhNX7vuL3xVChQ1m2AB9Yg5AULVxXcg/SpIdNs6c5H0NE8XYXysP+DGNKHfuwvY7kxvUdBeoGlODJ6+SfaPg=="
 
 class AppUpdateCheckerTest : HusiHttpKoinTest() {
 
@@ -48,11 +57,20 @@ class AppUpdateCheckerTest : HusiHttpKoinTest() {
     private fun checker(
         currentVersion: String = "1.0.0",
         abis: List<String> = listOf("arm64-v8a", "armeabi-v7a"),
+        platform: Platform = Platform.Android,
+        assetSelector: (List<UpdateAssetCandidate>) -> SelectedUpdateAsset? = { assets ->
+            selectApkAssetCandidates(assets, abis)?.let(::SelectedUpdateAsset)
+        },
     ) = AppUpdateChecker(
         gitHubApi = fakeGitHub,
+        httpFetcher = fakeHttp,
+        configDir = resolveRepository().configDir,
         currentVersion = currentVersion,
         abis = abis,
         repository = TEST_REPOSITORY,
+        platform = platform,
+        assetSelector = assetSelector,
+        currentBlockmapAssetName = { null },
     )
 
     // region shouldAutoCheck
@@ -255,7 +273,7 @@ class AppUpdateCheckerTest : HusiHttpKoinTest() {
         assertEquals("husi-9.9.9-arm64-v8a.apk", info.assetName)
         assertEquals("https://example.invalid/husi-9.9.9-arm64-v8a.apk", info.downloadUrl)
         assertEquals(128L, info.sizeBytes)
-        assertEquals(ASSET_SHA256, info.sha256)
+        assertEquals(ASSET_SHA256_BASE64, info.sha256)
     }
 
     @Test
@@ -275,11 +293,11 @@ class AppUpdateCheckerTest : HusiHttpKoinTest() {
     }
 
     @Test
-    fun `check lowercases an uppercase digest`() = runTest {
+    fun `check converts an uppercase hex github digest to base64`() = runTest {
         DataStore.appUpdatePreRelease.set(false)
         fakeGitHub.nextLatestRelease = release("9.9.9", digest = "sha256:${ASSET_SHA256.uppercase()}")
 
-        assertEquals(ASSET_SHA256, assertNotNull(checker().check()).sha256)
+        assertEquals(ASSET_SHA256_BASE64, assertNotNull(checker().check()).sha256)
     }
 
     @Test
@@ -310,6 +328,91 @@ class AppUpdateCheckerTest : HusiHttpKoinTest() {
         fakeGitHub.nextReleases = listOf(draft, release("2.0.0"))
 
         assertEquals("2.0.0", checker().check()?.version)
+    }
+
+    @Test
+    fun `check uses custom github owner repo and token override from app-update json`() = runTest {
+        DataStore.appUpdatePreRelease.set(false)
+        DataStore.appUpdateToken.set("old-token")
+        resolveRepository().configDir.resolve(APP_UPDATE_CONFIG_FILE_NAME).writeText(
+            """
+            {
+              "provider": "github",
+              "owner": "custom-org",
+              "repo": "custom-husi",
+              "token": "override-token",
+              "allowPrerelease": true
+            }
+            """.trimIndent(),
+        )
+        fakeGitHub.nextReleases = listOf(release("9.9.9"))
+
+        val info = assertNotNull(checker().check())
+
+        val call = assertNotNull(fakeGitHub.lastCall)
+        assertEquals(RecordedGitHubCall.Kind.RELEASES, call.kind)
+        assertEquals("custom-org", call.owner)
+        assertEquals("custom-husi", call.repo)
+        assertEquals("Bearer override-token", call.authorization)
+        assertEquals("Bearer override-token", info.headers["Authorization"])
+    }
+
+    @Test
+    fun `check uses generic feed manifest when provider is generic`() = runTest {
+        resolveRepository().configDir.resolve(APP_UPDATE_CONFIG_FILE_NAME).writeText(
+            """
+            {
+              "provider": "generic",
+              "url": "https://updates.example.com/husi",
+              "channel": "beta",
+              "headers": {
+                "Authorization": "Bearer feed-secret"
+              }
+            }
+            """.trimIndent(),
+        )
+        fakeHttp.nextResponseContent = """
+            {
+              "version": "9.9.9",
+              "releaseNotes": "Generic release notes",
+              "files": [
+                {
+                  "name": "fr.husi-9.9.9-linux-x86_64.AppImage",
+                  "url": "fr.husi-9.9.9-linux-x86_64.AppImage",
+                  "size": 123456,
+                  "sha512": "$GENERIC_SHA512_BASE64",
+                  "blockmapUrl": "fr.husi-9.9.9-linux-x86_64.AppImage.blockmap"
+                }
+              ]
+            }
+        """.trimIndent().encodeToByteArray()
+
+        val info = assertNotNull(
+            checker(platform = Platform.Linux) { assets ->
+                SelectedUpdateAsset(assets.single(), assets.single().blockmapUrl)
+            }.check(),
+        )
+
+        assertEquals("https://updates.example.com/husi/beta-linux.json", fakeHttp.lastRequest?.url)
+        assertEquals("Bearer feed-secret", fakeHttp.lastRequest?.headers?.get("Authorization"))
+        assertEquals("9.9.9", info.version)
+        assertEquals("Generic release notes", info.releaseNotes)
+        assertEquals("https://updates.example.com/husi/fr.husi-9.9.9-linux-x86_64.AppImage", info.downloadUrl)
+        assertEquals(
+            "https://updates.example.com/husi/fr.husi-9.9.9-linux-x86_64.AppImage.blockmap",
+            info.blockmapUrl,
+        )
+        assertEquals(GENERIC_SHA512_BASE64, info.sha512)
+        assertEquals("Bearer feed-secret", info.headers["Authorization"])
+    }
+
+    @Test
+    fun `check throws when app-update json is invalid`() = runTest {
+        resolveRepository().configDir.resolve(APP_UPDATE_CONFIG_FILE_NAME).writeText("{ invalid json")
+
+        assertFailsWith<IllegalStateException> {
+            checker().check()
+        }
     }
 
     // endregion

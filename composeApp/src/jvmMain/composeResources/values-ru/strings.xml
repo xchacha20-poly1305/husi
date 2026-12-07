@@ -516,4 +516,17 @@
     <string name="ip_test_servers_summary">Серверы, используемые для определения IP-адреса в Панели.</string>
     <string name="ip_test_servers_description">По одному серверу на строку. Используйте stun:host (UDP, порт по умолчанию 3478), turn:host (порт 3478) или turns:host (TLS, порт 5349). TURN-серверы используются только для STUN binding-запросов. В TURN URI можно указать ?transport=udp или ?transport=tcp; для TLS требуется TCP. При каждой проверке случайно выбирается один сервер.</string>
     <string name="ip_test_no_servers">Укажите сервер для определения IP-адреса в разделе прочих настроек.</string>
+    <string name="app_update_auto_check_sum">Проверять раз в день при запуске приложения</string>
+    <string name="app_update_pre_release">Получать ранние сборки</string>
+    <string name="app_update_pre_release_sum">Предлагать альфа-, бета- и предрелизные сборки</string>
+    <string name="app_update_token">Токен GitHub</string>
+    <string name="app_update_token_create">Создать на GitHub</string>
+    <string name="app_update_check_now">Проверить обновления</string>
+    <string name="app_update_checking">Проверка…</string>
+    <string name="app_update_never_checked">Не проверялось</string>
+    <string name="app_update_last_check">Последняя проверка %1$s</string>
+    <string name="app_update_up_to_date">Уже актуальная версия</string>
+    <string name="app_update_auto_check">Автоматически проверять обновления</string>
+    <string name="app_update_only_when_connected">Проверять только при подключении</string>
+    <string name="app_update_only_when_connected_sum">Пропускать автоматическую проверку, если прокси не запущен</string>
 </resources>

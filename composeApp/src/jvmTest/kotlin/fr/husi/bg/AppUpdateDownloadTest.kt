@@ -11,6 +11,9 @@ import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.resolve
 import io.github.vinceglb.filekit.size
 import kotlinx.coroutines.test.runTest
+import okio.ByteString.Companion.decodeHex
+import okio.ByteString.Companion.toByteString
+import java.security.MessageDigest
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -26,6 +29,12 @@ private const val ASSET_SIZE = 4096L
 private const val ASSET_SHA256 =
     "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7"
 
+private val ASSET_SHA256_BASE64 = ASSET_SHA256.decodeHex().base64()
+private val ASSET_SHA512_BASE64 = MessageDigest.getInstance("SHA-512")
+    .digest(ByteArray(ASSET_SIZE.toInt()))
+    .toByteString()
+    .base64()
+
 class AppUpdateDownloadTest : HusiHttpKoinTest() {
 
     private val cacheDir: PlatformFile = PlatformFile(createTempDirectory("husi-update-test").toString())
@@ -35,7 +44,11 @@ class AppUpdateDownloadTest : HusiHttpKoinTest() {
         cacheDir.deleteRecursivelyBlocking()
     }
 
-    private fun info(sizeBytes: Long = ASSET_SIZE, sha256: String? = null) = AppUpdateInfo(
+    private fun info(
+        sizeBytes: Long = ASSET_SIZE,
+        sha256: String? = null,
+        sha512: String? = null,
+    ) = AppUpdateInfo(
         version = "9.9.9",
         releaseNotes = "release notes",
         releaseUrl = "https://example.invalid/9.9.9",
@@ -43,6 +56,7 @@ class AppUpdateDownloadTest : HusiHttpKoinTest() {
         assetName = ASSET_NAME,
         sizeBytes = sizeBytes,
         sha256 = sha256,
+        sha512 = sha512,
     )
 
     @Test
@@ -114,22 +128,40 @@ class AppUpdateDownloadTest : HusiHttpKoinTest() {
     }
 
     @Test
-    fun `download keeps a package whose sha256 matches the release asset digest`() = runTest {
+    fun `download keeps a package whose sha256 matches the base64 digest`() = runTest {
         fakeHttp.nextDownloadBytes = ASSET_SIZE
 
-        val apk = downloadAppUpdate(info(sha256 = ASSET_SHA256), cacheDir, fakeHttp)
+        val apk = downloadAppUpdate(info(sha256 = ASSET_SHA256_BASE64), cacheDir, fakeHttp)
 
         assertEquals(ASSET_SHA256, apk.sha256Hex())
     }
 
     @Test
-    fun `download rejects and deletes a package whose sha256 differs`() = runTest {
+    fun `download keeps a package whose sha512 matches the base64 digest`() = runTest {
+        fakeHttp.nextDownloadBytes = ASSET_SIZE
+
+        val apk = downloadAppUpdate(info(sha512 = ASSET_SHA512_BASE64), cacheDir, fakeHttp)
+
+        assertEquals(ASSET_SIZE, apk.size())
+    }
+
+    @Test
+    fun `download rejects hex checksums and mismatched base64 checksums`() = runTest {
         fakeHttp.nextDownloadBytes = ASSET_SIZE
 
         assertFailsWith<AppUpdateChecksumMismatch> {
-            downloadAppUpdate(info(sha256 = "0".repeat(ASSET_SHA256.length)), cacheDir, fakeHttp)
+            downloadAppUpdate(info(sha256 = ASSET_SHA256), cacheDir, fakeHttp)
         }
+        assertFalse(appUpdateCacheDir(cacheDir).resolve(ASSET_NAME).exists())
 
+        assertFailsWith<AppUpdateChecksumMismatch> {
+            downloadAppUpdate(info(sha256 = ByteArray(32).toByteString().base64().replace('A', 'B')), cacheDir, fakeHttp)
+        }
+        assertFalse(appUpdateCacheDir(cacheDir).resolve(ASSET_NAME).exists())
+
+        assertFailsWith<AppUpdateChecksumMismatch> {
+            downloadAppUpdate(info(sha512 = "00".repeat(64)), cacheDir, fakeHttp)
+        }
         assertFalse(appUpdateCacheDir(cacheDir).resolve(ASSET_NAME).exists())
     }
 

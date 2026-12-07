@@ -601,4 +601,19 @@
     <string name="custom_plugin_placeholder_ca_content_json">JSON-escaped content of plugin-ca.pem (without surrounding quotes)</string>
     <string name="custom_plugin_placeholder_log_level">Current log level (trace, debug, info, warn, error, fatal)</string>
     <string name="custom_plugin_placeholder_cache_dir">Application cache directory path</string>
+    <string name="app_update_auto_check">Check for updates automatically</string>
+    <string name="app_update_auto_check_sum">Check once a day when the app starts</string>
+    <string name="app_update_pre_release">Receive pre-releases</string>
+    <string name="app_update_pre_release_sum">Offer alpha, beta and release candidate builds</string>
+    <string name="app_update_only_when_connected">Only check while connected</string>
+    <string name="app_update_only_when_connected_sum">Skip the automatic check unless the proxy is running</string>
+    <string name="app_update_token">GitHub token</string>
+    <string name="app_update_token_create">Create one on GitHub</string>
+    <string name="app_update_check_now">Check for updates now</string>
+    <string name="app_update_checking">Checking…</string>
+    <string name="app_update_never_checked">Never checked</string>
+    <string name="app_update_last_check">Last checked on %1$s</string>
+    <string name="app_update_up_to_date">Already up to date</string>
+    <string name="app_update_opened_external">Update package opened in the system handler</string>
+    <string name="app_update_managed_externally">In-app installation is unavailable for this installation type. Open the release page to download it manually.</string>
 </resources>

@@ -5,6 +5,7 @@ object HttpStatus {
     const val CREATED = 201
     const val ACCEPTED = 202
     const val NO_CONTENT = 204
+    const val PARTIAL_CONTENT = 206
     const val MULTI_STATUS = 207
 
     const val MOVED_PERMANENTLY = 301

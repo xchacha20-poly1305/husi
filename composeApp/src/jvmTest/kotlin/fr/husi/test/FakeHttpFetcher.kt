@@ -3,9 +3,12 @@ package fr.husi.test
 import fr.husi.net.DownloadProgress
 import fr.husi.net.HttpFetchRequest
 import fr.husi.net.HttpFetcher
+import fr.husi.net.HttpRangeUnsupportedException
+import fr.husi.net.HttpStatus
 import fr.husi.net.HttpTextResponse
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.write
+import okio.BufferedSink
 
 /**
  * In-memory replacement for [HttpFetcher] used by tests.
@@ -24,6 +27,9 @@ class FakeHttpFetcher : HttpFetcher {
 
     /** Body [fetchText] answers with. */
     var nextResponseContent: ByteArray = ByteArray(0)
+
+    /** Optional per-URL binary responses for [fetchBytes] and [fetchRange]. */
+    val urlBytesResponses = mutableMapOf<String, ByteArray>()
 
     /** Headers [fetchText] answers with; looked up case-insensitively. */
     val nextResponseHeaders = mutableMapOf<String, String>()
@@ -51,6 +57,30 @@ class FakeHttpFetcher : HttpFetcher {
         }
     }
 
+    override suspend fun fetchBytes(request: HttpFetchRequest): ByteArray {
+        record(request)
+        return urlBytesResponses[request.url] ?: nextResponseContent
+    }
+
+    override suspend fun fetchRange(
+        request: HttpFetchRequest,
+        start: Long,
+        endInclusive: Long,
+        output: BufferedSink,
+        onChunk: suspend (Int) -> Unit,
+    ): String {
+        record(request)
+        val payload = urlBytesResponses[request.url]
+            ?: throw HttpRangeUnsupportedException(HttpStatus.NOT_FOUND, "No fake payload for ${request.url}")
+        if (start < 0 || endInclusive >= payload.size || endInclusive < start) {
+            throw HttpRangeUnsupportedException(HttpStatus.BAD_REQUEST, "Range out of bounds")
+        }
+        val slice = payload.copyOfRange(start.toInt(), endInclusive.toInt() + 1)
+        output.write(slice)
+        onChunk(slice.size)
+        return request.url
+    }
+
     override suspend fun download(
         request: HttpFetchRequest,
         target: PlatformFile,
@@ -58,6 +88,12 @@ class FakeHttpFetcher : HttpFetcher {
     ) {
         record(request)
         downloadTargets += target
+        val urlBytes = urlBytesResponses[request.url]
+        if (urlBytes != null) {
+            target.write(urlBytes)
+            onProgress(urlBytes.size.toLong(), urlBytes.size.toLong())
+            return
+        }
         val written = nextWrittenBytes ?: nextDownloadBytes
         target.write(ByteArray(written.toInt()))
 
@@ -65,7 +101,11 @@ class FakeHttpFetcher : HttpFetcher {
         val perChunk = written / chunks
         var copied = 0L
         repeat(chunks) { index ->
-            copied += if (index == chunks - 1) written - copied else perChunk
+            copied += if (index == chunks - 1) {
+                written - copied
+            } else {
+                perChunk
+            }
             onProgress(copied, nextDownloadBytes)
         }
     }

@@ -20,6 +20,7 @@ interface LocalRepository : Repository {
 
     val cacheDir: PlatformFile
     val filesDir: PlatformFile
+    val configDir: PlatformFile get() = filesDir
     val externalAssetsDir: PlatformFile
     fun resolveDatabaseFile(name: String): PlatformFile
 

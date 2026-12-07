@@ -2,6 +2,8 @@ package fr.husi.net
 
 import fr.husi.database.DataStore
 import io.github.vinceglb.filekit.PlatformFile
+import kotlinx.io.IOException
+import okio.BufferedSink
 import org.koin.core.context.GlobalContext
 
 data class LocalHttpProxy(
@@ -37,10 +39,33 @@ class HttpTextResponse(
     fun header(name: String): String? = headerLookup(name)
 }
 
+class HttpRangeUnsupportedException(
+    val statusCode: Int,
+    message: String,
+) : IOException(message)
+
 typealias DownloadProgress = (copiedBytes: Long, contentLength: Long) -> Unit
 
 interface HttpFetcher {
     suspend fun fetchText(request: HttpFetchRequest): HttpTextResponse
+
+    suspend fun fetchBytes(request: HttpFetchRequest): ByteArray {
+        return fetchText(request).content.encodeToByteArray()
+    }
+
+    /**
+     * Fetches inclusive byte range `[start, endInclusive]` and streams it to [output].
+     * Expects HTTP `206 Partial Content` and returns the final (possibly redirected) URL.
+     */
+    suspend fun fetchRange(
+        request: HttpFetchRequest,
+        start: Long,
+        endInclusive: Long,
+        output: BufferedSink,
+        onChunk: suspend (Int) -> Unit = {},
+    ): String {
+        throw HttpRangeUnsupportedException(HttpStatus.NOT_IMPLEMENTED, "Range requests unsupported")
+    }
 
     suspend fun download(
         request: HttpFetchRequest,

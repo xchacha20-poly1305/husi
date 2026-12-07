@@ -24,7 +24,7 @@ class ApkInstallResultReceiver : BroadcastReceiver() {
                 if (confirmation == null) {
                     PendingApkInstalls.complete(
                         sessionId,
-                        ApkInstallResult.Failed("the system asked for confirmation without an intent"),
+                        AppUpdateInstallResult.Failed("the system asked for confirmation without an intent"),
                     )
                     return
                 }
@@ -34,19 +34,19 @@ class ApkInstallResultReceiver : BroadcastReceiver() {
                     Logs.e("start the install confirmation", e)
                     PendingApkInstalls.complete(
                         sessionId,
-                        ApkInstallResult.Failed(e.readableMessage),
+                        AppUpdateInstallResult.Failed(e.readableMessage),
                     )
                 }
             }
 
             PackageInstaller.STATUS_SUCCESS -> {
-                PendingApkInstalls.complete(sessionId, ApkInstallResult.Success)
+                PendingApkInstalls.complete(sessionId, AppUpdateInstallResult.Success)
             }
 
             else -> {
                 PendingApkInstalls.complete(
                     sessionId,
-                    ApkInstallResult.Failed(message ?: "install failed with status $status"),
+                    AppUpdateInstallResult.Failed(message ?: "install failed with status $status"),
                 )
             }
         }

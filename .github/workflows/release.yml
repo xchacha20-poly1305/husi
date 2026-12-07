@@ -156,6 +156,12 @@ jobs:
       - name: Install nfpm
         if: ${{ (matrix.package == 'linux' || matrix.package == 'windows') && steps.cache-nfpm.outputs.cache-hit != 'true' }}
         run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v${NFPM_VERSION}
+      - name: Install app-builder
+        if: ${{ matrix.package == 'linux' || matrix.package == 'windows' }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/app-builder" --no-save "app-builder-bin@${APP_BUILDER_VERSION}"
+          APP_BUILDER_BIN="$(NODE_PATH="$RUNNER_TEMP/app-builder/node_modules" node -p "require('app-builder-bin').appBuilderPath")"
+          echo "APP_BUILDER_BIN=$APP_BUILDER_BIN" >> "$GITHUB_ENV"
       - name: Install AppImage tooling
         if: ${{ matrix.package == 'linux' }}
         run: |
@@ -225,6 +231,22 @@ jobs:
             *)
               echo "Unknown matrix.package '${{ matrix.package }}'" >&2
               exit 1
+              ;;
+          esac
+      - name: Generate update blockmaps
+        if: ${{ matrix.package == 'linux' || matrix.package == 'windows' }}
+        run: |
+          shopt -s nullglob
+          case "${{ matrix.package }}" in
+            linux)
+              for file in composeApp/build/compose/packages/linux/*.AppImage; do
+                "$APP_BUILDER_BIN" blockmap --input "$file" --output "$file.blockmap"
+              done
+              ;;
+            windows)
+              for file in composeApp/build/compose/packages/windows/*-jbr.zip; do
+                "$APP_BUILDER_BIN" blockmap --input "$file" --output "$file.blockmap"
+              done
               ;;
           esac
       - uses: actions/upload-artifact@v7
