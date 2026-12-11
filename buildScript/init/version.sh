@@ -34,4 +34,4 @@ PROTOC_VERSION="36.2"
 GEOIP_VERSION="20261112"
 
 # renovate: datasource=github-releases depName=v2fly/domain-list-community
-GEOSITE_VERSION="20261203122625"
+GEOSITE_VERSION="20261210040053"
