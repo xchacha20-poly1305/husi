@@ -65,6 +65,10 @@ func (p PlatformInterface) UnderNetworkExtension() bool {
 	return false
 }
 
+func (p PlatformInterface) UnderAppStore() bool {
+	return false
+}
+
 func (p PlatformInterface) NetworkExtensionIncludeAllNetworks() bool {
 	return false
 }
