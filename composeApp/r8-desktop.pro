@@ -125,13 +125,10 @@
     void removeSigHandler(...);
 }
 
-# BouncyCastleProvider discovers algorithm $Mappings classes and JCA/JCE service
-# implementations by class name via reflection (ClassUtil.loadClass / Provider.Service),
-# and BCJSSE loads session/trust-manager adapters reflectively. Without these rules,
-# the shrinker strips them and TLS setup fails with:
-#   unable to create JcaTlsCrypto: no such algorithm: SHA-512 for provider BC
--keep class org.bouncycastle.jcajce.provider.** { *; }
--keep class org.bouncycastle.jce.provider.** { *; }
--keep class org.bouncycastle.pqc.jcajce.provider.** { *; }
--keep class org.bouncycastle.jsse.** { *; }
+# BouncyCastle discovers algorithm $Mappings classes and JCA/JCE/JSSE service
+# implementations reflectively, and ProGuard does not read its Multi-Release JAR
+# overrides under META-INF/versions/ (Java 9/11/15/17/23/25). Keeping all of
+# org.bouncycastle.** prevents the shrinker from stripping classes or members
+# referenced only by reflective lookups or restored versioned overrides.
+-keep class org.bouncycastle.** { *; }
 

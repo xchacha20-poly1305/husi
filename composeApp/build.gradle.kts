@@ -263,8 +263,15 @@ val desktopArtifactBaseName =
 val desktopProguardMappingFile =
     layout.buildDirectory.file("compose/mapping/$desktopArtifactBaseName-mapping.txt")
 
+val desktopProguardJarsConfigFile =
+    layout.buildDirectory.file("compose/tmp/proguardReleaseJars/jars-config.pro")
+
 tasks.matching { it.name == "proguardReleaseJars" }.configureEach {
+    val jarsConfigFile = desktopProguardJarsConfigFile
     outputs.file(desktopProguardMappingFile)
+    doLast {
+        restoreMultiReleaseClasses(jarsConfigFile.get().asFile)
+    }
 }
 
 val generateDesktopProguardMappingConfig = tasks.register("generateDesktopProguardMappingConfig") {
@@ -684,12 +691,18 @@ dependencies {
 
 tasks.matching { it.name == "packageReleaseUberJarForCurrentOS" }.configureEach {
     if (this is Jar) {
+        manifest {
+            attributes("Multi-Release" to "true")
+        }
+
         // Signatures of input JARs are invalid after shrinking and repackaging.
         exclude(
             "META-INF/maven/**",
             "META-INF/native-image/**",
             "META-INF/proguard/**",
             "META-INF/com.android.tools/**",
+            "META-INF/versions/*/module-info.class",
+            "META-INF/versions/*/OSGI-INF/**",
             "META-INF/*.SF",
             "META-INF/*.RSA",
             "META-INF/*.DSA",
