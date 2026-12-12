@@ -1,8 +1,6 @@
 package fr.husi.fmt.tailscale
 
 import fr.husi.fmt.SingBoxOptions
-import fr.husi.fmt.listable
-import fr.husi.ktx.JSONMap
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.listByLineOrComma
 import fr.husi.platform.PlatformInfo
@@ -39,31 +37,3 @@ fun buildSingBoxEndpointTailscaleBean(
     }
 }
 
-fun parseTailscaleEndpoint(json: JSONMap): TailscaleBean = TailscaleBean().apply {
-    for ((key, value) in json) {
-        if (value == null) continue
-        when (key) {
-            "tag" -> name = value.toString()
-            "state_directory" -> stateDirectory = value.toString()
-            "auth_key" -> authKey = value.toString()
-            "control_url" -> controlURL = value.toString()
-            "ephemeral" -> ephemeral = value.toString().toBoolean()
-            "hostname" -> hostname = value.toString()
-            "accept_routes" -> acceptRoutes = value.toString().toBoolean()
-            "exit_node" -> exitNode = value.toString()
-            "exit_node_allow_lan_access" -> exitNodeAllowLANAccess = value.toString().toBoolean()
-            "advertise_routes" -> advertiseRoutes =
-                listable<String>(value)?.joinToString("\n").orEmpty()
-
-            "advertise_exit_node" -> advertiseExitNode = value.toString().toBoolean()
-            "advertise_tags" -> advertiseTags = listable<String>(value)?.joinToString("\n").orEmpty()
-            "listen_port" -> listenPort = value.toString().toIntOrNull() ?: 0
-            "ssh_server" -> sshServer = when (value) {
-                is Map<*, *> -> value["enabled"]?.toString().toBoolean()
-                else -> value.toString().toBoolean()
-            }
-
-            "taildrop_directory" -> taildropDirectory = value.toString()
-        }
-    }
-}

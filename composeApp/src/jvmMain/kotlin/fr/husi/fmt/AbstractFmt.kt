@@ -25,7 +25,6 @@ import fr.husi.fmt.SingBoxOptions.TYPE_SNELL
 import fr.husi.fmt.SingBoxOptions.TYPE_SOCKS
 import fr.husi.fmt.SingBoxOptions.TYPE_SSH
 import fr.husi.fmt.SingBoxOptions.TYPE_TAILCAT
-import fr.husi.fmt.SingBoxOptions.TYPE_TAILSCALE
 import fr.husi.fmt.SingBoxOptions.TYPE_TROJAN
 import fr.husi.fmt.SingBoxOptions.TYPE_TUIC
 import fr.husi.fmt.SingBoxOptions.TYPE_VLESS
@@ -82,7 +81,6 @@ import fr.husi.fmt.tailscale.TailscaleBean
 import fr.husi.fmt.tailscale.buildSingBoxEndpointTailscaleBean
 import fr.husi.fmt.tailscale.buildSingBoxOutboundTailcatBean
 import fr.husi.fmt.tailscale.parseTailcatOutbound
-import fr.husi.fmt.tailscale.parseTailscaleEndpoint
 import fr.husi.fmt.trojan.TrojanBean
 import fr.husi.fmt.trusttunnel.TrustTunnelBean
 import fr.husi.fmt.trusttunnel.buildSingBoxOutboundTrustTunnelBean
@@ -275,8 +273,6 @@ fun parseOutbound(json: JSONMap): AbstractBean? = when (json["type"].toString())
     TYPE_IKEV2_CLIENT -> parseIKEv2Endpoint(json)
 
     TYPE_MASQUE_CLIENT -> parseMASQUEEndpoint(json)
-
-    TYPE_TAILSCALE -> parseTailscaleEndpoint(json)
 
     TYPE_TAILCAT -> parseTailcatOutbound(json)
 

@@ -2,12 +2,9 @@ package fr.husi.fmt.tailscale
 
 import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.SingBoxOptions
-import fr.husi.fmt.parseOutbound
-import fr.husi.ktx.JSONMap
 import fr.husi.platform.PlatformInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -100,32 +97,6 @@ class TailscaleFmtTest {
         val endpoint = buildSingBoxEndpointTailscaleBean(bean, listOf("198.18.0.0/15", "198.18.0.0/15"))
 
         assertEquals<List<String>?>(listOf("198.18.0.0/15", "10.0.0.0/8"), endpoint.advertise_routes)
-    }
-
-    @Test
-    fun `parseOutbound should read a Tailscale endpoint`() {
-        val json: JSONMap = mutableMapOf(
-            "type" to "tailscale",
-            "tag" to "ts-ep",
-            "control_url" to "https://headscale.example.com",
-            "advertise_routes" to listOf("192.168.1.0/24"),
-            "advertise_tags" to "tag:server",
-            "accept_routes" to true,
-            "listen_port" to 41641L,
-            "ssh_server" to mapOf("enabled" to true, "disable_pty" to true),
-            "taildrop_directory" to "Inbox",
-        )
-
-        val bean = assertIs<TailscaleBean>(parseOutbound(json))
-
-        assertEquals("ts-ep", bean.name)
-        assertEquals("https://headscale.example.com", bean.controlURL)
-        assertEquals("192.168.1.0/24", bean.advertiseRoutes)
-        assertEquals("tag:server", bean.advertiseTags)
-        assertTrue(bean.acceptRoutes)
-        assertEquals(41641, bean.listenPort)
-        assertTrue(bean.sshServer)
-        assertEquals("Inbox", bean.taildropDirectory)
     }
 
     @Test
