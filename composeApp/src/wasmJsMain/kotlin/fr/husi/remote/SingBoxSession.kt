@@ -15,6 +15,7 @@ import fr.husi.proto.daemon.ClashModeStatus
 import fr.husi.proto.daemon.CloseConnectionRequest
 import fr.husi.proto.daemon.Connection
 import fr.husi.proto.daemon.Group
+import fr.husi.proto.daemon.IKEv2StatusUpdate
 import fr.husi.proto.daemon.OpenConnectStatusUpdate
 import fr.husi.proto.daemon.OpenVPNStatusUpdate
 import fr.husi.proto.daemon.SelectOutboundRequest
@@ -48,6 +49,7 @@ internal class SingBoxSession(
     private val onTailscaleUpdate: (SingBoxSession, TailscaleStatusUpdate) -> Unit = { _, _ -> },
     private val onOpenConnectUpdate: (SingBoxSession, OpenConnectStatusUpdate) -> Unit = { _, _ -> },
     private val onOpenVPNUpdate: (SingBoxSession, OpenVPNStatusUpdate) -> Unit = { _, _ -> },
+    private val onIKEv2Update: (SingBoxSession, IKEv2StatusUpdate) -> Unit = { _, _ -> },
 ) : RemoteSession() {
     override val backend = RemoteBackend.SING_BOX
     var coreVersion by mutableStateOf<Version?>(null)
@@ -63,6 +65,7 @@ internal class SingBoxSession(
     var tailscale by mutableStateOf(TailscaleStatusUpdate())
     var openConnect by mutableStateOf(OpenConnectStatusUpdate())
     var openVPN by mutableStateOf(OpenVPNStatusUpdate())
+    var ikev2 by mutableStateOf(IKEv2StatusUpdate())
     var clashMode by mutableStateOf(ClashModeStatus())
     var serviceStatus by mutableStateOf("")
     private var connectionsSubscribed = false
@@ -234,6 +237,14 @@ internal class SingBoxSession(
                 ) {
                     openVPN = it
                     onOpenVPNUpdate(this@SingBoxSession, it)
+                }
+                subscribe(
+                    this,
+                    "SubscribeIKEv2Status",
+                    { service.SubscribeIKEv2Status().responses() },
+                ) {
+                    ikev2 = it
+                    onIKEv2Update(this@SingBoxSession, it)
                 }
                 subscribe(
                     this,

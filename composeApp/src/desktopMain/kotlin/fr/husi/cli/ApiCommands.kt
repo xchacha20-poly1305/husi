@@ -174,6 +174,7 @@ class ApiCommand : CliktCommand("api") {
             ApiStunCommand(),
             ApiOpenVPNCommand(),
             ApiOpenConnectCommand(),
+            ApiIKEv2Command(),
             ApiTailscaleCommand(),
         )
     }

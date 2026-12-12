@@ -51,6 +51,7 @@ import fr.husi.compose.theme.HusiScrollbarDefaults
 import fr.husi.fmt.LOCALHOST4
 import fr.husi.ktx.formatMemoryBytes
 import fr.husi.resources.Res
+import fr.husi.resources.action_ikev2
 import fr.husi.resources.action_openconnect
 import fr.husi.resources.action_openvpn
 import fr.husi.resources.add
@@ -82,6 +83,7 @@ import fr.husi.resources.visibility_off
 import fr.husi.tailscale.TailscaleEndpointState
 import fr.husi.ui.openconnect.OpenConnectAuthActions
 import fr.husi.ui.openvpn.OpenVPNAuthActions
+import fr.husi.vpn.IKEv2EndpointState
 import fr.husi.ui.stringOrRes
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
 import kotlinx.coroutines.launch
@@ -104,6 +106,7 @@ internal fun DashboardStatusScreen(
     onWidgetsChange: (List<DashboardWidgetEntry>) -> Unit,
     onOpenTailscaleEndpoint: (String) -> Unit,
     tailscaleEndpoints: List<TailscaleEndpointState>,
+    ikev2Endpoints: List<IKEv2EndpointState> = emptyList(),
 ) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -120,6 +123,7 @@ internal fun DashboardStatusScreen(
         when (widget) {
             DashboardWidget.OpenConnect -> openConnectEndpoints.isNotEmpty()
             DashboardWidget.OpenVPN -> openVPNEndpoints.isNotEmpty()
+            DashboardWidget.IKEv2 -> ikev2Endpoints.isNotEmpty()
             DashboardWidget.Tailscale -> tailscaleEndpoints.isNotEmpty()
             DashboardWidget.ClashMode -> uiState.clashModes.isNotEmpty()
             // A remote core reports only its total rate, with no direct split.
@@ -180,6 +184,7 @@ internal fun DashboardStatusScreen(
                         setSystemProxyEnabled = setSystemProxyEnabled,
                         showError = showError,
                         tailscaleEndpoints = tailscaleEndpoints,
+                        ikev2Endpoints = ikev2Endpoints,
                         onOpenTailscaleEndpoint = onOpenTailscaleEndpoint,
                         onCopy = { value ->
                             scope.launch { clipboard.setPlainText(value) }
@@ -239,6 +244,7 @@ private fun DashboardWidgetContent(
     setSystemProxyEnabled: (Boolean) -> Unit,
     showError: (String) -> Unit,
     tailscaleEndpoints: List<TailscaleEndpointState>,
+    ikev2Endpoints: List<IKEv2EndpointState>,
     onOpenTailscaleEndpoint: (String) -> Unit,
     onCopy: (String) -> Unit,
 ) {
@@ -267,6 +273,10 @@ private fun DashboardWidgetContent(
         DashboardWidget.OpenVPN -> OpenVPNStatusSection(
             controller = openVPNController,
             showError = showError,
+        )
+
+        DashboardWidget.IKEv2 -> IKEv2StatusSection(
+            endpoints = ikev2Endpoints,
         )
 
         DashboardWidget.Tailscale -> TailscaleStatusSection(
@@ -352,6 +362,7 @@ private fun dashboardWidgetTitle(widget: DashboardWidget): String = stringResour
         DashboardWidget.Status -> Res.string.status_status
         DashboardWidget.OpenConnect -> Res.string.action_openconnect
         DashboardWidget.OpenVPN -> Res.string.action_openvpn
+        DashboardWidget.IKEv2 -> Res.string.action_ikev2
         DashboardWidget.Tailscale -> Res.string.tailscale
         DashboardWidget.SourceAddress -> Res.string.source_address
         DashboardWidget.ClashMode -> Res.string.clash_mode

@@ -24,6 +24,7 @@ import fr.husi.proto.daemon.Log
 import fr.husi.proto.daemon.MarkTaildropInboxReadRequest
 import fr.husi.proto.daemon.NetworkQualityTestProgress
 import fr.husi.proto.daemon.NetworkQualityTestRequest
+import fr.husi.proto.daemon.IKEv2StatusUpdate
 import fr.husi.proto.daemon.OpenConnectAuthChallengeCancel
 import fr.husi.proto.daemon.OpenConnectAuthResponseSubmission
 import fr.husi.proto.daemon.OpenConnectStatusUpdate
@@ -152,6 +153,7 @@ interface CoreClient {
     fun subscribeOpenVPNStatus(): Flow<OpenVPNStatusUpdate>
     suspend fun submitOpenVPNChallengeResponse(submission: OpenVPNChallengeSubmission)
     suspend fun cancelOpenVPNChallenge(endpointTag: String, challengeId: String)
+    fun subscribeIKEv2Status(): Flow<IKEv2StatusUpdate>
     fun subscribeTailscaleStatus(): Flow<TailscaleStatusUpdate>
     fun tailscalePing(tag: String, ip: String): Flow<TailscalePingResponse>
 
@@ -483,6 +485,9 @@ class WireCoreClient internal constructor(
 
     override fun subscribeOpenVPNStatus(): Flow<OpenVPNStatusUpdate> =
         stream({ started.SubscribeOpenVPNStatus() }, Unit)
+
+    override fun subscribeIKEv2Status(): Flow<IKEv2StatusUpdate> =
+        stream({ started.SubscribeIKEv2Status() }, Unit)
 
     override suspend fun submitOpenVPNChallengeResponse(submission: OpenVPNChallengeSubmission) {
         unary({ started.SubmitOpenVPNChallengeResponse() }, submission)

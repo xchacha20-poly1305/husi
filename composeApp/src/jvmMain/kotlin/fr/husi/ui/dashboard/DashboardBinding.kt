@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.husi.core.remote.RemoteControlManager
+import fr.husi.ikev2.IKEv2StatusRepository
 import fr.husi.ui.RouteSettingsUiState
 import fr.husi.ui.openconnect.OpenConnectAuthController
 import fr.husi.ui.openvpn.OpenVPNAuthController
@@ -39,6 +40,8 @@ fun DashboardScreen(
     val targetConnected by remoteControl.targetConnected.collectAsStateWithLifecycle()
     val tailscaleRepository = koinInject<TailscaleStatusRepository>()
     val tailscaleSnapshot by tailscaleRepository.snapshot.collectAsStateWithLifecycle()
+    val ikev2Repository = koinInject<IKEv2StatusRepository>()
+    val ikev2Endpoints by ikev2Repository.endpoints.collectAsStateWithLifecycle()
     DashboardContent(
         modifier = modifier,
         dashboardViewModel = presenter,
@@ -48,6 +51,7 @@ fun DashboardScreen(
         targetMenu = { count, dismiss -> RemoteTargetMenuSection(groupIndex = 0, groupCount = count, onManage = onOpenRemoteControl, onDismiss = dismiss) },
         onOpenTailscaleEndpoint = onOpenTailscaleEndpoint,
         tailscaleEndpoints = tailscaleSnapshot.endpoints,
+        ikev2Endpoints = ikev2Endpoints,
         targetConnected = targetConnected,
         remoteSessionKey = remoteSession?.server?.id,
         remoteBanner = { RemoteSessionBanner(windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal), remoteControl = remoteControl) },

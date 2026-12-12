@@ -62,6 +62,7 @@
     <string name="share">Share</string>
     <string name="action_openconnect" translatable="false">OpenConnect</string>
     <string name="action_openvpn" translatable="false">OpenVPN</string>
+    <string name="action_ikev2" translatable="false">IKEv2</string>
     <string name="cipher">Data Cipher</string>
     <string name="action_export">Export</string>
     <string name="action_import_file">Import from file</string>
@@ -331,4 +332,7 @@
     <string name="terminal_copied_by_program">Copied by remote program</string>
     <string name="terminal_paste_unsafe_title">Paste text?</string>
     <string name="terminal_paste_unsafe_message">Contains line breaks or escape sequences that may execute commands.</string>
+    <string name="ikev2_transport">Transport</string>
+    <string name="ikev2_local_address">Local address</string>
+    <string name="ikev2_remote_address">Remote address</string>
 </resources>

@@ -18,6 +18,7 @@ import fr.husi.database.ProxyGroup
 import fr.husi.database.RuleEntity
 import fr.husi.database.SagerDatabase
 import fr.husi.database.preference.reset
+import fr.husi.fmt.ikev2.IKEv2Bean
 import fr.husi.fmt.internal.ChainBean
 import fr.husi.fmt.internal.ProxySetBean
 import fr.husi.fmt.juicity.JuicityBean
@@ -262,6 +263,24 @@ class ConfigBuilderTest : HusiKoinTest() {
             proxy.id = SagerDatabase.proxyDao.addProxy(proxy)
 
             assertEndpointDNS(buildConfig(proxy), "openvpn", SingBoxOptions.DNS_TYPE_OPENVPN)
+        }
+
+    @Test
+    fun `buildConfig should add endpoint DNS server and preferred rule for IKEv2`() =
+        runBlocking {
+            val group = ProxyGroup(name = "group").applyDefaultValues()
+            group.id = SagerDatabase.groupDao.createGroup(group)
+            val proxy = ProxyEntity(groupId = group.id, userOrder = 1).putBean(
+                IKEv2Bean().apply {
+                    name = "ikev2"
+                    serverAddress = "vpn.example.com"
+                    serverPort = 500
+                    preSharedKey = "secret"
+                }.applyDefaultValues(),
+            )
+            proxy.id = SagerDatabase.proxyDao.addProxy(proxy)
+
+            assertEndpointDNS(buildConfig(proxy), "ikev2", SingBoxOptions.DNS_TYPE_IKEV2)
         }
 
     @Test

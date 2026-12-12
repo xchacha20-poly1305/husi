@@ -21,6 +21,7 @@ enum class DashboardWidget(
     Status("status", DashboardWidgetWidth.Small),
     OpenConnect("openConnect", DashboardWidgetWidth.Wide),
     OpenVPN("openVPN", DashboardWidgetWidth.Wide),
+    IKEv2("ikev2", DashboardWidgetWidth.Wide),
     Tailscale("tailscale", DashboardWidgetWidth.Wide),
     ExitIP("exitIP", DashboardWidgetWidth.Wide),
     SourceAddress("sourceAddress", DashboardWidgetWidth.Small),

@@ -239,6 +239,13 @@ fun ProfileEditorScreen(
             onOpenConfigEditor = onOpenConfigEditor,
         )
 
+        ProxyEntity.TYPE_IKEV2 -> IKEv2SettingsScreen(
+            profileId = profileId,
+            isSubscription = isSubscription,
+            onResult = onResult,
+            onOpenConfigEditor = onOpenConfigEditor,
+        )
+
         ProxyEntity.TYPE_MASQUE -> MASQUESettingsScreen(
             profileId = profileId,
             isSubscription = isSubscription,

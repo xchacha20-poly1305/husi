@@ -167,6 +167,7 @@ internal class RemoteDashboardPresenter(
                             DashboardWidget.Tailscale,
                             DashboardWidget.OpenConnect,
                             DashboardWidget.OpenVPN,
+                            DashboardWidget.IKEv2,
                         )) &&
                         entry.widget != DashboardWidget.DirectSpeed &&
                         entry.widget != DashboardWidget.ExitIP &&

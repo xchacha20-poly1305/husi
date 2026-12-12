@@ -8,6 +8,7 @@ TAGS=(
     "with_wireguard"
     "with_openconnect"
     "with_openvpn"
+    "with_ikev2"
     "with_tailscale"
     "with_utls"
     "with_naive_outbound"

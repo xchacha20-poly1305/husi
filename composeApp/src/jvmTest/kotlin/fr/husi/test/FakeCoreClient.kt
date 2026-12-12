@@ -10,6 +10,7 @@ import fr.husi.proto.daemon.DownloadTaildropFileChunk
 import fr.husi.proto.daemon.Groups
 import fr.husi.proto.daemon.Log
 import fr.husi.proto.daemon.NetworkQualityTestProgress
+import fr.husi.proto.daemon.IKEv2StatusUpdate
 import fr.husi.proto.daemon.OpenConnectAuthResponseSubmission
 import fr.husi.proto.daemon.OpenConnectStatusUpdate
 import fr.husi.proto.daemon.OpenVPNChallengeSubmission
@@ -68,6 +69,8 @@ open class FakeCoreClient : CoreClient {
         MutableSharedFlow<OpenConnectStatusUpdate>(replay = 1, extraBufferCapacity = 16)
     val openVPNFlow =
         MutableSharedFlow<OpenVPNStatusUpdate>(replay = 1, extraBufferCapacity = 16)
+    val ikev2Flow =
+        MutableSharedFlow<IKEv2StatusUpdate>(replay = 1, extraBufferCapacity = 16)
 
     var closed: Boolean = false
         private set
@@ -97,6 +100,7 @@ open class FakeCoreClient : CoreClient {
         Unit
 
     override fun subscribeOpenVPNStatus(): Flow<OpenVPNStatusUpdate> = openVPNFlow
+    override fun subscribeIKEv2Status(): Flow<IKEv2StatusUpdate> = ikev2Flow
     override suspend fun submitOpenVPNChallengeResponse(submission: OpenVPNChallengeSubmission) {
         lastOpenVPNSubmission = submission
         submitOpenVPNThrowable?.let { throw it }

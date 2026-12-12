@@ -15,6 +15,7 @@ import fr.husi.fmt.SingBoxOptions.TYPE_ANYTLS
 import fr.husi.fmt.SingBoxOptions.TYPE_HTTP
 import fr.husi.fmt.SingBoxOptions.TYPE_HYSTERIA
 import fr.husi.fmt.SingBoxOptions.TYPE_HYSTERIA2
+import fr.husi.fmt.SingBoxOptions.TYPE_IKEV2_CLIENT
 import fr.husi.fmt.SingBoxOptions.TYPE_MASQUE_CLIENT
 import fr.husi.fmt.SingBoxOptions.TYPE_NAIVE
 import fr.husi.fmt.SingBoxOptions.TYPE_OPENCONNECT
@@ -42,6 +43,9 @@ import fr.husi.fmt.hysteria.HysteriaBean
 import fr.husi.fmt.hysteria.buildSingBoxOutboundHysteriaBean
 import fr.husi.fmt.hysteria.parseHysteria1Outbound
 import fr.husi.fmt.hysteria.parseHysteria2Outbound
+import fr.husi.fmt.ikev2.IKEv2Bean
+import fr.husi.fmt.ikev2.buildSingBoxEndpointIKEv2Bean
+import fr.husi.fmt.ikev2.parseIKEv2Endpoint
 import fr.husi.fmt.internal.ChainBean
 import fr.husi.fmt.internal.ProxySetBean
 import fr.husi.fmt.juicity.JuicityBean
@@ -142,6 +146,7 @@ fun AbstractBean.toJsonStringKxs(): String = when (this) {
     is NaiveBean -> kxs.encodeToString(this)
     is OpenConnectBean -> kxs.encodeToString(this)
     is OpenVPNBean -> kxs.encodeToString(this)
+    is IKEv2Bean -> kxs.encodeToString(this)
     is ShadowQUICBean -> kxs.encodeToString(this)
     is ShadowsocksBean -> kxs.encodeToString(this)
     is ShadowTLSBean -> kxs.encodeToString(this)
@@ -185,6 +190,9 @@ suspend fun buildSingBoxOutbound(bean: AbstractBean): String = when (bean) {
 
     is OpenVPNBean ->
         kxs.encodeToString(buildSingBoxEndpointOpenVPNBean(bean).apply { tag = bean.name })
+
+    is IKEv2Bean ->
+        kxs.encodeToString(buildSingBoxEndpointIKEv2Bean(bean).apply { tag = bean.name })
 
     is MASQUEBean ->
         kxs.encodeToString(buildSingBoxEndpointMASQUEBean(bean).apply { tag = bean.name })
@@ -263,6 +271,8 @@ fun parseOutbound(json: JSONMap): AbstractBean? = when (json["type"].toString())
     TYPE_OPENCONNECT -> parseOpenConnectEndpoint(json)
 
     TYPE_OPENVPN_CLIENT -> parseOpenVPNEndpoint(json)
+
+    TYPE_IKEV2_CLIENT -> parseIKEv2Endpoint(json)
 
     TYPE_MASQUE_CLIENT -> parseMASQUEEndpoint(json)
 

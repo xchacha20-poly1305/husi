@@ -37,6 +37,7 @@ class SingBoxSessionSubscriptionTest {
         "SubscribeTailscaleStatus",
         "SubscribeOpenConnectStatus",
         "SubscribeOpenVPNStatus",
+        "SubscribeIKEv2Status",
         "SubscribeServiceStatus",
     )
 

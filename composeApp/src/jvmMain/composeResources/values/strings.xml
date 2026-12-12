@@ -603,4 +603,25 @@
     <string name="custom_plugin_placeholder_ca_content_json">JSON-escaped content of plugin-ca.pem (without surrounding quotes)</string>
     <string name="custom_plugin_placeholder_log_level">Current log level (trace, debug, info, warn, error, fatal)</string>
     <string name="custom_plugin_placeholder_cache_dir">Application cache directory path</string>
+    <string name="ikev2_local_id">Local ID</string>
+    <string name="ikev2_remote_id">Remote ID</string>
+    <string name="ikev2_authentication">Authentication</string>
+    <string name="ikev2_auth_type">Authentication type</string>
+    <string name="ikev2_auth_psk">Pre-shared key</string>
+    <string name="ikev2_auth_password">Username &amp; password</string>
+    <string name="ikev2_auth_cert">Client certificate</string>
+    <string name="ikev2_auth_eap_tls" translatable="false">EAP-TLS</string>
+    <string name="ikev2_pre_shared_key">Pre-shared key</string>
+    <string name="ikev2_eap_tls_identity">EAP-TLS identity</string>
+    <string name="ikev2_eap_tls_server_name">EAP-TLS server name</string>
+    <string name="ikev2_eap_tls_certificate">EAP-TLS CA certificate</string>
+    <string name="ikev2_transport_udp" translatable="false">UDP</string>
+    <string name="ikev2_transport_udp_encapsulation">UDP encapsulation</string>
+    <string name="ikev2_transport_tcp" translatable="false">TCP</string>
+    <string name="ikev2_nat_traversal_port">NAT traversal port</string>
+    <string name="ikev2_tcp_fallback">TCP fallback</string>
+    <string name="ikev2_tcp_fallback_port">TCP fallback port</string>
+    <string name="ikev2_post_quantum">Post-quantum key exchange</string>
+    <string name="ikev2_post_quantum_preferred">Preferred</string>
+    <string name="ikev2_post_quantum_required">Required</string>
 </resources>

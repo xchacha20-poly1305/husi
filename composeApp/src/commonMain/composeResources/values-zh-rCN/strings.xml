@@ -316,4 +316,7 @@
     <string name="terminal_copied_by_program">远程程序已复制</string>
     <string name="terminal_paste_unsafe_title">粘贴此文本？</string>
     <string name="terminal_paste_unsafe_message">包含换行或转义序列，可能会直接执行命令。</string>
+    <string name="ikev2_transport">传输方式</string>
+    <string name="ikev2_local_address">本地地址</string>
+    <string name="ikev2_remote_address">远端地址</string>
 </resources>
