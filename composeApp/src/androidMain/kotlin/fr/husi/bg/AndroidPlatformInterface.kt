@@ -11,14 +11,16 @@ import fr.husi.ktx.Logs
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.defaultOr
 import fr.husi.ktx.toPrefix
-import fr.husi.ktx.toStringIterator
 import fr.husi.libcore.ConnectionOwner
-import fr.husi.libcore.InterfaceUpdateListener
-import fr.husi.libcore.Libcore
+import fr.husi.libcore.InterfaceTypeCellular
+import fr.husi.libcore.InterfaceTypeEthernet
+import fr.husi.libcore.InterfaceTypeOther
+import fr.husi.libcore.InterfaceTypeWIFI
+import fr.husi.libcore.InterfaceUpdateListenerRef
 import fr.husi.libcore.LocalDNSTransport
-import fr.husi.libcore.NetworkInterfaceIterator
 import fr.husi.libcore.PlatformInterface
 import fr.husi.libcore.WIFIState
+import fr.husi.libcore.findConnectionOwnerUid
 import fr.husi.repository.resolveAndroidRepository
 import fr.husi.utils.PackageCache
 import java.net.InetSocketAddress
@@ -34,12 +36,13 @@ class AndroidPlatformInterface : PlatformInterface {
         return ServiceRegistry.vpnService?.protect(fd) == true
     }
 
-    override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
+    override fun startDefaultInterfaceMonitor(listener: InterfaceUpdateListenerRef?) {
         DefaultNetworkMonitor.setListener(listener)
     }
 
-    override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListener) {
+    override fun closeDefaultInterfaceMonitor(listener: InterfaceUpdateListenerRef?) {
         DefaultNetworkMonitor.setListener(null)
+        listener?.close()
     }
 
     override fun openTun(): Int {
@@ -62,7 +65,7 @@ class AndroidPlatformInterface : PlatformInterface {
                     InetSocketAddress(destinationAddress, destinationPort),
                 )
             } else {
-                Libcore.findConnectionOwnerUid(
+                findConnectionOwnerUid(
                     ipProtocol,
                     sourceAddress,
                     sourcePort,
@@ -73,61 +76,57 @@ class AndroidPlatformInterface : PlatformInterface {
             if (uid == Process.INVALID_UID) error("android: connection owner not found")
             PackageCache.awaitLoadSync()
             val packages = PackageCache.uidMap[uid]
-            return ConnectionOwner(uid, packages?.toStringIterator(packages.size))
+            return ConnectionOwner(uid, packages?.toList().orEmpty())
         } catch (e: Exception) {
             Logs.e(e)
             throw e
         }
     }
 
-    override fun readWIFIState(): WIFIState? {
-        if (!resolveAndroidRepository().packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI)) return null
+    override fun readWIFIState(): WIFIState {
+        if (!resolveAndroidRepository().packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI)) {
+            return WIFIState("", "")
+        }
         // TODO API 34
-        @Suppress("DEPRECATION") val wifiInfo = resolveAndroidRepository().wifi.connectionInfo ?: return null
+        @Suppress("DEPRECATION")
+        val wifiInfo = resolveAndroidRepository().wifi.connectionInfo
+            ?: return WIFIState("", "")
         var ssid = wifiInfo.ssid
-        if (ssid == "<unknown ssid>") return WifiState("", "")
+        if (ssid == "<unknown ssid>") return WIFIState("", "")
         if (ssid.startsWith("\"") && ssid.endsWith("\"")) {
             ssid = ssid.substring(1, ssid.length - 1)
         }
-        return WifiState(ssid, wifiInfo.bssid)
+        return WIFIState(ssid, wifiInfo.bssid.orEmpty())
     }
 
-    override fun getInterfaces(): NetworkInterfaceIterator {
+    override fun getInterfaces(): List<LibcoreNetworkInterface> {
         @Suppress("DEPRECATION") val networks = resolveAndroidRepository().connectivity.allNetworks
         val networkInterfaces = NetworkInterface.getNetworkInterfaces().toList()
         val interfaces = mutableListOf<LibcoreNetworkInterface>()
         for (network in networks) {
-            val boxInterface = LibcoreNetworkInterface()
             val linkProperties = resolveAndroidRepository().connectivity.getLinkProperties(network) ?: continue
             val networkCapabilities =
                 resolveAndroidRepository().connectivity.getNetworkCapabilities(network) ?: continue
-            boxInterface.name = linkProperties.interfaceName
-            val networkInterface =
-                networkInterfaces.find { it.name == boxInterface.name } ?: continue
-            boxInterface.dnsServer = linkProperties.dnsServers.mapNotNull { it.hostAddress }.let {
-                it.toStringIterator(it.size)
-            }
+            val interfaceName = linkProperties.interfaceName ?: continue
+            val networkInterface = networkInterfaces.find { it.name == interfaceName } ?: continue
+            val dnsServer = linkProperties.dnsServers.mapNotNull { it.hostAddress }
             // LinkProperties joins the search domains with spaces.
-            boxInterface.dnsSearchDomain = linkProperties.domains.orEmpty()
+            val dnsSearchDomain = linkProperties.domains.orEmpty()
                 .split(' ')
                 .filter { it.isNotEmpty() }
-                .let { it.toStringIterator(it.size) }
-            boxInterface.type = when {
-                networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Libcore.InterfaceTypeWIFI
-                networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Libcore.InterfaceTypeCellular
-                networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Libcore.InterfaceTypeEthernet
-                else -> Libcore.InterfaceTypeOther
+            val type = when {
+                networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> InterfaceTypeWIFI
+                networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> InterfaceTypeCellular
+                networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> InterfaceTypeEthernet
+                else -> InterfaceTypeOther
             }
-            boxInterface.index = networkInterface.index
-            runCatching {
-                boxInterface.mtu = networkInterface.mtu
+            val mtu = runCatching {
+                networkInterface.mtu
             }.onFailure { e ->
-                Logs.e("failed to get mtu for interface ${boxInterface.name}", e)
-            }
-            boxInterface.addresses = networkInterface.interfaceAddresses.map {
+                Logs.e("failed to get mtu for interface $interfaceName", e)
+            }.getOrDefault(0)
+            val addresses = networkInterface.interfaceAddresses.map {
                 it.toPrefix()
-            }.let {
-                it.toStringIterator(it.size)
             }
             var dumpFlags = 0
             if (networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) {
@@ -142,12 +141,21 @@ class AndroidPlatformInterface : PlatformInterface {
             if (networkInterface.supportsMulticast()) {
                 dumpFlags = dumpFlags or OsConstants.IFF_MULTICAST
             }
-            boxInterface.flags = dumpFlags
-            boxInterface.metered =
-                !networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-            interfaces.add(boxInterface)
+            interfaces.add(
+                LibcoreNetworkInterface(
+                    index = networkInterface.index,
+                    mtu = mtu,
+                    name = interfaceName,
+                    addresses = addresses,
+                    flags = dumpFlags,
+                    type = type,
+                    dnsServer = dnsServer,
+                    dnsSearchDomain = dnsSearchDomain,
+                    metered = !networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+                ),
+            )
         }
-        return InterfaceArray(interfaces.iterator(), interfaces.size)
+        return interfaces
     }
 
     override fun localDNSTransport(): LocalDNSTransport = LocalResolver
@@ -176,28 +184,5 @@ class AndroidPlatformInterface : PlatformInterface {
                 "$manu $model"
             },
         )
-    }
-
-    private class InterfaceArray(
-        private val iterator: Iterator<LibcoreNetworkInterface>,
-        private val size: Int,
-    ) :
-        NetworkInterfaceIterator {
-
-        override fun hasNext(): Boolean {
-            return iterator.hasNext()
-        }
-
-        override fun next(): LibcoreNetworkInterface {
-            return iterator.next()
-        }
-
-        override fun length(): Int = size
-
-    }
-
-    private class WifiState(val mSSID: String, val mBSSID: String) : WIFIState {
-        override fun getSSID(): String = mSSID
-        override fun getBSSID(): String = mBSSID
     }
 }

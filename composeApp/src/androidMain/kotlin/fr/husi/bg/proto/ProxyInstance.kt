@@ -40,7 +40,7 @@ class ProxyInstance(profile: ProxyEntity, var service: BaseService.Interface? = 
         }
     }
 
-    override fun launch() {
+    override suspend fun launch() {
         super.launch() // start box
         looperScope.launch {
             val data = service?.data ?: return@launch

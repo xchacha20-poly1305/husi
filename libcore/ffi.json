@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "name": "Libcore",
+  "package": ".",
+  "exclude": [
+    "NewApplicationService"
+  ],
+  "variables": {
+    "BOX_VERSION": "unknown"
+  },
+  "build": {
+    "tags": [
+      "with_quic",
+      "with_wireguard",
+      "with_openconnect",
+      "with_openvpn",
+      "with_ikev2",
+      "with_tailscale",
+      "with_utls",
+      "with_naive_outbound",
+      "badlinkname",
+      "tfogo_checklinkname0"
+    ],
+    "ldflags": "-X github.com/sagernet/sing-box/constant.Version=${BOX_VERSION} -s -w -buildid= -checklinkname=0",
+    "trimpath": true,
+    "buildvcs": false
+  },
+  "platforms": [
+    {
+      "id": "android",
+      "type": "android",
+      "format": "aar",
+      "targets": ["arm64", "amd64", "arm", "386"],
+      "min_sdk": 24,
+      "java_package": "fr.husi.libcore",
+      "lib_name": "core",
+      "output": "./libcore.aar"
+    }
+  ]
+}

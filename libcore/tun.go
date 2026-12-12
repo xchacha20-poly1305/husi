@@ -31,19 +31,13 @@ type NetworkInterface struct {
 	Index     int32
 	MTU       int32
 	Name      string
-	Addresses StringIterator
+	Addresses []string
 	Flags     int32
 
 	Type            int32
-	DNSServer       StringIterator
-	DNSSearchDomain StringIterator
+	DNSServer       []string
+	DNSSearchDomain []string
 	Metered         bool
-}
-
-type NetworkInterfaceIterator interface {
-	Next() *NetworkInterface
-	HasNext() bool
-	Length() int32
 }
 
 type interfaceMonitor struct {

@@ -2,7 +2,7 @@ package fr.husi.bg
 
 import android.annotation.SuppressLint
 import android.net.Network
-import fr.husi.libcore.InterfaceUpdateListener
+import fr.husi.libcore.InterfaceUpdateListenerRef
 import fr.husi.repository.resolveAndroidRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,7 +21,7 @@ object DefaultNetworkMonitor {
     var defaultNetwork: Network? = null
 
     @Volatile
-    private var listener: InterfaceUpdateListener? = null
+    private var listener: InterfaceUpdateListenerRef? = null
     private val access = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -67,10 +67,14 @@ object DefaultNetworkMonitor {
         return AndroidDefaultNetworkListener.get()
     }
 
-    fun setListener(listener: InterfaceUpdateListener?) {
+    fun setListener(listener: InterfaceUpdateListenerRef?) {
+        val previous = this.listener
         this.listener = listener
         retryJob?.cancel()
         retryJob = null
+        if (previous !== listener) {
+            previous?.close()
+        }
         if (listener == null) return
         val network = defaultNetwork
         if (tryUpdateDefaultInterface(listener, network)) return
@@ -88,7 +92,7 @@ object DefaultNetworkMonitor {
     }
 
     private suspend fun retryDefaultInterfaceUpdate(
-        listener: InterfaceUpdateListener,
+        listener: InterfaceUpdateListenerRef,
         newNetwork: Network?,
     ) {
         for (attempt in 1 until 10) {
@@ -99,11 +103,13 @@ object DefaultNetworkMonitor {
     }
 
     private fun tryUpdateDefaultInterface(
-        listener: InterfaceUpdateListener,
+        listener: InterfaceUpdateListenerRef,
         newNetwork: Network?,
     ): Boolean {
         if (newNetwork == null) {
-            listener.updateDefaultInterface("", -1)
+            val _ = runCatching {
+                listener.updateDefaultInterface("", -1)
+            }
             return true
         }
         val repo = resolveAndroidRepository()
@@ -114,7 +120,9 @@ object DefaultNetworkMonitor {
         } catch (_: Exception) {
             return false
         }
-        listener.updateDefaultInterface(interfaceName, interfaceIndex)
+        val _ = runCatching {
+            listener.updateDefaultInterface(interfaceName, interfaceIndex)
+        }
         return true
     }
 }

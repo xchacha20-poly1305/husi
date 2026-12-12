@@ -7,11 +7,11 @@ type PlatformInterface interface {
 	LocalDNSTransport() LocalDNSTransport
 	AutoDetectInterfaceControl(fd int32) bool
 	OpenTun() (int32, error)
-	FindConnectionOwner(ipProtocol int32, sourceAddress string, sourcePort int32, destinationAddress string, destinationPort int32) (*ConnectionOwner, error)
+	FindConnectionOwner(ipProtocol int32, sourceAddress string, sourcePort int32, destinationAddress string, destinationPort int32) (ConnectionOwner, error)
 	ReadWIFIState() WIFIState
 	StartDefaultInterfaceMonitor(listener InterfaceUpdateListener) error
 	CloseDefaultInterfaceMonitor(listener InterfaceUpdateListener) error
-	GetInterfaces() (NetworkInterfaceIterator, error)
+	GetInterfaces() ([]NetworkInterface, error)
 	// TailscaleHostname is the device name a Tailscale endpoint registers with when its
 	// hostname is unset.
 	TailscaleHostname() string

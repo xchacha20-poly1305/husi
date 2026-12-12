@@ -37,13 +37,13 @@ linters:
   #                per-entry errors on purpose.
   #   unused     — one GOOS only ever sees half of the platform-split files, so
   #                it reports the other half's helpers (`tunnelName`,
-  #                `linkFlags`, `iteratorToArray`, ...) as dead code.
+  #                `linkFlags`, ...) as dead code.
 
   settings:
     staticcheck:
       checks:
         - all
-        # Naming rules that the JNI/gomobile facing surface cannot follow, and
+        # Naming rules that the JNI/sing-ffi facing surface cannot follow, and
         # doc-comment rules we satisfy where it is worth it rather than always.
         - -ST1000
         - -ST1003
