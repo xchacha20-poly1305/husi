@@ -19,7 +19,7 @@ replace (
 
 require (
 	github.com/coder/websocket v1.8.15
-	github.com/exclavenetwork/sing-juicity v0.3.2-0.20261130143154-e643a8134c1e
+	github.com/exclavenetwork/sing-juicity v0.4.0-beta.3
 	github.com/godbus/dbus/v5 v5.2.2
 	github.com/google/licensecheck v0.3.1
 	github.com/miekg/dns v1.1.72
@@ -43,7 +43,7 @@ require (
 	github.com/xchacha20-poly1305/anchor v0.9.0
 	github.com/xchacha20-poly1305/libping v0.10.5
 	github.com/xchacha20-poly1305/protect-go v0.2.0
-	github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.2.0.20261211010344-11d36eff87ee
+	github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.3
 	github.com/xchacha20-poly1305/stunuri-go v0.2.0
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb
 	golang.org/x/exp/collection v0.0.0-20261201173642-769317750722

@@ -51,8 +51,8 @@ github.com/ebitengine/purego v0.11.3/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakv
 github.com/envoyproxy/go-control-plane v0.9.0/go.mod h1:YTl/9mNaCwkRvm6d1a2C3ymFceY/DCBVvsKhRF0iEA4=
 github.com/envoyproxy/go-control-plane v0.9.4/go.mod h1:6rpuAdCZL397s3pYoYcLgu1mIlRU8Am5FuJP05cCM98=
 github.com/envoyproxy/protoc-gen-validate v0.1.0/go.mod h1:iSmxcyjqTsJpI2R4NaDN7+kN2VEUnK/pcBlmesArF7c=
-github.com/exclavenetwork/sing-juicity v0.3.2-0.20261130143154-e643a8134c1e h1:jeXiEkkqfEhcFfpJ3J8q+cNCu2BaVQOewNROySGf71s=
-github.com/exclavenetwork/sing-juicity v0.3.2-0.20261130143154-e643a8134c1e/go.mod h1:T5DgiMhry3popyz4fFDT3KnscAqdqNA/jYQlfw/xNMI=
+github.com/exclavenetwork/sing-juicity v0.4.0-beta.3 h1:6CxFBAbnlkbgi73yJUMvIBMxvgew11xXoBxvUGVOrQU=
+github.com/exclavenetwork/sing-juicity v0.4.0-beta.3/go.mod h1:QrbG01M7JrbzbRUTNLekGJm5Ykm38TdyP6wMDy+fbTA=
 github.com/florianl/go-nfqueue/v2 v2.1.0 h1:Fywt30TY/evxyDySpXjxQ1jsRW7nQbLpOhELqpr4068=
 github.com/florianl/go-nfqueue/v2 v2.1.0/go.mod h1:8PKUM5rYoVFO5IZV1bifx4/b0jHAglKkHXr9PRwzi4Y=
 github.com/fsnotify/fsnotify v1.10.1 h1:b0/UzAf9yR5rhf3RPm9gf3ehBPpf0oZKIjtpKrx59Ho=
@@ -344,8 +344,8 @@ github.com/xchacha20-poly1305/libping v0.10.5 h1:YswEIbhL0EmIFR9FetRBjHDK62nNr5p
 github.com/xchacha20-poly1305/libping v0.10.5/go.mod h1:SXTHinnDLUAnAaMSy3sg5Ts07EUil3XQNt40+uOzgu8=
 github.com/xchacha20-poly1305/protect-go v0.2.0 h1:sOb/DToy4P4oeofpUbJDKSilIPjBjEwFMs/4INbpWKc=
 github.com/xchacha20-poly1305/protect-go v0.2.0/go.mod h1:tddzCrw5CXwFuDB9ti1RlDg+sYjFPaD+4OYw2Zwn2uc=
-github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.2.0.20261211010344-11d36eff87ee h1:wTXqX5BQ30mH4hZfTbpgjo5C/Vwoh9fYDQrwgOCmBCg=
-github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.2.0.20261211010344-11d36eff87ee/go.mod h1:a9ftUD/Xc8iUrkLdDG1mC+dwYNrFgWRZkg5rO0NtsOM=
+github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.3 h1:2xsJpV39HI45Yh0fnbkjndjLF1zKUSiiqpOY+pMWSU8=
+github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.3/go.mod h1:vHKyktH4XRWO/tB/WWSGPjrifc46UVVvB2ICtB5JY9E=
 github.com/xchacha20-poly1305/sing-vmess v0.2.9-0.20261203102654-b4caf8ad9303 h1:wkLWcWRNrnZqEL8B7z15chZVlC3zG+NF2vybMwYoACo=
 github.com/xchacha20-poly1305/sing-vmess v0.2.9-0.20261203102654-b4caf8ad9303/go.mod h1:ZeRYl1GULgvP4GWhqW/W1v0OoD8+iukQReyTNcFdiA8=
 github.com/xchacha20-poly1305/stunuri-go v0.2.0 h1:acE/f7KfbyHPigxWYfKfoIkHazFLVWzyDELaT1Y+mtQ=

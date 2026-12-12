@@ -6,7 +6,7 @@
 # renovate: datasource=golang-version depName=go
 GO_VERSION="1.27.5"
 # renovate: datasource=node-version depName=node
-NODE_VERSION="26.14.0"
+NODE_VERSION="26.15.0"
 # renovate: datasource=github-releases depName=rust-lang/rust
 RUST_VERSION="1.100.1"
 # The only JDK in use: CI builds with it (.github/actions/setup-jbr), and its
@@ -23,7 +23,7 @@ JAVA_VERSION="${JBR_VERSION%%.*}"
 ANDROID_NDK_VERSION="30.0.16248370"
 ZIG_VERSION="0.17.1"
 # renovate: datasource=github-releases depName=goreleaser/nfpm
-NFPM_VERSION="2.49.0"
+NFPM_VERSION="2.49.2"
 # renovate: datasource=github-releases depName=AppImage/appimagetool
 APPIMAGETOOL_VERSION="1.9.1"
 # renovate: datasource=github-releases depName=AppImage/type2-runtime
@@ -34,4 +34,4 @@ PROTOC_VERSION="36.2"
 GEOIP_VERSION="20261112"
 
 # renovate: datasource=github-releases depName=v2fly/domain-list-community
-GEOSITE_VERSION="20261203122625"
+GEOSITE_VERSION="20261210040053"
