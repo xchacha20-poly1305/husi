@@ -26,7 +26,6 @@ cd husi/
   </details>
 
 * OpenJDK 21 (or newer).
-* `kotlinc` 2.2 or newer on `PATH` (for Android `sing-ffi` bindings).
 
 ### Android
 
@@ -34,7 +33,7 @@ cd husi/
 make libcore_android
 ```
 
-This generates `composeApp/libs/libcore.aar` using the `sing-ffi` version pinned in `libcore/go.mod` and `libcore/ffi.json`.
+This generates `composeApp/libs/libcore.aar`. The Android build installs the `gomobile` and `gobind` versions pinned in `libcore/go.mod`.
 
 ### Desktop
 

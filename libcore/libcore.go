@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	_ "github.com/sagernet/gomobile"
 	"github.com/sagernet/sing-box/log"
 )
 

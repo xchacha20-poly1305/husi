@@ -82,9 +82,9 @@ Install Go tooling: `make lint_go_install`.
 
 ## Workflow requirements
 
-### sing-ffi export surface
+### gomobile export surface
 
-Package `libcore` is what `sing-ffi` binds (`libcore/ffi.json`). Unlike gomobile, `sing-ffi` fails on any exported symbol it cannot bind (external named types, proto slices, func values) unless listed in `exclude` in `libcore/ffi.json`. Nothing Kotlin does not call belongs in `libcore`'s exported surface; put shared Go-side types in a sibling package. Go object handles (`Service`, `ExchangeContext`, `*Ref`) are `AutoCloseable` on Kotlin — close transient handles promptly (e.g. `.use { ... }`). Blocking methods annotated with `//ffi:async` (first parameter `context.Context`, last result `error`) are generated as Kotlin `suspend` functions with cancellation propagation.
+Package `libcore` is what gomobile binds. An exported interface there whose methods gomobile cannot bind (proto slices, func values) fails `make libcore_android` with "proxy … does not implement", and an exported struct only adds a dead Java class. Nothing Kotlin does not call belongs in `libcore`'s exported surface; put shared Go-side types in a sibling package.
 
 ### Proto workflow
 
@@ -144,7 +144,7 @@ The default address is `http://127.0.0.1:9090`, with no secret
 
 ### Android two-process model
 
-The app runs in two processes: UI and `:bg`. Only `:bg` loads libcore (`initCore`, `boxService.start()`); the UI process must not touch any `fr.husi.libcore` class, and reaches Go the way the desktop does, through `CoreClient`. The binder (`SagerConnection`) is lifecycle-only — `BIND_AUTO_CREATE` starts/keeps `:bg` alive; the data plane is gRPC over `<filesDir>/api.sock`. Main-process work that no activity covers (WorkManager updates) uses `withBackgroundProcess` for core calls. App HTTP and WebDAV use OkHttp in the calling process. The Android app uses the binder for initial certificate export. Subscription age decryption uses yan in the calling process.
+The app runs in two processes: UI and `:bg`. Only `:bg` loads libcore (`Seq.setContext`, `Libcore.initCore`, `boxService.start()`); the UI process must not touch any `fr.husi.libcore` class, and reaches Go the way the desktop does, through `CoreClient`. The binder (`SagerConnection`) is lifecycle-only — `BIND_AUTO_CREATE` starts/keeps `:bg` alive; the data plane is gRPC over `<filesDir>/api.sock`. Main-process work that no activity covers (WorkManager updates) uses `withBackgroundProcess` for core calls. App HTTP and WebDAV use OkHttp in the calling process. The Android app uses the binder for initial certificate export. Subscription age decryption uses yan in the calling process.
 
 ### Desktop core host
 
