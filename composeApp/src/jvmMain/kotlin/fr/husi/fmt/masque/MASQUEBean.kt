@@ -53,6 +53,8 @@ class MASQUEBean : AbstractBean() {
     var clientKey: String = ""
     var tlsSpoof: String = ""
     var tlsSpoofMethod: String = ""
+    var localAddress: String = ""
+    var warp: Boolean = false
     var mtu: Int = DEFAULT_MTU
 
     override fun initializeDefaultValues() {
@@ -60,8 +62,11 @@ class MASQUEBean : AbstractBean() {
         if (!HttpVersion.isValid(httpVersion)) {
             httpVersion = HttpVersion.HTTP_3
         }
-        if (!enableTLS && httpVersion > HttpVersion.HTTP_2) {
-            httpVersion = HttpVersion.HTTP_2
+        if (!enableTLS) {
+            if (httpVersion > HttpVersion.HTTP_2) {
+                httpVersion = HttpVersion.HTTP_2
+            }
+            warp = false
         }
         if (tlsFragmentFallbackDelay.isEmpty()) tlsFragmentFallbackDelay = "500ms"
     }
@@ -76,7 +81,7 @@ class MASQUEBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(0)
+        output.writeInt(1)
 
         // version 0
         super.serialize(output)
@@ -105,10 +110,14 @@ class MASQUEBean : AbstractBean() {
         output.writeString(tlsSpoof)
         output.writeString(tlsSpoofMethod)
         output.writeInt(mtu)
+
+        // version 1
+        output.writeString(localAddress)
+        output.writeBoolean(warp)
     }
 
     override fun deserialize(input: BinaryInput) {
-        input.readInt()
+        val version = input.readInt()
         super.deserialize(input)
         username = input.readString()
         password = input.readString()
@@ -135,6 +144,11 @@ class MASQUEBean : AbstractBean() {
         tlsSpoof = input.readString()
         tlsSpoofMethod = input.readString()
         mtu = input.readInt()
+
+        if (version >= 1) {
+            localAddress = input.readString()
+            warp = input.readBoolean()
+        }
     }
 
     override fun clone(): MASQUEBean {
@@ -146,6 +160,7 @@ class MASQUEBean : AbstractBean() {
         other.enableTLS = enableTLS
         other.httpVersion = httpVersion
         other.disableVersionFallback = disableVersionFallback
+        other.warp = warp
         other.mtu = mtu
         other.allowInsecure = allowInsecure
         other.disableSNI = disableSNI

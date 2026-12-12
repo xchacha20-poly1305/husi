@@ -1,14 +1,28 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.fmt.masque
 
 import fr.husi.fmt.HttpVersion
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.buildHeader
+import fr.husi.fmt.listable
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.fmt.parseBoxTLS
 import fr.husi.fmt.parseHeader
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.listByLineOrComma
+
+internal const val MASQUE_WARP_PROTOCOL = "cf-connect-ip"
+internal const val MASQUE_WARP_PATH = "/"
+internal const val MASQUE_WARP_CONNECT_HOST = "cloudflareaccess.com"
+internal const val MASQUE_WARP_SNI = "consumer-masque.cloudflareclient.com"
+internal const val MASQUE_HTTP2_CONNECT_MODE_PLAIN = "plain"
+
+private const val HEADER_HOST = "Host"
+private const val HEADER_CF_CONNECT_PROTO = "cf-connect-proto"
+private const val HEADER_PQ_ENABLED = "pq-enabled"
+private const val HEADER_PQ_ENABLED_FALSE = "false"
 
 fun buildSingBoxEndpointMASQUEBean(bean: MASQUEBean): SingBoxOptions.Endpoint_MASQUEClientOptions {
     return SingBoxOptions.Endpoint_MASQUEClientOptions().apply {
@@ -17,17 +31,29 @@ fun buildSingBoxEndpointMASQUEBean(bean: MASQUEBean): SingBoxOptions.Endpoint_MA
         server_port = bean.serverPort
         username = bean.username.blankAsNull()
         password = bean.password.blankAsNull()
-        path = bean.path.blankAsNull()
-        headers = bean.headers.blankAsNull()?.let { raw ->
-            buildHeader(raw).toMutableMap().takeIf { it.isNotEmpty() }
+        val builtHeaders = bean.headers.blankAsNull()?.let { buildHeader(it).toMutableMap() }
+            ?: LinkedHashMap()
+        if (bean.warp) {
+            protocol = MASQUE_WARP_PROTOCOL
+            path = bean.path.blankAsNull() ?: MASQUE_WARP_PATH
+            http2_connect_mode = MASQUE_HTTP2_CONNECT_MODE_PLAIN
+            capsule_include_context_id = false
+            putHeaderIfAbsent(builtHeaders, HEADER_HOST, MASQUE_WARP_CONNECT_HOST)
+            putHeaderIfAbsent(builtHeaders, HEADER_CF_CONNECT_PROTO, MASQUE_WARP_PROTOCOL)
+            putHeaderIfAbsent(builtHeaders, HEADER_PQ_ENABLED, HEADER_PQ_ENABLED_FALSE)
+        } else {
+            path = bean.path.blankAsNull()
         }
+        headers = builtHeaders.takeIf { it.isNotEmpty() }
         version = bean.httpVersion
         disable_version_fallback = bean.disableVersionFallback
+        address = bean.localAddress.blankAsNull()?.listByLineOrComma()?.toMutableList()
         mtu = bean.mtu
         if (bean.enableTLS) {
             tls = SingBoxOptions.OutboundTLSOptions().apply {
                 enabled = true
                 server_name = bean.serverName.blankAsNull()
+                    ?: ifOrNull(bean.warp) { MASQUE_WARP_SNI }
                 if (bean.allowInsecure) insecure = true
                 if (bean.disableSNI) disable_sni = true
                 alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toMutableList()
@@ -66,19 +92,30 @@ fun buildSingBoxEndpointMASQUEBean(bean: MASQUEBean): SingBoxOptions.Endpoint_MA
 @Suppress("UNCHECKED_CAST")
 fun parseMASQUEEndpoint(json: JSONMap): MASQUEBean = MASQUEBean().apply {
     enableTLS = false
+    var parsedHeaders: MutableMap<String, MutableList<String>>? = null
     parseBoxOutbound(json) { key, value ->
         when (key) {
             "username" -> username = value.toString()
             "password" -> password = value.toString()
+            "protocol" -> if (value.toString() == MASQUE_WARP_PROTOCOL) {
+                warp = true
+            }
             "path" -> path = value.toString()
             "headers" -> (value as? Map<*, *>)?.let {
-                headers = parseHeader(it).map { entry ->
-                    entry.key + ":" + entry.value.joinToString(",")
-                }.joinToString("\n")
+                parsedHeaders = parseHeader(it).toMutableMap()
             }
 
             "version" -> httpVersion = masqueHttpVersion(value)
             "disable_version_fallback" -> disableVersionFallback = value.toString().toBoolean()
+            "http2_connect_mode" -> if (value.toString() == MASQUE_HTTP2_CONNECT_MODE_PLAIN) {
+                warp = true
+            }
+
+            "capsule_include_context_id" -> if (!value.toString().toBoolean()) {
+                warp = true
+            }
+
+            "address" -> localAddress = listable<String>(value)?.joinToString("\n").orEmpty()
             "mtu" -> value.toString().toIntOrNull()?.let { mtu = it }
 
             "tls" -> {
@@ -111,6 +148,44 @@ fun parseMASQUEEndpoint(json: JSONMap): MASQUEBean = MASQUEBean().apply {
                 }
             }
         }
+    }
+    if (warp) {
+        if (path == MASQUE_WARP_PATH) {
+            path = ""
+        }
+        if (serverName == MASQUE_WARP_SNI) {
+            serverName = ""
+        }
+        parsedHeaders?.let { headerMap ->
+            removeDefaultHeader(headerMap, HEADER_HOST.lowercase(), MASQUE_WARP_CONNECT_HOST)
+            removeDefaultHeader(headerMap, HEADER_CF_CONNECT_PROTO, MASQUE_WARP_PROTOCOL)
+            removeDefaultHeader(headerMap, HEADER_PQ_ENABLED, HEADER_PQ_ENABLED_FALSE)
+        }
+    }
+    parsedHeaders?.takeIf { it.isNotEmpty() }?.let { headerMap ->
+        headers = headerMap.map { (key, value) ->
+            key + ":" + value.joinToString(",")
+        }.joinToString("\n")
+    }
+}
+
+private fun putHeaderIfAbsent(
+    headers: MutableMap<String, MutableList<String>>,
+    name: String,
+    value: String,
+) {
+    if (headers.keys.none { it.equals(name, ignoreCase = true) }) {
+        headers[name] = mutableListOf(value)
+    }
+}
+
+private fun removeDefaultHeader(
+    headers: MutableMap<String, MutableList<String>>,
+    key: String,
+    defaultValue: String,
+) {
+    if (headers[key] == listOf(defaultValue)) {
+        headers.remove(key)
     }
 }
 

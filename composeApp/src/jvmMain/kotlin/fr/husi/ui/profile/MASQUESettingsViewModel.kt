@@ -23,7 +23,9 @@ internal data class MASQUEUiState(
     val headers: String = "",
     val httpVersion: Int = HttpVersion.HTTP_3,
     val disableVersionFallback: Boolean = false,
+    val warp: Boolean = false,
     val enableTLS: Boolean = true,
+    val localAddress: String = "",
     val mtu: Int = MASQUEBean.DEFAULT_MTU,
     val sni: String = "",
     val alpn: String = "",
@@ -50,6 +52,7 @@ internal data class MASQUEUiState(
         copy(
             httpVersion = httpVersion.fastCoerceAtMost(HttpVersion.HTTP_2),
             disableVersionFallback = false,
+            warp = false,
         )
     }
 }
@@ -75,7 +78,9 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
                 headers = headers,
                 httpVersion = httpVersion,
                 disableVersionFallback = disableVersionFallback,
+                warp = warp,
                 enableTLS = enableTLS,
+                localAddress = localAddress,
                 mtu = mtu,
                 sni = serverName,
                 alpn = alpn,
@@ -111,7 +116,9 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
         headers = state.headers
         httpVersion = state.httpVersion
         disableVersionFallback = state.disableVersionFallback
+        warp = state.warp
         enableTLS = state.enableTLS
+        localAddress = state.localAddress
         mtu = state.mtu
         serverName = state.sni
         alpn = state.alpn
@@ -176,8 +183,16 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
         uiState.update { it.copy(disableVersionFallback = disable).withTLSConstraints() }
     }
 
+    fun setWarp(warp: Boolean) {
+        uiState.update { it.copy(warp = warp).withTLSConstraints() }
+    }
+
     fun setEnableTLS(enable: Boolean) {
         uiState.update { it.copy(enableTLS = enable).withTLSConstraints() }
+    }
+
+    fun setLocalAddress(address: String) {
+        uiState.update { it.copy(localAddress = address) }
     }
 
     fun setMtu(mtu: Int) {

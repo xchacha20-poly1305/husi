@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable as KxsSerializable
 import kotlinx.serialization.json.JsonElement
 
 object SingBoxOptions {
-    // Generate on line +452
+    // Generate on line +465
 
     const val RULE_SET_TAG_PLACEHOLDER = "{tag}"
     const val RULE_SET_FILE_SUFFIX = ".srs"
@@ -646,6 +646,26 @@ object SingBoxOptions {
     }
 
     @KxsSerializable
+    open class APIDashboardOptions : SingBoxOption() {
+
+        @JvmField
+        var enabled: Boolean? = null
+
+        @JvmField
+        var path: String? = null
+
+        @JvmField
+        var download_url: String? = null
+
+        @JvmField
+        var http_client: HTTPClientOptions? = null
+
+        @JvmField
+        var update_interval: String? = null
+
+    }
+
+    @KxsSerializable
     open class DNSOptions : SingBoxOption() {
 
         // Generate note: nested type RawDNSOptions
@@ -726,26 +746,6 @@ object SingBoxOptions {
 
         @JvmField
         var timeout: String? = null
-
-    }
-
-    @KxsSerializable
-    open class APIDashboardOptions : SingBoxOption() {
-
-        @JvmField
-        var enabled: Boolean? = null
-
-        @JvmField
-        var path: String? = null
-
-        @JvmField
-        var download_url: String? = null
-
-        @JvmField
-        var http_client: HTTPClientOptions? = null
-
-        @JvmField
-        var update_interval: String? = null
 
     }
 
@@ -2186,7 +2186,7 @@ object SingBoxOptions {
         var network_strategy: String? = null
 
         @JvmField
-        var fallback_delay: Int? = null
+        var fallback_delay: Long? = null
 
         @JvmField
         var udp_disable_domain_unmapping: Boolean? = null
@@ -2276,7 +2276,7 @@ object SingBoxOptions {
         var network_strategy: String? = null
 
         @JvmField
-        var fallback_delay: Int? = null
+        var fallback_delay: Long? = null
 
         @JvmField
         var udp_disable_domain_unmapping: Boolean? = null
@@ -2874,9 +2874,6 @@ object SingBoxOptions {
 
         @JvmField
         var auto_redirect_reset_mark: Int? = null
-
-        @JvmField
-        var auto_redirect_tproxy_mark: Int? = null
 
         @JvmField
         var auto_redirect_nfqueue: Int? = null
@@ -5775,6 +5772,9 @@ object SingBoxOptions {
         var tls: OutboundTLSOptions? = null
 
         @JvmField
+        var protocol: String? = null
+
+        @JvmField
         var path: String? = null
 
         @JvmField
@@ -5785,6 +5785,15 @@ object SingBoxOptions {
 
         @JvmField
         var disable_version_fallback: Boolean? = null
+
+        @JvmField
+        var http2_connect_mode: String? = null
+
+        @JvmField
+        var capsule_include_context_id: Boolean? = null
+
+        @JvmField
+        var address: MutableList<String>? = null
 
         @JvmField
         var advertise_routes: MutableList<String>? = null

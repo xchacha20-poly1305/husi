@@ -18,19 +18,22 @@ class MASQUESettingsViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `setEnableTLS without tls should drop HTTP 3 and version fallback`() = runTest(dispatcher.scheduler) {
+    fun `setEnableTLS without tls should drop HTTP 3 version fallback and warp`() = runTest(dispatcher.scheduler) {
         val viewModel = newViewModel()
         advanceUntilIdle()
 
         viewModel.setHttpVersion(HttpVersion.HTTP_3)
         viewModel.setDisableVersionFallback(true)
+        viewModel.setWarp(true)
         assertEquals(HttpVersion.HTTP_3, viewModel.uiState.value.httpVersion)
         assertTrue(viewModel.uiState.value.disableVersionFallback)
+        assertTrue(viewModel.uiState.value.warp)
 
         viewModel.setEnableTLS(false)
 
         assertEquals(HttpVersion.HTTP_2, viewModel.uiState.value.httpVersion)
         assertFalse(viewModel.uiState.value.disableVersionFallback)
+        assertFalse(viewModel.uiState.value.warp)
     }
 
     @Test
@@ -54,5 +57,26 @@ class MASQUESettingsViewModelTest : MainDispatcherTest() {
         viewModel.setDisableVersionFallback(true)
 
         assertFalse(viewModel.uiState.value.disableVersionFallback)
+    }
+
+    @Test
+    fun `setWarp without tls should keep warp disabled`() = runTest(dispatcher.scheduler) {
+        val viewModel = newViewModel()
+        advanceUntilIdle()
+
+        viewModel.setEnableTLS(false)
+        viewModel.setWarp(true)
+
+        assertFalse(viewModel.uiState.value.warp)
+    }
+
+    @Test
+    fun `setLocalAddress should update state`() = runTest(dispatcher.scheduler) {
+        val viewModel = newViewModel()
+        advanceUntilIdle()
+
+        viewModel.setLocalAddress("172.16.0.2/32\n2606:4700:110::2/128")
+
+        assertEquals("172.16.0.2/32\n2606:4700:110::2/128", viewModel.uiState.value.localAddress)
     }
 }

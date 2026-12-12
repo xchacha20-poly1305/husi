@@ -27,11 +27,13 @@ import fr.husi.resources.cert_public_key_sha256
 import fr.husi.resources.certificates
 import fr.husi.resources.client_certificate
 import fr.husi.resources.client_key
+import fr.husi.resources.cloud
 import fr.husi.resources.code
 import fr.husi.resources.computer_cancel
 import fr.husi.resources.copyright
 import fr.husi.resources.directions_boat
 import fr.husi.resources.disable_version_fallback
+import fr.husi.resources.domain
 import fr.husi.resources.domino_mask
 import fr.husi.resources.ech
 import fr.husi.resources.ech_config
@@ -42,6 +44,8 @@ import fr.husi.resources.http_headers
 import fr.husi.resources.http_path
 import fr.husi.resources.lock
 import fr.husi.resources.lock_open
+import fr.husi.resources.masque_warp_mode
+import fr.husi.resources.masque_warp_mode_summary
 import fr.husi.resources.mtu
 import fr.husi.resources.mutual_tls
 import fr.husi.resources.nfc
@@ -74,6 +78,7 @@ import fr.husi.resources.username_opt
 import fr.husi.resources.utls_fingerprint
 import fr.husi.resources.vpn_key
 import fr.husi.resources.wb_sunny
+import fr.husi.resources.wireguard_local_address
 import fr.husi.ui.NavRoutes
 import me.zhanghai.compose.preference.ListPreferenceType
 import org.jetbrains.compose.resources.stringResource
@@ -222,9 +227,36 @@ private fun LazyListScope.masqueSettings(
                 MaskedIcon(Res.drawable.block, IconMaskColors.IconCoral)
             },
         )
+        SwitchPreference(
+            value = uiState.warp,
+            onValueChange = { viewModel.setWarp(it) },
+            enabled = uiState.enableTLS,
+            title = { Text(stringResource(Res.string.masque_warp_mode)) },
+            summary = { Text(stringResource(Res.string.masque_warp_mode_summary)) },
+            icon = {
+                MaskedIcon(Res.drawable.cloud, color = IconMaskColors.IconLightOrange)
+            },
+        )
     }
 
     preferenceGroup(key = "mtu") {
+        TextFieldPreference(
+            value = uiState.localAddress,
+            onValueChange = { viewModel.setLocalAddress(it) },
+            title = { Text(stringResource(Res.string.wireguard_local_address)) },
+            textToValue = { it },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.domain,
+                    color = IconMaskColors.IconLavender,
+                )
+            },
+            summary = { Text(contentOrUnset(uiState.localAddress)) },
+            valueToText = { it },
+            textField = { state, onOk ->
+                MultilineTextField(state, onOk)
+            },
+        )
         TextFieldPreference(
             value = uiState.mtu,
             onValueChange = { viewModel.setMtu(it) },
