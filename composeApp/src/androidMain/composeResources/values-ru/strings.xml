@@ -94,4 +94,6 @@
     <string name="taildrop_no_share_endpoint">Нет конечной точки Tailscale, которая может отправлять файлы</string>
     <string name="taildrop_sending">Отправка файлов</string>
     <string name="taildrop_notification_others">%1$s и ещё %2$d</string>
+    <string name="http_engine_allow_system_cert">Использовать системные сертификаты в HttpEngine</string>
+    <string name="http_engine_allow_system_cert_summary">Разрешить Android HttpEngine (Cronet) использовать системные корневые сертификаты независимо от выбранного центра сертификации. Если отключено, при выборе Mozilla, Chrome или пользовательских сертификатов используется OkHttp.</string>
 </resources>

@@ -305,4 +305,26 @@
         <item quantity="many">Получено %1$d файлов</item>
         <item quantity="other">Получено %1$d файлов</item>
     </plurals>
+    <string name="http_method">HTTP-метод</string>
+    <string name="tailscale_reauthenticate">Повторить аутентификацию</string>
+    <string name="smart_fixed">Закреплено</string>
+    <string name="smart_clear_fixed">Открепить узел</string>
+    <string name="smart_rank_most_used">Часто используется</string>
+    <string name="smart_rank_occasional_used">Иногда используется</string>
+    <string name="smart_rank_rarely_used">Редко используется</string>
+    <string name="smart_status">Статус Smart</string>
+    <string name="smart_block_normal">В норме</string>
+    <string name="smart_block_degraded">Ухудшен</string>
+    <string name="smart_block_blocked">Заблокирован</string>
+    <string name="smart_block_connection">Заблокировать соединение Smart</string>
+    <string name="smart_target">Цель Smart</string>
+    <string name="smart_wildcard_target">Цель по маске</string>
+    <string name="smart_exit_geoip">Выходной GeoIP</string>
+    <string name="smart_exit_asn">Выходной ASN</string>
+    <string name="terminal_copied_by_program">Скопировано удалённой программой</string>
+    <string name="terminal_paste_unsafe_title">Вставить текст?</string>
+    <string name="terminal_paste_unsafe_message">Содержит переносы строк или escape-последовательности, которые могут привести к выполнению команд.</string>
+    <string name="ikev2_transport">Транспорт</string>
+    <string name="ikev2_local_address">Локальный адрес</string>
+    <string name="ikev2_remote_address">Удалённый адрес</string>
 </resources>
