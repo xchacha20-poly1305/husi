@@ -40,6 +40,7 @@ import fr.husi.ui.tools.NetworkQualityScreen
 import fr.husi.ui.tools.NetworkScreen
 import fr.husi.ui.tools.RuleSetMatchScreen
 import fr.husi.ui.tools.StunScreen
+import fr.husi.ui.tools.WarpGenerateScreen
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.module.dsl.scopedOf
 import org.koin.dsl.module
@@ -333,6 +334,14 @@ internal val commonNavigationModule = module {
             val navigator = LocalNavigator.current
             RuleSetMatchScreen(
                 onBackPress = { navigator.popBackStack() },
+            )
+        }
+
+        navigation<NavRoutes.ToolsPage.WarpGenerate> { _ ->
+            val navigator = LocalNavigator.current
+            WarpGenerateScreen(
+                onBack = { navigator.popBackStack() },
+                onOpenProfileEditor = navigator::navigateTo,
             )
         }
 

@@ -624,4 +624,27 @@
     <string name="ikev2_post_quantum">Post-quantum key exchange</string>
     <string name="ikev2_post_quantum_preferred">Preferred</string>
     <string name="ikev2_post_quantum_required">Required</string>
+    <string name="warp_generate">WARP Config Generator</string>
+    <string name="warp_generate_summary">Register a Cloudflare WARP device and import a MASQUE or WireGuard profile</string>
+    <string name="warp_protocol_masque" translatable="false">MASQUE</string>
+    <string name="warp_protocol_wireguard" translatable="false">WireGuard</string>
+    <string name="warp_use_ipv6">Use IPv6 endpoint</string>
+    <string name="warp_license_label">WARP+ License (Optional)</string>
+    <string name="warp_jwt_label">Zero Trust JWT (Optional)</string>
+    <string name="warp_license_jwt_conflict">WARP+ license and Zero Trust JWT cannot be used together</string>
+    <string name="warp_accept_tos">I agree to the Cloudflare Terms of Service</string>
+    <string name="warp_tos_link">View Cloudflare Terms of Service</string>
+    <string name="warp_generate_action">Generate &amp; Import</string>
+    <string name="warp_imported_snackbar">WARP profile imported</string>
+    <string name="warp_imported_title">Imported: %1$s</string>
+    <string name="warp_device_id">Device ID</string>
+    <string name="warp_account_type">Account</string>
+    <string name="warp_account_free">Free</string>
+    <string name="warp_account_warp_plus" translatable="false">WARP+</string>
+    <string name="warp_account_zero_trust" translatable="false">Zero Trust</string>
+    <string name="warp_account_unknown">Unknown</string>
+    <string name="warp_selected_endpoint">Endpoint</string>
+    <string name="warp_alternate_endpoints">Alternate endpoints</string>
+    <string name="warp_fallback_tip">Tip: switch server to an endpoint supporting both QUIC/UDP and HTTP/2/TCP (e.g. %1$s) for automatic HTTP/3 to HTTP/2 fallback.</string>
+    <string name="warp_edit_profile">Edit profile</string>
 </resources>

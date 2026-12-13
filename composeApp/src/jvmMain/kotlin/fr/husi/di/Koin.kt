@@ -32,6 +32,7 @@ import fr.husi.ui.dashboard.DashboardNoticeTracker
 import fr.husi.ui.dashboard.asNoticeCounts
 import fr.husi.ui.openconnect.OpenConnectAuthController
 import fr.husi.ui.openvpn.OpenVPNAuthController
+import fr.husi.ui.tools.WarpApi
 import io.github.vinceglb.filekit.resolve
 import kotlinx.coroutines.flow.map
 import okhttp3.Call
@@ -69,6 +70,7 @@ private fun commonUiModule() = module {
     single<GitHubApi> { get<Retrofit>().create() }
     single<SIP008Api> { get<Retrofit>().create() }
     single<OpenOnlineConfigApi> { get<Retrofit>().create() }
+    single<WarpApi> { get<Retrofit>().create() }
     single<HttpFetcher> { RetrofitHttpFetcher(get()) }
     single<WebDAVClient> { RetrofitWebDAVClient(get()) }
     single { CoreVersionCache(coreClient = get()) }

@@ -564,4 +564,23 @@
     <string name="ikev2_post_quantum">后量子密钥交换</string>
     <string name="ikev2_post_quantum_preferred">优先</string>
     <string name="ikev2_post_quantum_required">强制</string>
+    <string name="warp_generate">WARP 配置生成</string>
+    <string name="warp_generate_summary">注册 Cloudflare WARP 设备并导入 MASQUE 或 WireGuard 配置</string>
+    <string name="warp_use_ipv6">使用 IPv6 端点</string>
+    <string name="warp_license_label">WARP+ 许可密钥（可选）</string>
+    <string name="warp_jwt_label">Zero Trust JWT（可选）</string>
+    <string name="warp_license_jwt_conflict">WARP+ 许可密钥与 Zero Trust JWT 不能同时使用</string>
+    <string name="warp_accept_tos">我同意 Cloudflare 服务条款</string>
+    <string name="warp_tos_link">查看 Cloudflare 服务条款</string>
+    <string name="warp_generate_action">生成并导入</string>
+    <string name="warp_imported_snackbar">已导入 WARP 配置</string>
+    <string name="warp_imported_title">已导入：%1$s</string>
+    <string name="warp_device_id">设备 ID</string>
+    <string name="warp_account_type">账号类型</string>
+    <string name="warp_account_free">免费版</string>
+    <string name="warp_account_unknown">未知</string>
+    <string name="warp_selected_endpoint">当前端点</string>
+    <string name="warp_alternate_endpoints">备用端点</string>
+    <string name="warp_fallback_tip">提示：将服务器改为同时支持 QUIC/UDP 与 HTTP/2/TCP 的端点（例如 %1$s）可启用 HTTP/3 到 HTTP/2 自动回退。</string>
+    <string name="warp_edit_profile">编辑配置</string>
 </resources>

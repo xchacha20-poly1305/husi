@@ -31,6 +31,7 @@ sealed class NavRoutes : NavKey {
                         subclass(ToolsPage.VPNScanner::class, ToolsPage.VPNScanner.serializer())
                         subclass(ToolsPage.NetworkQuality::class, ToolsPage.NetworkQuality.serializer())
                         subclass(ToolsPage.RuleSetMatch::class, ToolsPage.RuleSetMatch.serializer())
+                        subclass(ToolsPage.WarpGenerate::class, ToolsPage.WarpGenerate.serializer())
                         subclass(About::class, About.serializer())
                         subclass(Libraries::class, Libraries.serializer())
                         subclass(ProfileEditor::class, ProfileEditor.serializer())
@@ -115,6 +116,9 @@ sealed class NavRoutes : NavKey {
 
         @Serializable
         data object RuleSetMatch : ToolsPage()
+
+        @Serializable
+        data object WarpGenerate : ToolsPage()
 
     }
 
