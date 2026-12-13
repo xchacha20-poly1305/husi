@@ -21,7 +21,8 @@ func (s *Service) SetPluginFatalHandler(handler PluginFatalHandler) {
 	s.pluginFatalHandler = handler
 }
 
-func (s *Service) StartService(request []byte, pluginWorkingDir string) error {
+//ffi:async
+func (s *Service) StartService(ctx context.Context, request []byte, pluginWorkingDir string) error {
 	req := &husiv1.StartServiceRequest{}
 	err := proto.Unmarshal(request, req)
 	if err != nil {
@@ -38,18 +39,27 @@ func (s *Service) StartService(request []byte, pluginWorkingDir string) error {
 	s.closePluginPoolLocked()
 	s.access.Unlock()
 
-	err = host.StartOrReload(context.Background(), req.GetConfig())
+	err = host.StartOrReload(ctx, req.GetConfig())
 	if err != nil {
 		return err
 	}
 
 	if len(req.GetPlugins()) > 0 {
+		if err := ctx.Err(); err != nil {
+			_ = host.CloseService(C.FatalStopTimeout)
+			return err
+		}
 		pool := pluginpool.NewPluginPool(pluginWorkingDir, s.handlePluginFatal)
 		err := pool.StartAll(req.GetPlugins())
 		if err != nil {
 			_ = pool.Close()
 			_ = host.CloseService(C.FatalStopTimeout)
 			return E.Cause(err, "start plugins")
+		}
+		if err := ctx.Err(); err != nil {
+			_ = pool.Close()
+			_ = host.CloseService(C.FatalStopTimeout)
+			return err
 		}
 		s.access.Lock()
 		running := s.host != nil && s.host.HasInstance()

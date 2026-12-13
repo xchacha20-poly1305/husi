@@ -2,13 +2,12 @@ package libcore
 
 import (
 	"context"
-	"errors"
 	"net/netip"
-	"strings"
 	"syscall"
 
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/dns"
+	"github.com/sagernet/sing/common"
 	E "github.com/sagernet/sing/common/exceptions"
 	M "github.com/sagernet/sing/common/metadata"
 	N "github.com/sagernet/sing/common/network"
@@ -17,57 +16,25 @@ import (
 	"github.com/xchacha20-poly1305/husi/libcore/v2/ipprobe"
 )
 
+type LocalDNSExchangeResult struct {
+	Message []byte
+	Rcode   int32
+	Errno   int32
+}
+
+type LocalDNSLookupResult struct {
+	Addresses []string
+	Rcode     int32
+	Errno     int32
+}
+
 type LocalDNSTransport interface {
 	Raw() bool
-	Lookup(ctx *ExchangeContext, network string, domain string) error
-	Exchange(ctx *ExchangeContext, message []byte) error
+	Lookup(ctx context.Context, network string, domain string) (LocalDNSLookupResult, error)
+	Exchange(ctx context.Context, message []byte) (LocalDNSExchangeResult, error)
 }
 
 var _ ipprobe.Resolver = platformIPResolver{}
-
-type Func interface {
-	Invoke() error
-}
-
-type ExchangeContext struct {
-	context   context.Context
-	message   mDNS.Msg
-	addresses []netip.Addr
-	error     error
-}
-
-func (c *ExchangeContext) OnCancel(callback Func) {
-	go func() {
-		<-c.context.Done()
-		_ = callback.Invoke()
-	}()
-}
-
-func (c *ExchangeContext) Success(result string) {
-	var addresses []netip.Addr
-	for address := range strings.SplitSeq(result, "\n") {
-		if address == "" {
-			continue
-		}
-		addresses = append(addresses, M.ParseSocksaddrHostPort(address, 0).Unwrap().Addr)
-	}
-	c.addresses = addresses
-}
-
-func (c *ExchangeContext) RawSuccess(result []byte) {
-	err := c.message.Unpack(result)
-	if err != nil {
-		c.error = E.Cause(err, "parse response")
-	}
-}
-
-func (c *ExchangeContext) ErrorCode(code int32) {
-	c.error = dns.RcodeError(code)
-}
-
-func (c *ExchangeContext) ErrnoCode(code int32) {
-	c.error = syscall.Errno(code)
-}
 
 type platformIPResolver struct {
 	transport LocalDNSTransport
@@ -85,43 +52,41 @@ func exchangePlatformDNS(ctx context.Context, transport LocalDNSTransport, messa
 	if err != nil {
 		return nil, err
 	}
-	response := &ExchangeContext{context: ctx}
-	done := make(chan error, 1)
-	go func() {
-		exchangeErr := transport.Exchange(response, messageBytes)
-		if exchangeErr == nil {
-			exchangeErr = response.error
-		}
-		done <- exchangeErr
-	}()
-	select {
-	case err = <-done:
-		if rcode, isRcode := errors.AsType[dns.RcodeError](err); isRcode {
-			return dns.FixedResponseStatus(message, int(rcode)), nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		return &response.message, nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	result, err := transport.Exchange(ctx, messageBytes)
+	if err != nil {
+		return nil, err
 	}
+	if result.Errno != 0 {
+		return nil, syscall.Errno(result.Errno)
+	}
+	if result.Rcode != 0 {
+		return nil, dns.RcodeError(result.Rcode)
+	}
+	var response mDNS.Msg
+	err = response.Unpack(result.Message)
+	if err != nil {
+		return nil, E.Cause(err, "parse response")
+	}
+	return &response, nil
+}
+
+func lookupPlatformDNS(ctx context.Context, transport LocalDNSTransport, network string, domain string) ([]netip.Addr, error) {
+	result, err := transport.Lookup(ctx, network, domain)
+	if err != nil {
+		return nil, err
+	}
+	if result.Errno != 0 {
+		return nil, syscall.Errno(result.Errno)
+	}
+	if result.Rcode != 0 {
+		return nil, dns.RcodeError(result.Rcode)
+	}
+	addresses := common.Filter(common.Map(result.Addresses, func(it string) netip.Addr {
+		return M.ParseSocksaddrHostPort(it, 0).Unwrap().Addr
+	}), netip.Addr.IsValid)
+	return addresses, nil
 }
 
 func (r platformIPResolver) Lookup(ctx context.Context, domain string, _ adapter.DNSQueryOptions) ([]netip.Addr, error) {
-	response := &ExchangeContext{context: ctx}
-	done := make(chan error, 1)
-	go func() {
-		lookupErr := r.transport.Lookup(response, N.NetworkIP, domain)
-		if lookupErr == nil {
-			lookupErr = response.error
-		}
-		done <- lookupErr
-	}()
-	select {
-	case err := <-done:
-		return response.addresses, err
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	}
+	return lookupPlatformDNS(ctx, r.transport, N.NetworkIP, domain)
 }

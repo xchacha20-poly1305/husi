@@ -28,46 +28,6 @@ DESKTOP_TARGETS=""
 EXTERNAL_DARWIN_SDKROOT="${DARWIN_SDKROOT:-${SDKROOT:-}}"
 EXTERNAL_MACOSX_DEPLOYMENT_TARGET="${DARWIN_MACOSX_DEPLOYMENT_TARGET:-${MACOSX_DEPLOYMENT_TARGET:-}}"
 DARWIN_SDKROOT="$EXTERNAL_DARWIN_SDKROOT"
-ANDROID_MIN_API=24
-
-# gomobile only recognizes SDK platforms named android-<N>: an SDK that holds
-# nothing but minor releases such as android-37.2 looks empty to it. Build a
-# shadow SDK that links every entry of the real one, except that platforms/
-# holds only the newest platform at or above the minimum API, under its major
-# number. Prints the shadow SDK path.
-make_gomobile_android_home() {
-    local sdk="${ANDROID_HOME:-}"
-    local best_dir=""
-    local best_version=""
-    local platform_dir
-    local version
-    local entry
-    local shadow
-
-    for platform_dir in "$sdk"/platforms/android-*; do
-        [ -f "$platform_dir/android.jar" ] || continue
-        version="${platform_dir##*/android-}"
-        [[ "$version" =~ ^[0-9]+(\.[0-9]+)?$ ]] || continue
-        [ "${version%%.*}" -ge "$ANDROID_MIN_API" ] || continue
-        if [ -z "$best_version" ] || [ "$(printf '%s\n%s\n' "$best_version" "$version" | sort -V | tail -n 1)" == "$version" ]; then
-            best_dir="$platform_dir"
-            best_version="$version"
-        fi
-    done
-    if [ -z "$best_dir" ]; then
-        echo "No Android SDK platform with API >= $ANDROID_MIN_API under ${sdk:-\$ANDROID_HOME}/platforms" >&2
-        return 1
-    fi
-
-    shadow="$(mktemp -d)"
-    for entry in "$sdk"/*; do
-        [ "${entry##*/}" == "platforms" ] && continue
-        ln -s "$entry" "$shadow/${entry##*/}"
-    done
-    mkdir "$shadow/platforms"
-    ln -s "$best_dir" "$shadow/platforms/android-${best_version%%.*}"
-    echo "$shadow"
-}
 
 resolve_host_desktop_target() {
     local host_os
@@ -316,11 +276,6 @@ if [ -n "$DESKTOP_TARGETS" ] && [ "$BUILD_DESKTOP" != "1" ] && [ "$BUILD_ANDROID
     BUILD_DESKTOP=1
 fi
 
-if [ "$BUILD_ANDROID" == "1" ]; then
-    # gomobile runs the gobind on PATH: install both at the versions go.mod pins.
-    go install tool
-fi
-
 box_version="$(go list -m -f '{{.Version}}' github.com/sagernet/sing-box)"
 if [ -z "$box_version" ]; then
     echo "Unable to determine sing-box version from go.mod" >&2
@@ -336,30 +291,19 @@ common_ldflags="-X github.com/sagernet/sing-box/constant.Version=${box_version} 
 # husi-core reports the husi release it belongs to.
 desktop_ldflags="$common_ldflags -X main.version=${husi_version}"
 
-GOMOBILE_ANDROID_ARGS=(
-    bind
-    -target=android
-    -androidapi
-    "$ANDROID_MIN_API"
-    -v
-    -trimpath
-    -buildvcs=false
-    -javapkg="fr.husi"
-    -ldflags="$common_ldflags"
-    -tags="$BUILD_TAGS"
-)
-
 if [ "$BUILD_ANDROID" == "1" ]; then
-    if [ -f libcore.aar ]; then
-        rm -f libcore.aar
+    if ! command -v kotlinc >/dev/null 2>&1; then
+        echo "kotlinc (>= 2.2) is required on PATH to build Android bindings with sing-ffi" >&2
+        exit 1
     fi
-    if [ -f libcore-sources.jar ]; then
-        rm -f libcore-sources.jar
+    # Distro packages (e.g. Arch Linux) install /usr/bin/kotlinc as a shell wrapper
+    # rather than a symlink into the Kotlin distribution, so sing-ffi cannot find
+    # kotlinx-coroutines-core-jvm.jar relative to kotlinc unless KOTLIN_HOME is set.
+    if [ -z "${KOTLIN_HOME:-}" ] && [ -f /usr/share/kotlin/lib/kotlinx-coroutines-core-jvm.jar ]; then
+        export KOTLIN_HOME=/usr/share/kotlin
     fi
-    # -buildvcs require: https://github.com/SagerNet/gomobile/commit/6bc27c2027e816ac1779bf80058b1a7710dad260
-    gomobile_android_home="$(make_gomobile_android_home)" || exit 1
-    trap 'rm -rf "${gomobile_android_home:?}"' EXIT
-    ANDROID_HOME="$gomobile_android_home" gomobile "${GOMOBILE_ANDROID_ARGS[@]}" . || exit 1
+    rm -f libcore.aar
+    go tool sing-ffi build --set "BOX_VERSION=${box_version}" ffi.json || exit 1
 fi
 
 if [ "$BUILD_DESKTOP" == "1" ]; then

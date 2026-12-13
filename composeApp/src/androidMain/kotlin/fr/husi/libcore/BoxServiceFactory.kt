@@ -10,7 +10,7 @@ import io.github.vinceglb.filekit.resolve
 
 fun createBoxService(isBgProcess: Boolean): Service? {
     return if (isBgProcess) {
-        val service = Libcore.newService(BuildConfig.VERSION_NAME, AndroidPlatformInterface())
+        val service = checkNotNull(newService(BuildConfig.VERSION_NAME, AndroidPlatformInterface()))
         // Same parent directory StartService uses for the long-lived pool; URL
         // tests create transient subdirs under it via pluginpool.RunWithPlugins.
         val pluginDir = resolveAndroidRepository().noBackupFilesDir.resolve("plugin")
@@ -24,11 +24,11 @@ fun createBoxService(isBgProcess: Boolean): Service? {
 
 fun loadCA(provider: Int) {
     val certOption = when (provider) {
-        CertProvider.SYSTEM -> Libcore.CertSystem
-        CertProvider.MOZILLA -> Libcore.CertMozilla
-        CertProvider.SYSTEM_AND_USER -> Libcore.CertWithUserTrust
-        CertProvider.CHROME -> Libcore.CertChrome
-        else -> Libcore.CertSystem
+        CertProvider.SYSTEM -> CertSystem
+        CertProvider.MOZILLA -> CertMozilla
+        CertProvider.SYSTEM_AND_USER -> CertWithUserTrust
+        CertProvider.CHROME -> CertChrome
+        else -> CertSystem
     }
-    Libcore.setupRootCA(certOption)
+    setupRootCA(certOption)
 }

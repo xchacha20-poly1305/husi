@@ -17,7 +17,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.coroutines.Continuation
 import kotlin.reflect.KMutableProperty0
 import kotlin.reflect.KProperty
 import kotlin.reflect.KProperty0
@@ -56,20 +55,6 @@ fun String.unUrlSafe(): String {
         URLDecoder.decode(this, "UTF-8")
     } catch (_: Exception) {
         this
-    }
-}
-
-fun <T> Continuation<T>.resumeOnce(value: T) {
-    try {
-        resumeWith(Result.success(value))
-    } catch (_: IllegalStateException) {
-    }
-}
-
-fun <T> Continuation<T>.resumeWithExceptionOnce(exception: Throwable) {
-    try {
-        resumeWith(Result.failure(exception))
-    } catch (_: IllegalStateException) {
     }
 }
 

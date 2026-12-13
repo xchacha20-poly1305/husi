@@ -129,9 +129,6 @@ func (p *platformTransport) Exchange(ctx context.Context, message *mDNS.Msg) (*m
 	if localResponse != nil {
 		return localResponse, nil
 	}
-	response := &ExchangeContext{
-		context: ctx,
-	}
 	if p.iif.Raw() {
 		return exchangePlatformDNS(ctx, p.iif, message)
 	}
@@ -146,23 +143,11 @@ func (p *platformTransport) Exchange(ctx context.Context, message *mDNS.Msg) (*m
 	default:
 		return nil, E.New("only IP queries are supported by current version of Android")
 	}
-	done := make(chan error, 1)
-	go func() {
-		lookupErr := p.iif.Lookup(response, network, question.Name)
-		if lookupErr == nil {
-			lookupErr = response.error
-		}
-		done <- lookupErr
-	}()
-	select {
-	case err := <-done:
-		if err != nil {
-			return nil, err
-		}
-		return dns.FixedResponse(message.Id, question, response.addresses, C.DefaultDNSTTL), nil
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	addresses, err := lookupPlatformDNS(ctx, p.iif, network, question.Name)
+	if err != nil {
+		return nil, err
 	}
+	return dns.FixedResponse(message.Id, question, addresses, C.DefaultDNSTTL), nil
 }
 
 func (p *platformTransport) ExchangeAsync(ctx context.Context, message *mDNS.Msg, callback func(response *mDNS.Msg, err error)) {

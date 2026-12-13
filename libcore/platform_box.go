@@ -111,13 +111,12 @@ func (w *boxPlatformInterfaceWrapper) UsePlatformNetworkInterfaces() bool {
 }
 
 func (w *boxPlatformInterfaceWrapper) NetworkInterfaces() ([]adapter.NetworkInterface, error) {
-	interfaceIterator, err := w.iif.GetInterfaces()
+	rawInterfaces, err := w.iif.GetInterfaces()
 	if err != nil {
 		return nil, err
 	}
-	interfaces := make([]adapter.NetworkInterface, 0, interfaceIterator.Length())
-	for interfaceIterator.HasNext() {
-		netInterface := interfaceIterator.Next()
+	interfaces := make([]adapter.NetworkInterface, 0, len(rawInterfaces))
+	for _, netInterface := range rawInterfaces {
 		// w.defaultInterfaceAccess.Lock()
 		// isDefault := w.defaultInterface != nil && int(netInterface.Index) == w.defaultInterface.Index
 		// w.defaultInterfaceAccess.Unlock()
@@ -125,11 +124,11 @@ func (w *boxPlatformInterfaceWrapper) NetworkInterfaces() ([]adapter.NetworkInte
 			Index:            int(netInterface.Index),
 			MTU:              int(netInterface.MTU),
 			Name:             netInterface.Name,
-			Addresses:        common.Map(iteratorToArray[string](netInterface.Addresses), netip.MustParsePrefix),
+			Addresses:        common.Map(netInterface.Addresses, netip.MustParsePrefix),
 			Flags:            linkFlags(uint32(netInterface.Flags)),
 			Type:             C.InterfaceType(netInterface.Type),
-			DNSServers:       iteratorToArray[string](netInterface.DNSServer),
-			DNSSearchDomains: iteratorToArray[string](netInterface.DNSSearchDomain),
+			DNSServers:       netInterface.DNSServer,
+			DNSSearchDomains: netInterface.DNSSearchDomain,
 			Expensive:        netInterface.Metered, /*|| isDefault && w.isExpensive*/
 			Constrained:      false,                // Not for Android
 		})
@@ -145,19 +144,16 @@ func (w *boxPlatformInterfaceWrapper) RequestPermissionForWIFIState() error {
 	return nil
 }
 
-type WIFIState interface {
-	GetSSID() string
-	GetBSSID() string
+type WIFIState struct {
+	SSID  string
+	BSSID string
 }
 
 func (w *boxPlatformInterfaceWrapper) ReadWIFIState(ctx context.Context) adapter.WIFIState {
 	wifiState := w.iif.ReadWIFIState()
-	if wifiState == nil {
-		return adapter.WIFIState{}
-	}
 	return adapter.WIFIState{
-		SSID:  wifiState.GetSSID(),
-		BSSID: wifiState.GetBSSID(),
+		SSID:  wifiState.SSID,
+		BSSID: wifiState.BSSID,
 	}
 }
 
@@ -168,15 +164,8 @@ func (w *boxPlatformInterfaceWrapper) UsePlatformConnectionOwnerFinder() bool {
 }
 
 type ConnectionOwner struct {
-	UserId              int32
-	androidPackageNames []string
-}
-
-func NewConnectionOwner(userId int32, androidPackageNames StringIterator) *ConnectionOwner {
-	return &ConnectionOwner{
-		UserId:              userId,
-		androidPackageNames: iteratorToArray(androidPackageNames),
-	}
+	UserId       int32
+	PackageNames []string
 }
 
 func (w *boxPlatformInterfaceWrapper) FindConnectionOwner(request *adapter.FindConnectionOwnerRequest) (*adapter.ConnectionOwner, error) {
@@ -186,7 +175,7 @@ func (w *boxPlatformInterfaceWrapper) FindConnectionOwner(request *adapter.FindC
 	}
 	return &adapter.ConnectionOwner{
 		UserId:       result.UserId,
-		PackageNames: result.androidPackageNames,
+		PackageNames: result.PackageNames,
 		// ProcessPaths: not available in Android.
 	}, nil
 }

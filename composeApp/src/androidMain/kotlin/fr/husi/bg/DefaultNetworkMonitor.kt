@@ -2,7 +2,7 @@ package fr.husi.bg
 
 import android.annotation.SuppressLint
 import android.net.Network
-import fr.husi.libcore.InterfaceUpdateListener
+import fr.husi.libcore.InterfaceUpdateListenerRef
 import fr.husi.repository.resolveAndroidRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,8 +20,10 @@ object DefaultNetworkMonitor {
     @Volatile
     var defaultNetwork: Network? = null
 
+    private val listenerLock = Any()
+
     @Volatile
-    private var listener: InterfaceUpdateListener? = null
+    private var listener: CloseableLease<InterfaceUpdateListenerRef>? = null
     private val access = Mutex()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -44,8 +46,10 @@ object DefaultNetworkMonitor {
         access.withLock {
             if (refCount == 0) return
             if (--refCount > 0) return
-            retryJob?.cancel()
-            retryJob = null
+            synchronized(listenerLock) {
+                retryJob?.cancel()
+                retryJob = null
+            }
             AndroidDefaultNetworkListener.stop(this)
         }
     }
@@ -67,43 +71,77 @@ object DefaultNetworkMonitor {
         return AndroidDefaultNetworkListener.get()
     }
 
-    fun setListener(listener: InterfaceUpdateListener?) {
-        this.listener = listener
-        retryJob?.cancel()
-        retryJob = null
-        if (listener == null) return
+    fun setListener(listener: InterfaceUpdateListenerRef?) {
+        val previous: CloseableLease<InterfaceUpdateListenerRef>?
+        val current: CloseableLease<InterfaceUpdateListenerRef>?
+        synchronized(listenerLock) {
+            previous = this.listener
+            if (previous != null && previous.value === listener) {
+                return
+            }
+            current = listener?.let(::CloseableLease)
+            this.listener = current
+            retryJob?.cancel()
+            retryJob = null
+        }
+        previous?.close()
+        if (current == null) return
         val network = defaultNetwork
-        if (tryUpdateDefaultInterface(listener, network)) return
-        retryJob = scope.launch {
-            retryDefaultInterfaceUpdate(listener, network)
+        if (tryUpdateDefaultInterface(current, network)) return
+        synchronized(listenerLock) {
+            if (this.listener !== current) return
+            retryJob = scope.launch {
+                retryDefaultInterfaceUpdate(current, network)
+            }
+        }
+    }
+
+    fun clearListener(listener: InterfaceUpdateListenerRef?) {
+        val previous: CloseableLease<InterfaceUpdateListenerRef>?
+        synchronized(listenerLock) {
+            previous = this.listener
+            this.listener = null
+            retryJob?.cancel()
+            retryJob = null
+        }
+        previous?.close()
+        if (listener != null && listener !== previous?.value) {
+            listener.close()
         }
     }
 
     private suspend fun checkDefaultInterfaceUpdate(newNetwork: Network?) {
-        retryJob?.cancel()
-        retryJob = null
-        val listener = listener ?: return
-        if (tryUpdateDefaultInterface(listener, newNetwork)) return
-        retryDefaultInterfaceUpdate(listener, newNetwork)
+        val lease = synchronized(listenerLock) {
+            retryJob?.cancel()
+            retryJob = null
+            listener
+        } ?: return
+        if (tryUpdateDefaultInterface(lease, newNetwork)) return
+        retryDefaultInterfaceUpdate(lease, newNetwork)
     }
 
     private suspend fun retryDefaultInterfaceUpdate(
-        listener: InterfaceUpdateListener,
+        lease: CloseableLease<InterfaceUpdateListenerRef>,
         newNetwork: Network?,
     ) {
         for (attempt in 1 until 10) {
             delay(100.milliseconds)
-            if (this.listener !== listener || defaultNetwork != newNetwork) return
-            if (tryUpdateDefaultInterface(listener, newNetwork)) return
+            if (lease.isClosed || this.listener !== lease || defaultNetwork != newNetwork) return
+            if (tryUpdateDefaultInterface(lease, newNetwork)) return
         }
     }
 
     private fun tryUpdateDefaultInterface(
-        listener: InterfaceUpdateListener,
+        lease: CloseableLease<InterfaceUpdateListenerRef>,
         newNetwork: Network?,
     ): Boolean {
+        if (lease.isClosed) return true
         if (newNetwork == null) {
-            listener.updateDefaultInterface("", -1)
+            lease.use {
+                val _ = runCatching {
+                    it.updateDefaultInterface("", -1)
+                }
+            }
             return true
         }
         val repo = resolveAndroidRepository()
@@ -114,7 +152,47 @@ object DefaultNetworkMonitor {
         } catch (_: Exception) {
             return false
         }
-        listener.updateDefaultInterface(interfaceName, interfaceIndex)
+        lease.use {
+            val _ = runCatching {
+                it.updateDefaultInterface(interfaceName, interfaceIndex)
+            }
+        }
         return true
+    }
+}
+
+internal class CloseableLease<T : AutoCloseable>(val value: T) {
+    private var active = 1
+
+    @Volatile
+    var isClosed = false
+        private set
+
+    fun <R> use(block: (T) -> R): R? {
+        synchronized(this) {
+            if (isClosed) return null
+            active++
+        }
+        return try {
+            block(value)
+        } finally {
+            val shouldClose = synchronized(this) {
+                --active == 0
+            }
+            if (shouldClose) {
+                value.close()
+            }
+        }
+    }
+
+    fun close() {
+        val shouldClose = synchronized(this) {
+            if (isClosed) return
+            isClosed = true
+            --active == 0
+        }
+        if (shouldClose) {
+            value.close()
+        }
     }
 }

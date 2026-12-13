@@ -6,18 +6,17 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.system.ErrnoException
 import androidx.annotation.RequiresApi
-import fr.husi.ktx.resumeOnce
-import fr.husi.ktx.resumeWithExceptionOnce
-import fr.husi.libcore.ExchangeContext
+import fr.husi.libcore.LocalDNSExchangeResult
+import fr.husi.libcore.LocalDNSLookupResult
 import fr.husi.libcore.LocalDNSTransport
 import fr.husi.repository.resolveAndroidRepository
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.net.InetAddress
 import java.net.UnknownHostException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 object LocalResolver : LocalDNSTransport {
 
@@ -39,116 +38,162 @@ object LocalResolver : LocalDNSTransport {
         }
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    override fun exchange(ctx: ExchangeContext, message: ByteArray) {
+    override suspend fun exchange(message: ByteArray): LocalDNSExchangeResult {
         val defaultNetwork = DefaultNetworkMonitor.defaultNetwork ?: error("missing default interface")
-        return runBlocking {
-            suspendCancellableCoroutine { continuation ->
-                val signal = CancellationSignal()
-                ctx.onCancel {
-                    signal.cancel()
-                    continuation.resumeWithExceptionOnce(CancellationException())
-                }
-                val callback = object : DnsResolver.Callback<ByteArray> {
-                    override fun onAnswer(answer: ByteArray, rcode: Int) {
-                        if (rcode == 0) {
-                            ctx.rawSuccess(answer)
-                        } else {
-                            ctx.errorCode(rcode)
-                        }
-                        continuation.resumeOnce(Unit)
+        return suspendCancellableCoroutine { continuation ->
+            val signal = CancellationSignal()
+            continuation.invokeOnCancellation { signal.cancel() }
+            val callback = object : DnsResolver.Callback<ByteArray> {
+                override fun onAnswer(answer: ByteArray, rcode: Int) {
+                    if (!continuation.isActive) return
+                    if (rcode == 0) {
+                        continuation.resume(
+                            LocalDNSExchangeResult(
+                                message = answer,
+                                rcode = 0,
+                                errno = 0,
+                            ),
+                        )
+                    } else {
+                        continuation.resume(
+                            LocalDNSExchangeResult(
+                                message = ByteArray(0),
+                                rcode = rcode,
+                                errno = 0,
+                            ),
+                        )
                     }
+                }
 
-                    override fun onError(error: DnsResolver.DnsException) {
-                        when (val cause = error.cause) {
-                            is ErrnoException -> {
-                                ctx.errnoCode(cause.errno)
-                                continuation.resumeOnce(Unit)
-                                return
-                            }
+                override fun onError(error: DnsResolver.DnsException) {
+                    if (!continuation.isActive) return
+                    when (val cause = error.cause) {
+                        is ErrnoException -> {
+                            continuation.resume(
+                                LocalDNSExchangeResult(
+                                    message = ByteArray(0),
+                                    rcode = 0,
+                                    errno = cause.errno,
+                                ),
+                            )
+                            return
                         }
-                        continuation.resumeWithExceptionOnce(error)
                     }
+                    continuation.resumeWithException(error)
                 }
-                resolverInstance!!.rawQuery(
-                    defaultNetwork,
-                    message,
-                    DnsResolver.FLAG_NO_RETRY,
-                    Dispatchers.IO.asExecutor(),
-                    signal,
-                    callback,
-                )
             }
+            resolverInstance!!.rawQuery(
+                defaultNetwork,
+                message,
+                DnsResolver.FLAG_NO_RETRY,
+                Dispatchers.IO.asExecutor(),
+                signal,
+                callback,
+            )
         }
     }
 
-    override fun lookup(ctx: ExchangeContext, network: String, domain: String) {
+    override suspend fun lookup(network: String, domain: String): LocalDNSLookupResult {
         val defaultNetwork = DefaultNetworkMonitor.defaultNetwork ?: error("missing default interface")
-        return runBlocking {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                suspendCancellableCoroutine { continuation ->
-                    val signal = CancellationSignal()
-                    ctx.onCancel {
-                        signal.cancel()
-                        continuation.resumeWithExceptionOnce(CancellationException())
-                    }
-                    val callback = object : DnsResolver.Callback<Collection<InetAddress>> {
-                        override fun onAnswer(answer: Collection<InetAddress>, rcode: Int) {
-                            if (rcode == 0) {
-                                ctx.success(
-                                    (answer as Collection<InetAddress?>).mapNotNull { it?.hostAddress }
-                                        .joinToString("\n"),
-                                )
-                            } else {
-                                ctx.errorCode(rcode)
-                            }
-                            continuation.resumeOnce(Unit)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return suspendCancellableCoroutine { continuation ->
+                val signal = CancellationSignal()
+                continuation.invokeOnCancellation { signal.cancel() }
+                val callback = object : DnsResolver.Callback<Collection<InetAddress>> {
+                    override fun onAnswer(answer: Collection<InetAddress>, rcode: Int) {
+                        if (!continuation.isActive) return
+                        if (rcode == 0) {
+                            continuation.resume(
+                                LocalDNSLookupResult(
+                                    addresses = answer.mapNotNull { it.hostAddress },
+                                    rcode = 0,
+                                    errno = 0,
+                                ),
+                            )
+                        } else {
+                            continuation.resume(
+                                LocalDNSLookupResult(
+                                    addresses = emptyList(),
+                                    rcode = rcode,
+                                    errno = 0,
+                                ),
+                            )
                         }
+                    }
 
-                        override fun onError(error: DnsResolver.DnsException) {
-                            when (val cause = error.cause) {
-                                is ErrnoException -> {
-                                    ctx.errnoCode(cause.errno)
-                                    continuation.resumeOnce(Unit)
-                                    return
-                                }
+                    override fun onError(error: DnsResolver.DnsException) {
+                        if (!continuation.isActive) return
+                        when (val cause = error.cause) {
+                            is ErrnoException -> {
+                                continuation.resume(
+                                    LocalDNSLookupResult(
+                                        addresses = emptyList(),
+                                        rcode = 0,
+                                        errno = cause.errno,
+                                    ),
+                                )
+                                return
                             }
-                            continuation.resumeWithExceptionOnce(error)
                         }
-                    }
-                    val type = when {
-                        network.endsWith("4") -> DnsResolver.TYPE_A
-                        network.endsWith("6") -> DnsResolver.TYPE_AAAA
-                        else -> null
-                    }
-                    if (type != null) {
-                        resolverInstance!!.query(
-                            defaultNetwork,
-                            domain,
-                            type,
-                            DnsResolver.FLAG_NO_RETRY,
-                            Dispatchers.IO.asExecutor(),
-                            signal,
-                            callback,
-                        )
-                    } else {
-                        resolverInstance!!.query(
-                            defaultNetwork,
-                            domain,
-                            DnsResolver.FLAG_NO_RETRY,
-                            Dispatchers.IO.asExecutor(),
-                            signal,
-                            callback,
-                        )
+                        continuation.resumeWithException(error)
                     }
                 }
-            } else {
-                val answer = try {
-                    defaultNetwork.getAllByName(domain)
+                val type = when {
+                    network.endsWith("4") -> DnsResolver.TYPE_A
+                    network.endsWith("6") -> DnsResolver.TYPE_AAAA
+                    else -> null
+                }
+                if (type != null) {
+                    resolverInstance!!.query(
+                        defaultNetwork,
+                        domain,
+                        type,
+                        DnsResolver.FLAG_NO_RETRY,
+                        Dispatchers.IO.asExecutor(),
+                        signal,
+                        callback,
+                    )
+                } else {
+                    resolverInstance!!.query(
+                        defaultNetwork,
+                        domain,
+                        DnsResolver.FLAG_NO_RETRY,
+                        Dispatchers.IO.asExecutor(),
+                        signal,
+                        callback,
+                    )
+                }
+            }
+        }
+        return suspendCancellableCoroutine { continuation ->
+            Dispatchers.IO.asExecutor().execute {
+                if (!continuation.isActive) return@execute
+                try {
+                    val answer = defaultNetwork.getAllByName(domain)
+                    if (continuation.isActive) {
+                        continuation.resume(
+                            LocalDNSLookupResult(
+                                addresses = answer.mapNotNull { it.hostAddress },
+                                rcode = 0,
+                                errno = 0,
+                            ),
+                        )
+                    }
                 } catch (_: UnknownHostException) {
-                    ctx.errorCode(RCODE_NXDOMAIN)
-                    return@runBlocking
+                    if (continuation.isActive) {
+                        continuation.resume(
+                            LocalDNSLookupResult(
+                                addresses = emptyList(),
+                                rcode = RCODE_NXDOMAIN,
+                                errno = 0,
+                            ),
+                        )
+                    }
+                } catch (e: Throwable) {
+                    if (continuation.isActive) {
+                        continuation.resumeWithException(e)
+                    }
                 }
-                ctx.success(answer.mapNotNull { it.hostAddress }.joinToString("\n"))
             }
         }
     }

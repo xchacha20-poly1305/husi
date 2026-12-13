@@ -51,7 +51,7 @@ abstract class BoxInstance(
         pluginConfigs.putAll(initPlugins(metadata, cacheFiles))
     }
 
-    override fun launch() {
+    override suspend fun launch() {
         for ((chain) in metadata.externalIndex) {
             chain.entries.forEach { [port, _] ->
                 if (externalInstances.containsKey(port)) {
