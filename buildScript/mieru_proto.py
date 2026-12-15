@@ -9,8 +9,8 @@ root = Path(__file__).resolve().parent.parent
 module = root / "plugin/mieru/src/main/go/mieru"
 source = module / "pkg/appctl/proto/base.proto"
 names = {
-    "TrafficPattern", "TCPFragment", "NoncePattern", "NonceType", "PaddingPattern",
-    "LowEntropyPattern", "LowEntropyMode", "LowEntropyMaskRotation",
+    "TrafficPattern", "TCPFragment", "TCPFragmentTarget", "NoncePattern", "NonceType",
+    "PaddingPattern", "LowEntropyPattern", "LowEntropyMode", "LowEntropyMaskRotation",
 }
 text = source.read_text()
 version = subprocess.check_output(["git", "-C", str(module), "rev-parse", "HEAD"], text=True).strip()
