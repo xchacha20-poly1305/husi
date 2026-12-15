@@ -10,6 +10,7 @@ import (
 	"github.com/sagernet/sing-box/log"
 	E "github.com/sagernet/sing/common/exceptions"
 
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/svc"
 )
 
@@ -53,7 +54,7 @@ func (s *windowsDaemonService) Execute(
 		runResult <- s.host.run(ctx)
 	}()
 
-	const acceptedCommands = svc.AcceptStop | svc.AcceptShutdown
+	const acceptedCommands = svc.AcceptStop | svc.AcceptShutdown | svc.AcceptSessionChange
 	statuses <- svc.Status{
 		State:   svc.StartPending,
 		Accepts: acceptedCommands,
@@ -76,6 +77,13 @@ func (s *windowsDaemonService) Execute(
 			switch request.Cmd {
 			case svc.Interrogate:
 				statuses <- request.CurrentStatus
+			case svc.SessionChange:
+				switch request.EventType {
+				case windows.WTS_SESSION_LOGON,
+					windows.WTS_CONSOLE_CONNECT,
+					windows.WTS_REMOTE_CONNECT:
+					s.host.notifySessionChange()
+				}
 			case svc.Stop, svc.Shutdown:
 				cancel()
 				return waitForStop(runResult, requests, statuses, daemonStopTimeout)

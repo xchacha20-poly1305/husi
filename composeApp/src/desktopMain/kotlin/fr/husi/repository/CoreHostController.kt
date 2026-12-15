@@ -282,8 +282,8 @@ internal class CoreHostController(
     }
 
     /**
-     * Explicit takeover of a daemon owned by another local user. Disconnects
-     * that owner's client. Failures propagate so the UI can surface them.
+     * Taking over from another user stops their service, clears its snapshot,
+     * and disconnects their clients. Failures propagate to the UI.
      */
     suspend fun takeOverDaemon() {
         withContext(ioDispatcher) {

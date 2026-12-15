@@ -19,6 +19,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
 
 const lastClientGrace = 5 * time.Second
@@ -32,10 +33,11 @@ type daemonDaemonService struct {
 	version    string
 	owner      *OwnerStore
 
-	access      sync.Mutex
-	proxyAccess sync.Mutex
-	plugins     *pluginpool.PluginPool
-	metadata    *husiv1.ClientMetadata
+	access             sync.Mutex
+	proxyAccess        sync.Mutex
+	plugins            *pluginpool.PluginPool
+	metadata           *husiv1.ClientMetadata
+	bootRestorePending bool
 	// lastCredentialAttr holds the Windows token (if any) for the active pool.
 	lastCredentialAttr *syscall.SysProcAttr
 
@@ -48,11 +50,12 @@ type daemonDaemonService struct {
 
 func newDaemonDaemonService(workingDir, pluginDir, version string, owner *OwnerStore) *daemonDaemonService {
 	s := &daemonDaemonService{
-		workingDir:  workingDir,
-		pluginDir:   pluginDir,
-		version:     version,
-		owner:       owner,
-		clientGrace: lastClientGrace,
+		workingDir:         workingDir,
+		pluginDir:          pluginDir,
+		version:            version,
+		owner:              owner,
+		bootRestorePending: true,
+		clientGrace:        lastClientGrace,
 	}
 	s.plugins = s.newPluginPool()
 	return s
@@ -103,9 +106,6 @@ func (s *daemonDaemonService) ClaimService(ctx context.Context, _ *husiv1.ClaimS
 	if err := s.owner.Claim(identity); err != nil {
 		return nil, err
 	}
-	if err := SaveOwnerState(s.workingDir, identity); err != nil {
-		log.Warn("save owner state: ", err)
-	}
 	return &husiv1.ClaimServiceResponse{}, nil
 }
 
@@ -114,16 +114,21 @@ func (s *daemonDaemonService) TakeOverService(ctx context.Context, _ *husiv1.Tak
 	if err != nil {
 		return nil, status.Error(codes.Unauthenticated, err.Error())
 	}
+	s.access.Lock()
+	defer s.access.Unlock()
+
+	if s.owner.IsOwner(identity) {
+		return &husiv1.TakeOverServiceResponse{}, nil
+	}
+	if err := s.stopLocked(true); err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	if s.host != nil {
+		_, _ = s.host.Started().ClearLogs(context.Background(), &emptypb.Empty{})
+	}
 	if err := s.owner.TakeOver(identity); err != nil {
 		return nil, err
 	}
-	if err := SaveOwnerState(s.workingDir, identity); err != nil {
-		log.Warn("save owner state: ", err)
-	}
-	// Refresh plugin credential token for the new owner (Windows session).
-	s.access.Lock()
-	s.refreshPluginCredentialLocked()
-	s.access.Unlock()
 	return &husiv1.TakeOverServiceResponse{}, nil
 }
 
@@ -189,7 +194,13 @@ func (s *daemonDaemonService) StartService(ctx context.Context, req *husiv1.Star
 	if config == "" {
 		return nil, status.Error(codes.InvalidArgument, "missing config")
 	}
-	// Owner check is also enforced by the authorize interceptor; re-check for clarity.
+	if err := validateServiceOptions(req.GetOptions()); err != nil {
+		return nil, err
+	}
+	s.access.Lock()
+	defer s.access.Unlock()
+
+	// A takeover may have completed while this request waited for the lock.
 	if identity, err := PeerIdentityFromContext(ctx); err == nil {
 		if !s.owner.IsOwner(identity) {
 			// Auto-claim if unclaimed (first StartService without explicit Claim).
@@ -197,18 +208,11 @@ func (s *daemonDaemonService) StartService(ctx context.Context, req *husiv1.Star
 				if claimErr := s.owner.Claim(identity); claimErr != nil {
 					return nil, claimErr
 				}
-				_ = SaveOwnerState(s.workingDir, identity)
 			} else {
 				return nil, status.Error(codes.PermissionDenied, "the service is owned by another user")
 			}
 		}
 	}
-
-	if err := validateServiceOptions(req.GetOptions()); err != nil {
-		return nil, err
-	}
-	s.access.Lock()
-	defer s.access.Unlock()
 
 	if err := s.stopLocked(false); err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
@@ -266,8 +270,13 @@ func (s *daemonDaemonService) SetStartAtBoot(_ context.Context, req *husiv1.SetS
 	if req == nil {
 		return nil, status.Error(codes.InvalidArgument, "missing set start at boot request")
 	}
+	s.access.Lock()
+	defer s.access.Unlock()
 	if err := SetStartAtBoot(s.workingDir, req.GetEnabled()); err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
+	}
+	if !req.GetEnabled() {
+		s.bootRestorePending = false
 	}
 	return &husiv1.SetStartAtBootResponse{}, nil
 }
@@ -287,14 +296,38 @@ func (s *daemonDaemonService) SetSystemProxy(_ context.Context, req *husiv1.SetS
 	return &husiv1.SetSystemProxyResponse{}, nil
 }
 
-// restore starts from a saved snapshot without owner checks (boot path).
-func (s *daemonDaemonService) restore(ctx context.Context, snapshot *Snapshot) error {
-	if snapshot == nil || snapshot.Config == "" {
-		return E.New("empty snapshot")
-	}
+func (s *daemonDaemonService) attemptBootRestore(ctx context.Context, sessionReady bool) {
 	s.access.Lock()
 	defer s.access.Unlock()
 
+	if !s.bootRestorePending || ctx.Err() != nil {
+		return
+	}
+	s.bootRestorePending = false
+	if !StartAtBoot(s.workingDir) || !WasRunning(s.workingDir) {
+		return
+	}
+	snapshot, err := LoadSnapshot(s.workingDir)
+	if err != nil {
+		log.Warn("load snapshot for boot restore: ", err)
+		return
+	}
+	if snapshot == nil || snapshot.Config == "" {
+		log.Warn("was_running set but no usable snapshot found")
+		return
+	}
+	if len(snapshot.Plugins) > 0 && !sessionReady {
+		s.bootRestorePending = true
+		log.Info("waiting for the owner's Windows session to restore plugins")
+		return
+	}
+	log.Info("restoring service from snapshot")
+	if err := s.restoreLocked(ctx, snapshot); err != nil {
+		log.Error("boot restore failed: ", err)
+	}
+}
+
+func (s *daemonDaemonService) restoreLocked(ctx context.Context, snapshot *Snapshot) error {
 	if err := s.stopLocked(false); err != nil {
 		return err
 	}
@@ -302,6 +335,8 @@ func (s *daemonDaemonService) restore(ctx context.Context, snapshot *Snapshot) e
 
 	applyRootCertificates(snapshot.Options)
 	if err := s.plugins.StartAll(snapshot.Plugins); err != nil {
+		// The session can end between the WTS scan and starting a plugin.
+		s.bootRestorePending = isSessionUnavailable(err)
 		return E.Cause(err, "restore plugins")
 	}
 	if err := startServiceWithOptions(ctx, s.host, snapshot.Config, snapshot.Options, s.handleTunnelLost); err != nil {
@@ -316,6 +351,7 @@ func (s *daemonDaemonService) restore(ctx context.Context, snapshot *Snapshot) e
 // stopLocked stops plugins and the box instance.
 // clearPersistence also clears was_running and the snapshot when true.
 func (s *daemonDaemonService) stopLocked(clearPersistence bool) error {
+	s.bootRestorePending = false
 	var errs []error
 	if s.plugins != nil {
 		if err := s.plugins.Close(); err != nil {

@@ -93,7 +93,7 @@ type peerConnection interface {
 }
 
 // PeerRegistry tracks authenticated peer connections so TakeOver can drop the
-// previous owner's streams without stopping the running service.
+// previous owner's streams.
 type PeerRegistry struct {
 	access      sync.Mutex
 	connections map[peerConnection]PeerIdentity
@@ -186,6 +186,7 @@ func (a *OwnerAuthorizer) Authorize(ctx context.Context, method string) error {
 		return status.Error(codes.Unauthenticated, err.Error())
 	}
 	if a.owner != nil && a.owner.IsOwner(identity) {
+		a.owner.RefreshSession(identity)
 		return nil
 	}
 	if method == husiv1.DaemonService_TakeOverService_FullMethodName {

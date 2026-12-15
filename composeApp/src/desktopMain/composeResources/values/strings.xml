@@ -22,7 +22,7 @@
     <string name="daemon_in_use">Daemon in use by %1$s</string>
     <string name="daemon_in_use_summary">Tap to take over or stay read-only</string>
     <string name="daemon_takeover_title">Take over the daemon?</string>
-    <string name="daemon_takeover_message">This will disconnect %1$s\'s client. They will lose control of the running service.</string>
+    <string name="daemon_takeover_message">This will disconnect %1$s, stop their service and plugins, and clear the saved service snapshot and buffered logs. You will need to start your own service.</string>
     <string name="daemon_takeover">Take over</string>
     <string name="daemon_stay_read_only">Stay read-only</string>
     <string name="copy_terminal_proxy">Copy terminal proxy</string>

@@ -22,7 +22,7 @@
     <string name="daemon_in_use">守护进程正由 %1$s 使用</string>
     <string name="daemon_in_use_summary">点按以接管或保持只读</string>
     <string name="daemon_takeover_title">接管守护进程？</string>
-    <string name="daemon_takeover_message">这将断开 %1$s 的客户端连接，对方将失去对正在运行服务的控制。</string>
+    <string name="daemon_takeover_message">接管将断开 %1$s 的客户端连接，停止其服务和插件，并清除服务快照和缓存日志。接管后需手动启动自己的服务。</string>
     <string name="daemon_takeover">接管</string>
     <string name="daemon_stay_read_only">保持只读</string>
     <string name="copy_terminal_proxy">复制终端代理</string>

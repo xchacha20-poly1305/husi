@@ -1,6 +1,7 @@
 package daemonhost
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -8,7 +9,7 @@ import (
 )
 
 func TestOwnerStoreClaimAndTakeOver(t *testing.T) {
-	store := NewOwnerStore(nil)
+	store := NewOwnerStore(nil, t.TempDir())
 	alice := PeerIdentity{UID: 1000, Username: "alice"}
 	bob := PeerIdentity{UID: 1001, Username: "bob"}
 
@@ -34,7 +35,7 @@ func TestOwnerStoreClaimAndTakeOver(t *testing.T) {
 }
 
 func TestOwnerStoreWindowsSID(t *testing.T) {
-	store := NewOwnerStore(nil)
+	store := NewOwnerStore(nil, t.TempDir())
 	a := PeerIdentity{SID: "S-1-5-21-1", Username: "alice"}
 	b := PeerIdentity{SID: "S-1-5-21-2", Username: "bob"}
 	require.NoError(t, store.Claim(a))
@@ -51,4 +52,57 @@ func TestPeerIdentityEqual(t *testing.T) {
 	sidA := PeerIdentity{SID: "S-1"}
 	sidB := PeerIdentity{SID: "s-1"}
 	assert.True(t, sidA.Equal(sidB), "sid case")
+}
+
+func TestOwnerStoreRefreshSession(t *testing.T) {
+	store := NewOwnerStore(nil, t.TempDir())
+	alice := PeerIdentity{SID: "S-1-5-21-1", SessionID: 1, Username: "alice"}
+	bob := PeerIdentity{SID: "S-1-5-21-2", SessionID: 2, Username: "bob"}
+
+	require.NoError(t, store.Claim(alice))
+
+	assert.False(t, store.RefreshSession(PeerIdentity{SID: "S-1-5-21-1", SessionID: 0}), "zero session id is ignored")
+	assert.False(t, store.RefreshSession(PeerIdentity{SID: "S-1-5-21-1", SessionID: 1}), "same session id is a no-op")
+	assert.False(t, store.RefreshSession(bob), "other user cannot refresh owner session")
+	assert.Equal(t, uint32(1), store.Owner().SessionID)
+
+	assert.True(t, store.RefreshSession(PeerIdentity{SID: "s-1-5-21-1", SessionID: 3}), "new session for same SID updates")
+	assert.Equal(t, uint32(3), store.Owner().SessionID)
+	assert.Equal(t, "alice", store.Owner().Username, "empty username keeps existing username")
+}
+
+func TestOwnerAuthorizerRefreshesWindowsSession(t *testing.T) {
+	store := NewOwnerStore(nil, t.TempDir())
+	alice := PeerIdentity{SID: "S-1-5-21-1", SessionID: 1, Username: "alice"}
+	require.NoError(t, store.Claim(alice))
+
+	authorizer := NewOwnerAuthorizer(store, false)
+	alice.SessionID = 4
+	ctx := ContextWithPeerIdentity(t.Context(), alice)
+	require.NoError(t, authorizer.Authorize(ctx, "/husi.v1.DaemonService/StopService"))
+	saved, err := LoadOwnerState(store.workingDir)
+	require.NoError(t, err)
+	require.Equal(t, &alice, saved)
+	require.Equal(t, saved, store.Owner())
+}
+
+func TestConcurrentSessionRefreshAndTakeOver(t *testing.T) {
+	store := NewOwnerStore(nil, t.TempDir())
+	alice := PeerIdentity{SID: "S-1-5-21-1", SessionID: 1}
+	bob := PeerIdentity{SID: "S-1-5-21-2", SessionID: 2}
+	require.NoError(t, store.Claim(alice))
+
+	var updates sync.WaitGroup
+	for id := uint32(3); id < 20; id++ {
+		updates.Go(func() {
+			store.RefreshSession(PeerIdentity{SID: alice.SID, SessionID: id})
+		})
+	}
+	err := store.TakeOver(bob)
+	updates.Wait()
+	require.NoError(t, err)
+	saved, err := LoadOwnerState(store.workingDir)
+	require.NoError(t, err)
+	require.Equal(t, &bob, saved)
+	require.Equal(t, saved, store.Owner())
 }

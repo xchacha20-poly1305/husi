@@ -520,9 +520,10 @@ func (*ClaimServiceResponse) Descriptor() ([]byte, []int) {
 	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{5}
 }
 
-// TakeOverService claims a daemon another user owns. The previous owner's
-// connections are dropped and the running service keeps going under the new
-// owner until it is stopped or replaced.
+// TakeOverService stops the previous owner's service and plugins, clears the
+// boot snapshot, client metadata and buffered logs, and disconnects their clients.
+// The new owner starts a service explicitly. Repeating the call as the current
+// owner leaves the service and snapshot intact.
 type TakeOverServiceRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields

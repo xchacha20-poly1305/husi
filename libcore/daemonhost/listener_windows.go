@@ -15,7 +15,8 @@ import (
 const DefaultDaemonPipePath = coresvc.DaemonPipePath
 
 const (
-	pipeSecurityDescriptor = `D:P(A;;GA;;;BA)(A;;GA;;;SY)(A;;GRGW;;;WD)`
+	// Allow Administrators, SYSTEM, and Authenticated Users (no anonymous/guest).
+	pipeSecurityDescriptor = `D:P(A;;GA;;;BA)(A;;GA;;;SY)(A;;GRGW;;;AU)`
 	pipeBufferSize         = 65536
 )
 

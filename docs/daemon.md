@@ -33,11 +33,27 @@ By default the daemon listens only on a local socket:
 | Linux / macOS | `/var/run/husi/api.sock` |
 | Windows | `\\.\pipe\ProtectedPrefix\Administrators\husi` |
 
-Access control is peer credentials plus an owner: the first local client to
-`ClaimService` (or the first `StartService`) becomes the owner, and later
-callers that are not that user are rejected. `TakeOverService` transfers
-ownership. TCP `--listen` is a development bypass with **no** access control;
-leave it unset on a real install.
+The first local user to call `ClaimService` becomes the owner. Another user
+can request ownership with `TakeOverService`. An approved takeover stops the
+previous owner's service and plugins, clears the boot snapshot, running marker,
+client metadata and buffered logs, and disconnects the previous owner's clients.
+The daemon stays available for the new owner to start a service. Repeating
+`TakeOverService` as the current owner leaves the service and snapshot intact.
+
+TCP `--listen` is a development bypass with **no** access control.
+Leave it unset on a real install.
+
+## Restore on boot
+
+With restore on boot enabled, the daemon restores the saved snapshot if the
+service was running at shutdown. A takeover keeps the restore preference but
+removes the previous owner's snapshot.
+
+On Windows, a snapshot with plugins waits for the owner's active Windows
+session. The daemon checks again on logon and console or remote connections.
+Snapshots without plugins can start before login. Starting or stopping a
+service manually, transferring ownership, or disabling restore cancels a
+pending restore.
 
 ## `daemon.json`
 

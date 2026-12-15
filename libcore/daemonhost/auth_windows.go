@@ -29,6 +29,7 @@ type authenticatedConnection struct {
 	net.Conn
 	registry   *PeerRegistry
 	identity   PeerIdentity
+	process    windows.Handle
 	closeOnce  sync.Once
 	closeError error
 }
@@ -53,7 +54,7 @@ func (c *localTransportCredentials) ClientHandshake(ctx context.Context, authori
 }
 
 func (c *localTransportCredentials) ServerHandshake(rawConnection net.Conn) (net.Conn, credentials.AuthInfo, error) {
-	identity, err := windowsPeerIdentity(rawConnection)
+	identity, process, err := windowsPeerIdentity(rawConnection)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -61,6 +62,7 @@ func (c *localTransportCredentials) ServerHandshake(rawConnection net.Conn) (net
 		Conn:     rawConnection,
 		registry: c.registry,
 		identity: identity,
+		process:  process,
 	}
 	if c.registry != nil {
 		c.registry.register(connection)
@@ -83,44 +85,47 @@ func (c *localTransportCredentials) Clone() credentials.TransportCredentials {
 
 func (c *localTransportCredentials) OverrideServerName(string) error { return nil }
 
-func windowsPeerIdentity(connection net.Conn) (PeerIdentity, error) {
+func windowsPeerIdentity(connection net.Conn) (PeerIdentity, windows.Handle, error) {
 	descriptorConnection, ok := connection.(fileDescriptorConnection)
 	if !ok {
-		return PeerIdentity{}, E.New("daemon endpoint is not a Windows named pipe")
+		return PeerIdentity{}, 0, E.New("daemon endpoint is not a Windows named pipe")
 	}
 	var processID uint32
 	err := windows.GetNamedPipeClientProcessId(windows.Handle(descriptorConnection.Fd()), &processID)
 	if err != nil {
-		return PeerIdentity{}, E.Cause(err, "identify named pipe client")
+		return PeerIdentity{}, 0, E.Cause(err, "identify named pipe client")
 	}
 	if processID == 0 {
-		return PeerIdentity{}, E.New("named pipe client has invalid process id")
+		return PeerIdentity{}, 0, E.New("named pipe client has invalid process id")
 	}
 	process, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, processID)
 	if err != nil {
-		return PeerIdentity{}, E.Cause(err, "open named pipe client process")
+		return PeerIdentity{}, 0, E.Cause(err, "open named pipe client process")
 	}
-	defer windows.CloseHandle(process)
 
 	var token windows.Token
 	err = windows.OpenProcessToken(process, windows.TOKEN_QUERY, &token)
 	if err != nil {
-		return PeerIdentity{}, E.Cause(err, "open named pipe client token")
+		_ = windows.CloseHandle(process)
+		return PeerIdentity{}, 0, E.Cause(err, "open named pipe client token")
 	}
 	defer token.Close()
 
 	tokenUser, err := token.GetTokenUser()
 	if err != nil {
-		return PeerIdentity{}, E.Cause(err, "query named pipe client user")
+		_ = windows.CloseHandle(process)
+		return PeerIdentity{}, 0, E.Cause(err, "query named pipe client user")
 	}
 	sid := tokenUser.User.Sid.String()
 	if sid == "" {
-		return PeerIdentity{}, E.New("named pipe client has an invalid user SID")
+		_ = windows.CloseHandle(process)
+		return PeerIdentity{}, 0, E.New("named pipe client has an invalid user SID")
 	}
 
 	var sessionID uint32
 	if err = windows.ProcessIdToSessionId(processID, &sessionID); err != nil {
-		return PeerIdentity{}, E.Cause(err, "query named pipe client session")
+		_ = windows.CloseHandle(process)
+		return PeerIdentity{}, 0, E.Cause(err, "query named pipe client session")
 	}
 
 	identity := PeerIdentity{
@@ -131,7 +136,7 @@ func windowsPeerIdentity(connection net.Conn) (PeerIdentity, error) {
 	if u, lookupErr := user.LookupId(sid); lookupErr == nil {
 		identity.Username = u.Username
 	}
-	return identity, nil
+	return identity, process, nil
 }
 
 func (c *authenticatedConnection) peerConnectionIdentity() PeerIdentity {
@@ -143,7 +148,12 @@ func (c *authenticatedConnection) Close() error {
 		if c.registry != nil {
 			c.registry.unregister(c)
 		}
-		c.closeError = c.Conn.Close()
+		var handleErr error
+		if c.process != 0 {
+			handleErr = windows.CloseHandle(c.process)
+			c.process = 0
+		}
+		c.closeError = E.Errors(c.Conn.Close(), handleErr)
 	})
 	return c.closeError
 }

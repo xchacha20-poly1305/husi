@@ -36,10 +36,20 @@ type DaemonHostOptions struct {
 
 type DaemonHost struct {
 	options DaemonHostOptions
+
+	sessionChanges chan struct{}
+}
+
+func (h *DaemonHost) notifySessionChange() {
+	// Each notification triggers a fresh scan of all active sessions.
+	select {
+	case h.sessionChanges <- struct{}{}:
+	default:
+	}
 }
 
 func NewDaemonHost(options DaemonHostOptions) *DaemonHost {
-	return &DaemonHost{options: options}
+	return &DaemonHost{options: options, sessionChanges: make(chan struct{}, 1)}
 }
 
 func DefaultWorkingDir() string {
@@ -112,12 +122,13 @@ func (h *DaemonHost) run(ctx context.Context) error {
 	)
 
 	registry := NewPeerRegistry()
-	owner := NewOwnerStore(registry)
+	owner := NewOwnerStore(registry, absDir)
 	if saved, err := LoadOwnerState(absDir); err != nil {
 		log.Warn("load owner state: ", err)
 	} else if saved != nil {
 		owner.SetOwner(*saved)
 	}
+	sessionReady := syncOwnerWindowsSession(owner)
 
 	daemonSvc := newDaemonDaemonService(absDir, coreDir, version, owner)
 	listenTCP := h.options.ListenAddr != ""
@@ -193,9 +204,14 @@ func (h *DaemonHost) run(ctx context.Context) error {
 		return E.Cause(err, "start external api")
 	}
 
-	go h.attemptBootRestore(runCtx, daemonSvc)
-
-	<-runCtx.Done()
+	daemonSvc.attemptBootRestore(runCtx, sessionReady)
+	for runCtx.Err() == nil {
+		select {
+		case <-runCtx.Done():
+		case <-h.sessionChanges:
+			daemonSvc.attemptBootRestore(runCtx, syncOwnerWindowsSession(owner))
+		}
+	}
 	log.Info("daemon host shutting down")
 
 	closeExternalAPI(externalServer, externalGRPC)
@@ -260,28 +276,6 @@ func (h *DaemonHost) listen() (net.Listener, error) {
 		socketPath = DefaultSocketPath()
 	}
 	return ListenDaemonEndpoint(socketPath)
-}
-
-func (h *DaemonHost) attemptBootRestore(ctx context.Context, svc *daemonDaemonService) {
-	if !StartAtBoot(svc.workingDir) {
-		return
-	}
-	if !WasRunning(svc.workingDir) {
-		return
-	}
-	snapshot, err := LoadSnapshot(svc.workingDir)
-	if err != nil {
-		log.Warn("load snapshot for boot restore: ", err)
-		return
-	}
-	if snapshot == nil {
-		log.Warn("was_running set but no snapshot found")
-		return
-	}
-	log.Info("restoring service from snapshot")
-	if err := svc.restore(ctx, snapshot); err != nil {
-		log.Error("boot restore failed: ", err)
-	}
 }
 
 func daemonBaseContext(parent context.Context) context.Context {
