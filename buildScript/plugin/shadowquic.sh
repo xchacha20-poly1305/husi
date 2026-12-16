@@ -16,7 +16,7 @@ export RUST_ANDROID_GRADLE_LINKER_WRAPPER_PY="$SRC_ROOT/buildScript/rust-linker/
 export RUST_ANDROID_GRADLE_CC_LINK_ARG=""
 export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$ANDROID_TOOLCHAIN/sysroot/"
 
-CARGO_FEATURES="shadowquic-quinn,sunnyquic-noq,ring"
+CARGO_FEATURES="shadowquic-quinn,sunnyquic-noq,aws-lc-rs"
 
 plugin_init() { :; }
 
