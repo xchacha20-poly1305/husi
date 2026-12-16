@@ -110,6 +110,35 @@ class MieruTrafficPatternTest {
         )
     }
 
+    // mieru v3.41.0 tcpFragment fields (issue #337).
+    @Test
+    fun `new tcpFragment fields round trip`() {
+        assertRoundTrip(
+            "GgwIARAKGAEgCCgQMAI=",
+            """
+                {
+                  "tcpFragment": {
+                    "enable": true,
+                    "maxSleepMs": 10,
+                    "target": "TCP_FRAGMENT_TARGET_FIRST_WRITE",
+                    "minLen": 8,
+                    "maxLen": 16,
+                    "maxFragments": 2
+                  }
+                }
+            """.trimIndent(),
+        )
+    }
+
+    // The effective pattern always fills the target, including the zero enum value.
+    @Test
+    fun `zero target enum round trips`() {
+        assertRoundTrip(
+            "GgIYAA==",
+            """{"tcpFragment": {"target": "TCP_FRAGMENT_TARGET_SESSION"}}""",
+        )
+    }
+
     // TestDecodeEmptyString
     @Test
     fun `empty pattern encodes to nothing`() {
@@ -129,6 +158,9 @@ class MieruTrafficPatternTest {
         assertFailsWith<IllegalArgumentException> {
             encodeMieruTrafficPattern("""{"nonce": {"type": "NONCE_TYPE_SHOUTING"}}""")
         }
+        assertFailsWith<IllegalArgumentException> {
+            encodeMieruTrafficPattern("""{"tcpFragment": {"target": "TCP_FRAGMENT_TARGET_MISSING"}}""")
+        }
     }
 
     @Test
@@ -146,6 +178,9 @@ class MieruTrafficPatternTest {
         }
         assertFailsWith<IllegalArgumentException> {
             encodeMieruTrafficPattern("""{"nonce":{"newSetting":true}}""")
+        }
+        assertFailsWith<IllegalArgumentException> {
+            encodeMieruTrafficPattern("""{"tcpFragment":{"newSetting":true}}""")
         }
     }
 

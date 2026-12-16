@@ -8,6 +8,7 @@ import fr.husi.proto.mieru.NoncePattern
 import fr.husi.proto.mieru.NonceType
 import fr.husi.proto.mieru.PaddingPattern
 import fr.husi.proto.mieru.TCPFragment
+import fr.husi.proto.mieru.TCPFragmentTarget
 import fr.husi.proto.mieru.TrafficPattern
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -60,6 +61,12 @@ private fun <T : WireEnum> enumJson(value: T, values: Map<String, T>): JsonPrimi
         ?: throw IllegalArgumentException("undefined traffic pattern enum number: ${value.value}")
     return JsonPrimitive(name)
 }
+
+private val tcpFragmentTargetValues =
+    listOf(
+        TCPFragmentTarget.TCP_FRAGMENT_TARGET_SESSION,
+        TCPFragmentTarget.TCP_FRAGMENT_TARGET_FIRST_WRITE,
+    ).associateBy { it.toString() }
 
 private val nonceTypeValues =
     listOf(
@@ -135,16 +142,25 @@ private fun TrafficPattern.toJson(): JsonObject = buildJsonObject {
 }
 
 private fun tcpFragment(element: JsonElement): TCPFragment {
-    val fields = element.checkedObject("enable", "maxSleepMs")
+    val fields =
+        element.checkedObject("enable", "maxSleepMs", "target", "minLen", "maxLen", "maxFragments")
     return TCPFragment(
         enable = fields.optional("enable") { primitive<Boolean>(it) },
         maxSleepMs = fields.optional("maxSleepMs") { primitive<Int>(it) },
+        target = fields.optional("target") { enumValue(it, tcpFragmentTargetValues) },
+        minLen = fields.optional("minLen") { primitive<Int>(it) },
+        maxLen = fields.optional("maxLen") { primitive<Int>(it) },
+        maxFragments = fields.optional("maxFragments") { primitive<Int>(it) },
     )
 }
 
 private fun TCPFragment.toJson(): JsonObject = buildJsonObject {
     enable?.let { put("enable", JsonPrimitive(it)) }
     maxSleepMs?.let { put("maxSleepMs", JsonPrimitive(it)) }
+    target?.let { put("target", enumJson(it, tcpFragmentTargetValues)) }
+    minLen?.let { put("minLen", JsonPrimitive(it)) }
+    maxLen?.let { put("maxLen", JsonPrimitive(it)) }
+    maxFragments?.let { put("maxFragments", JsonPrimitive(it)) }
 }
 
 private fun noncePattern(element: JsonElement): NoncePattern {
