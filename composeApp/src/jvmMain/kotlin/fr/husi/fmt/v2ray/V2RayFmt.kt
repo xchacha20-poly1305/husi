@@ -499,11 +499,10 @@ fun buildSingBoxOutboundTLS(bean: StandardV2RayBean): OutboundTLSOptions? {
             ?.toMutableList()
         client_certificate = bean.clientCert.blankAsNull()?.lines()?.toMutableList()
         client_key = bean.clientKey.blankAsNull()?.lines()?.toMutableList()
-        if (bean.fragment) {
-            fragment = true
+        fragment = bean.fragment.blankAsNull()
+        if (bean.fragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT) {
             fragment_fallback_delay = bean.fragmentFallbackDelay.blankAsNull()
         }
-        if (bean.recordFragment) record_fragment = true
         bean.tlsSpoof.blankAsNull()?.let {
             spoof = it
             spoof_method = bean.tlsSpoofMethod.blankAsNull()
@@ -702,9 +701,8 @@ fun parseStandardV2RayOutbound(json: JSONMap): StandardV2RayBean {
                 bean.clientCert = tls.client_certificate?.joinToString("\n").orEmpty()
                 bean.clientKey = tls.client_key?.joinToString("\n").orEmpty()
                 bean.utlsFingerprint = tls.utls?.fingerprint.orEmpty()
-                bean.fragment = tls.fragment == true
+                bean.fragment = tls.fragment.orEmpty()
                 bean.fragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
-                bean.recordFragment = tls.record_fragment == true
                 bean.tlsSpoof = tls.spoof.orEmpty()
                 bean.tlsSpoofMethod = tls.spoof_method.orEmpty()
                 tls.ech?.let {

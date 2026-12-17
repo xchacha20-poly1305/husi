@@ -26,9 +26,8 @@ internal sealed interface StandardV2RayUiState : ProfileEditorUiState {
     val certPublicKeySha256: String
     val allowInsecure: Boolean
     val disableSNI: Boolean
-    val tlsFragment: Boolean
+    val tlsFragment: String
     val tlsFragmentFallbackDelay: String
-    val tlsRecordFragment: Boolean
     val tlsSpoof: String
     val tlsSpoofMethod: String
     val utlsFingerprint: String
@@ -70,9 +69,8 @@ internal abstract class StandardV2RaySettingsViewModel<T : StandardV2RayBean> :
     abstract fun setCertPublicKeySha256(sha256: String)
     abstract fun setAllowInsecure(allow: Boolean)
     abstract fun setDisableSNI(disable: Boolean)
-    abstract fun setTlsFragment(enable: Boolean)
+    abstract fun setTlsFragment(method: String)
     abstract fun setTlsFragmentFallbackDelay(delay: String)
-    abstract fun setTlsRecordFragment(enable: Boolean)
     abstract fun setTlsSpoof(value: String)
     abstract fun setTlsSpoofMethod(value: String)
     abstract fun setUtlsFingerprint(fingerprint: String)

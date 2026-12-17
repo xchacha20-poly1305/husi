@@ -579,14 +579,11 @@ private fun RuleEntity.summary(): String {
 
     if (overrideAddress.isNotBlank()) summary += "overrideAddress: $overrideAddress"
     if (overridePort > 0) summary += "overridePort: $overridePort"
-    if (tlsFragment) {
-        summary += "TLS fragment"
-        if (tlsFragmentFallbackDelay.isNotBlank()) {
+    if (tlsFragment.isNotBlank()) {
+        summary += "tlsFragment: $tlsFragment"
+        if (tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT && tlsFragmentFallbackDelay.isNotBlank()) {
             summary += "tlsFragmentFallbackDelay: $tlsFragmentFallbackDelay"
         }
-    }
-    if (tlsRecordFragment) {
-        summary += "TLS record fragment"
     }
     if (tlsSpoof.isNotBlank()) summary += "tlsSpoof: $tlsSpoof"
     if (tlsSpoofMethod.isNotBlank()) summary += "tlsSpoofMethod: $tlsSpoofMethod"

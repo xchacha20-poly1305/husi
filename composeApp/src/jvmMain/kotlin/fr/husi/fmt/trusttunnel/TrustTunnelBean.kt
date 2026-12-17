@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable as KxsSerializable
 import fr.husi.fmt.AbstractBean
 import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.migrateDeletedCongestionControl
+import fr.husi.fmt.migrateLegacyTlsFragment
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
 
@@ -36,9 +37,8 @@ class TrustTunnelBean : AbstractBean() {
     var certPublicKeySha256: String = ""
     var utlsFingerprint: String = ""
     var allowInsecure: Boolean = false
-    var tlsFragment: Boolean = false
+    var tlsFragment: String = ""
     var tlsFragmentFallbackDelay: String = ""
-    var tlsRecordFragment: Boolean = false
     var ech: Boolean = false
     var echConfig: String = ""
     var echQueryServerName: String = ""
@@ -48,7 +48,7 @@ class TrustTunnelBean : AbstractBean() {
     var tlsSpoofMethod: String = ""
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(2)
+        output.writeInt(3)
         super.serialize(output)
         output.writeString(username)
         output.writeString(password)
@@ -61,9 +61,8 @@ class TrustTunnelBean : AbstractBean() {
         output.writeString(certPublicKeySha256)
         output.writeString(utlsFingerprint)
         output.writeBoolean(allowInsecure)
-        output.writeBoolean(tlsFragment)
+        output.writeString(tlsFragment)
         output.writeString(tlsFragmentFallbackDelay)
-        output.writeBoolean(tlsRecordFragment)
         output.writeBoolean(ech)
         output.writeString(echConfig)
         output.writeString(echQueryServerName)
@@ -92,9 +91,15 @@ class TrustTunnelBean : AbstractBean() {
         certPublicKeySha256 = input.readString()
         utlsFingerprint = input.readString()
         allowInsecure = input.readBoolean()
-        tlsFragment = input.readBoolean()
-        tlsFragmentFallbackDelay = input.readString()
-        tlsRecordFragment = input.readBoolean()
+        if (version >= 3) {
+            tlsFragment = input.readString()
+            tlsFragmentFallbackDelay = input.readString()
+        } else {
+            val legacyFragment = input.readBoolean()
+            tlsFragmentFallbackDelay = input.readString()
+            val legacyRecordFragment = input.readBoolean()
+            tlsFragment = migrateLegacyTlsFragment(legacyFragment, legacyRecordFragment)
+        }
         ech = input.readBoolean()
         echConfig = input.readString()
         echQueryServerName = input.readString()
@@ -123,7 +128,6 @@ class TrustTunnelBean : AbstractBean() {
         other.echConfig = echConfig
         other.tlsFragment = tlsFragment
         other.tlsFragmentFallbackDelay = tlsFragmentFallbackDelay
-        other.tlsRecordFragment = tlsRecordFragment
         other.healthCheck = healthCheck
         other.quicCongestionControl = quicCongestionControl
     }

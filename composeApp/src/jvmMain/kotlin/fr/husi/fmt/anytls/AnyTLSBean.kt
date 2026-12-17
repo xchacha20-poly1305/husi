@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable as KxsSerializable
 import fr.husi.fmt.AbstractBean
 import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.ValidateResult
+import fr.husi.fmt.migrateLegacyTlsFragment
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
 import fr.husi.resources.Res
@@ -39,9 +40,8 @@ class AnyTLSBean : AbstractBean() {
     var utlsFingerprint: String = ""
     var allowInsecure: Boolean = false
     var disableSNI: Boolean = false
-    var tlsFragment: Boolean = false
+    var tlsFragment: String = ""
     var tlsFragmentFallbackDelay: String = "500ms"
-    var tlsRecordFragment: Boolean = false
     var ech: Boolean = false
     var echConfig: String = ""
     var echQueryServerName: String = ""
@@ -66,7 +66,7 @@ class AnyTLSBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(10)
+        output.writeInt(11)
 
         // version 0
         super.serialize(output)
@@ -86,10 +86,9 @@ class AnyTLSBean : AbstractBean() {
         // version 2
         output.writeBoolean(ech)
 
-        // version 3
-        output.writeBoolean(tlsFragment)
+        // version 3 / 11
+        output.writeString(tlsFragment)
         output.writeString(tlsFragmentFallbackDelay)
-        output.writeBoolean(tlsRecordFragment)
 
         // version 4
         output.writeBoolean(disableSNI)
@@ -137,10 +136,14 @@ class AnyTLSBean : AbstractBean() {
             ech = input.readBoolean()
         }
 
-        if (version >= 3) {
-            tlsFragment = input.readBoolean()
+        if (version >= 11) {
+            tlsFragment = input.readString()
             tlsFragmentFallbackDelay = input.readString()
-            tlsRecordFragment = input.readBoolean()
+        } else if (version >= 3) {
+            val legacyFragment = input.readBoolean()
+            tlsFragmentFallbackDelay = input.readString()
+            val legacyRecordFragment = input.readBoolean()
+            tlsFragment = migrateLegacyTlsFragment(legacyFragment, legacyRecordFragment)
         }
 
         if (version >= 4) {
@@ -188,7 +191,6 @@ class AnyTLSBean : AbstractBean() {
         other.echConfig = echConfig
         other.tlsFragment = tlsFragment
         other.tlsFragmentFallbackDelay = tlsFragmentFallbackDelay
-        other.tlsRecordFragment = tlsRecordFragment
         other.idleSessionCheckInterval = idleSessionCheckInterval
         other.idleSessionTimeout = idleSessionTimeout
         other.minIdleSession = minIdleSession

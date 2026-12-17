@@ -7,6 +7,7 @@ import androidx.room3.migration.AutoMigrationSpec
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
+import fr.husi.fmt.SingBoxOptions
 
 @DeleteColumn.Entries(
     DeleteColumn(
@@ -74,3 +75,85 @@ class SagerDatabase_Migration_14_15 : AutoMigrationSpec
     ),
 )
 class SagerDatabase_Migration_22_23 : AutoMigrationSpec
+
+object SagerDatabase_Migration_27_28 : Migration(27, 28) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `_new_rules` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `name` TEXT NOT NULL,
+                `userOrder` INTEGER NOT NULL,
+                `enabled` INTEGER NOT NULL,
+                `invert` INTEGER NOT NULL DEFAULT 0,
+                `domains` TEXT NOT NULL,
+                `ip` TEXT NOT NULL,
+                `port` TEXT NOT NULL,
+                `sourcePort` TEXT NOT NULL,
+                `network` TEXT NOT NULL,
+                `source` TEXT NOT NULL,
+                `protocol` TEXT NOT NULL,
+                `clientType` TEXT NOT NULL DEFAULT '',
+                `packages` TEXT NOT NULL,
+                `packageNameRegex` TEXT NOT NULL DEFAULT '',
+                `ssid` TEXT NOT NULL,
+                `bssid` TEXT NOT NULL,
+                `clashMode` TEXT NOT NULL DEFAULT '',
+                `networkType` TEXT NOT NULL DEFAULT '',
+                `networkIsExpensive` INTEGER NOT NULL DEFAULT 0,
+                `networkInterfaceAddress` TEXT NOT NULL DEFAULT '',
+                `action` TEXT NOT NULL DEFAULT '',
+                `dnsOnly` INTEGER NOT NULL DEFAULT 0,
+                `outbound` INTEGER NOT NULL,
+                `overrideAddress` TEXT NOT NULL DEFAULT '',
+                `overridePort` INTEGER NOT NULL DEFAULT 0,
+                `tlsFragment` TEXT NOT NULL DEFAULT '',
+                `tlsFragmentFallbackDelay` TEXT NOT NULL DEFAULT '',
+                `tlsSpoof` TEXT NOT NULL DEFAULT '',
+                `tlsSpoofMethod` TEXT NOT NULL DEFAULT '',
+                `resolveStrategy` TEXT NOT NULL DEFAULT '',
+                `resolveDisableCache` INTEGER NOT NULL DEFAULT 0,
+                `resolveRewriteTTL` INTEGER NOT NULL DEFAULT -1,
+                `resolveClientSubnet` TEXT NOT NULL DEFAULT '',
+                `sniffTimeout` TEXT NOT NULL DEFAULT '',
+                `sniffers` TEXT NOT NULL DEFAULT '',
+                `customConfig` TEXT NOT NULL DEFAULT '',
+                `customDnsConfig` TEXT NOT NULL DEFAULT ''
+            )
+            """.trimIndent(),
+        )
+        connection.execSQL(
+            """
+            INSERT INTO `_new_rules` (
+                `id`, `name`, `userOrder`, `enabled`, `invert`,
+                `domains`, `ip`, `port`, `sourcePort`, `network`, `source`, `protocol`,
+                `clientType`, `packages`, `packageNameRegex`, `ssid`, `bssid`, `clashMode`,
+                `networkType`, `networkIsExpensive`, `networkInterfaceAddress`,
+                `action`, `dnsOnly`, `outbound`,
+                `overrideAddress`, `overridePort`,
+                `tlsFragment`, `tlsFragmentFallbackDelay`, `tlsSpoof`, `tlsSpoofMethod`,
+                `resolveStrategy`, `resolveDisableCache`, `resolveRewriteTTL`, `resolveClientSubnet`,
+                `sniffTimeout`, `sniffers`, `customConfig`, `customDnsConfig`
+            )
+            SELECT
+                `id`, `name`, `userOrder`, `enabled`, `invert`,
+                `domains`, `ip`, `port`, `sourcePort`, `network`, `source`, `protocol`,
+                `clientType`, `packages`, `packageNameRegex`, `ssid`, `bssid`, `clashMode`,
+                `networkType`, `networkIsExpensive`, `networkInterfaceAddress`,
+                `action`, `dnsOnly`, `outbound`,
+                `overrideAddress`, `overridePort`,
+                CASE
+                    WHEN `tlsFragment` != 0 THEN '${SingBoxOptions.TLS_FRAGMENT_SEGMENT}'
+                    WHEN `tlsRecordFragment` != 0 THEN '${SingBoxOptions.TLS_FRAGMENT_RECORD}'
+                    ELSE ''
+                END,
+                `tlsFragmentFallbackDelay`, `tlsSpoof`, `tlsSpoofMethod`,
+                `resolveStrategy`, `resolveDisableCache`, `resolveRewriteTTL`, `resolveClientSubnet`,
+                `sniffTimeout`, `sniffers`, `customConfig`, `customDnsConfig`
+            FROM `rules`
+            """.trimIndent(),
+        )
+        connection.execSQL("DROP TABLE `rules`")
+        connection.execSQL("ALTER TABLE `_new_rules` RENAME TO `rules`")
+    }
+}

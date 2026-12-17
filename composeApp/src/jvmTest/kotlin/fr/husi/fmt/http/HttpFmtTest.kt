@@ -323,6 +323,29 @@ class HttpFmtTest {
         assertFalse(bean.disableVersionFallback)
     }
 
+    @Test
+    fun `parseHttpOutbound should map TLS fragment and spoof fields`() {
+        val bean = parseHttpOutbound(
+            mutableMapOf(
+                "type" to SingBoxOptions.TYPE_HTTP,
+                "server" to "example.com",
+                "server_port" to 443L,
+                "tls" to mutableMapOf(
+                    "enabled" to true,
+                    "fragment" to SingBoxOptions.TLS_FRAGMENT_SEGMENT,
+                    "fragment_fallback_delay" to "250ms",
+                    "spoof" to "spoof.example.com",
+                    "spoof_method" to SingBoxOptions.TLS_SPOOF_WRONG_CHECKSUM,
+                ),
+            ),
+        )
+
+        assertEquals(SingBoxOptions.TLS_FRAGMENT_SEGMENT, bean.fragment)
+        assertEquals("250ms", bean.fragmentFallbackDelay)
+        assertEquals("spoof.example.com", bean.tlsSpoof)
+        assertEquals(SingBoxOptions.TLS_SPOOF_WRONG_CHECKSUM, bean.tlsSpoofMethod)
+    }
+
     /** Writes what [HttpBean.serialize] emitted before the HTTP version fields replaced udpOverTcp. */
     private class LegacyHttpBeanV2 : StandardV2RayBean() {
         var username = ""

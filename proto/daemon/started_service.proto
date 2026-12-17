@@ -1,4 +1,4 @@
-// Vendored from github.com/sagernet/sing-box v1.15.0-beta.1 by `make proto`.
+// Vendored from github.com/sagernet/sing-box v1.14.10-0.20261217060412-f0b6b17f6e80 by `make proto`.
 // Trimmed to the RPCs husi actually calls; the rest of the upstream
 // schema is not copied.
 // Do not edit: husi is wire compatible with sing-box here, so every
@@ -95,6 +95,7 @@ enum LogLevel {
 message Log {
   repeated Message messages = 1;
   bool reset = 2;
+  optional LogLevel defaultLevel = 3;
   message Message {
     LogLevel level = 1;
     string message = 2;

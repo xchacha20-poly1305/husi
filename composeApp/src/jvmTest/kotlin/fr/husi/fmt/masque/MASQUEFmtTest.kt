@@ -189,9 +189,8 @@ class MASQUEFmtTest {
         assertEquals("client-key-a\nclient-key-b", bean.clientKey)
         assertEquals("sha-a\nsha-b", bean.certPublicKeySha256)
         assertEquals(SingBoxOptions.FINGERPRINT_CHROME, bean.utlsFingerprint)
-        assertTrue(bean.tlsFragment)
+        assertEquals(SingBoxOptions.TLS_FRAGMENT_SEGMENT, bean.tlsFragment)
         assertEquals("200ms", bean.tlsFragmentFallbackDelay)
-        assertTrue(bean.tlsRecordFragment)
         assertEquals("spoof.example.com", bean.tlsSpoof)
         assertEquals("wrong-checksum", bean.tlsSpoofMethod)
         assertTrue(bean.ech)
@@ -265,9 +264,8 @@ class MASQUEFmtTest {
             clientKey = "client-key-a\nclient-key-b"
             certPublicKeySha256 = "sha-a\nsha-b"
             utlsFingerprint = SingBoxOptions.FINGERPRINT_CHROME
-            tlsFragment = true
+            tlsFragment = SingBoxOptions.TLS_FRAGMENT_SEGMENT
             tlsFragmentFallbackDelay = "200ms"
-            tlsRecordFragment = true
             tlsSpoof = "spoof.example.com"
             tlsSpoofMethod = "wrong-checksum"
             ech = true
@@ -303,7 +301,6 @@ class MASQUEFmtTest {
         assertEquals(source.utlsFingerprint, restored.utlsFingerprint)
         assertEquals(source.tlsFragment, restored.tlsFragment)
         assertEquals(source.tlsFragmentFallbackDelay, restored.tlsFragmentFallbackDelay)
-        assertEquals(source.tlsRecordFragment, restored.tlsRecordFragment)
         assertEquals(source.tlsSpoof, restored.tlsSpoof)
         assertEquals(source.tlsSpoofMethod, restored.tlsSpoofMethod)
         assertEquals(source.ech, restored.ech)
@@ -333,9 +330,8 @@ class MASQUEFmtTest {
             utlsFingerprint = SingBoxOptions.FINGERPRINT_FIREFOX
             allowInsecure = true
             disableSNI = true
-            tlsFragment = true
+            tlsFragment = SingBoxOptions.TLS_FRAGMENT_DISORDER
             tlsFragmentFallbackDelay = "200ms"
-            tlsRecordFragment = false
             ech = true
             echConfig = "cfg-1"
             echQueryServerName = "ech.example.com"
@@ -369,7 +365,6 @@ class MASQUEFmtTest {
         assertEquals(source.disableSNI, restored.disableSNI)
         assertEquals(source.tlsFragment, restored.tlsFragment)
         assertEquals(source.tlsFragmentFallbackDelay, restored.tlsFragmentFallbackDelay)
-        assertEquals(source.tlsRecordFragment, restored.tlsRecordFragment)
         assertEquals(source.ech, restored.ech)
         assertEquals(source.echConfig, restored.echConfig)
         assertEquals(source.echQueryServerName, restored.echQueryServerName)
@@ -431,9 +426,8 @@ class MASQUEFmtTest {
                 "enabled" to true,
                 "fingerprint" to SingBoxOptions.FINGERPRINT_CHROME,
             ),
-            "fragment" to true,
+            "fragment" to SingBoxOptions.TLS_FRAGMENT_SEGMENT,
             "fragment_fallback_delay" to "200ms",
-            "record_fragment" to true,
             "spoof" to "spoof.example.com",
             "spoof_method" to "wrong-checksum",
             "ech" to mutableMapOf(

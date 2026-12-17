@@ -1424,13 +1424,10 @@ suspend fun buildConfig(
 
                         override_address = rule.overrideAddress.blankAsNull()
                         override_port = rule.overridePort.takeIf { it > 0 }
-                        if (rule.tlsFragment) {
-                            tls_fragment = true
+                        tls_fragment = rule.tlsFragment.blankAsNull()
+                        if (rule.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT) {
                             tls_fragment_fallback_delay =
                                 rule.tlsFragmentFallbackDelay.blankAsNull()
-                        }
-                        if (rule.tlsRecordFragment) {
-                            tls_record_fragment = true
                         }
                         tls_spoof = rule.tlsSpoof.blankAsNull()
                         tls_spoof_method = rule.tlsSpoofMethod.blankAsNull()

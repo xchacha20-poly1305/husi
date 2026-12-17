@@ -151,7 +151,6 @@ import fr.husi.resources.timelapse
 import fr.husi.resources.timer
 import fr.husi.resources.tls_fragment
 import fr.husi.resources.tls_fragment_fallback_delay
-import fr.husi.resources.tls_record_fragment
 import fr.husi.resources.tls_spoof
 import fr.husi.resources.tls_spoof_method
 import fr.husi.resources.unsaved_changes_prompt
@@ -160,6 +159,8 @@ import fr.husi.resources.warning_amber
 import fr.husi.resources.wifi
 import fr.husi.resources.wifi_find
 import fr.husi.ui.jsoneditor.ConfigSchema
+import fr.husi.ui.profile.tlsFragmentMethodLabel
+import fr.husi.ui.profile.tlsFragmentMethods
 import fr.husi.ui.profile.tlsSpoofMethod
 import fr.husi.ui.tools.RuleSetMatchDialog
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
@@ -931,8 +932,9 @@ private fun RouteSettings(
                                 UIntegerTextField(state, onOk)
                             },
                         )
-                        SwitchPreference(
+                        ListPreference(
                             value = uiState.tlsFragment,
+                            values = tlsFragmentMethods,
                             onValueChange = { viewModel.setTlsFragment(it) },
                             title = { Text(stringResource(Res.string.tls_fragment)) },
                             icon = {
@@ -941,13 +943,16 @@ private fun RouteSettings(
                                     color = IconMaskColors.IconLightYellow,
                                 )
                             },
+                            summary = { Text(tlsFragmentMethodLabel(uiState.tlsFragment)) },
+                            type = ListPreferenceType.DROPDOWN_MENU,
+                            valueToText = { AnnotatedString(tlsFragmentMethodLabel(it)) },
                         )
                         TextFieldPreference(
                             value = uiState.tlsFragmentFallbackDelay,
                             onValueChange = { viewModel.setTlsFragmentFallbackDelay(it) },
                             title = { Text(stringResource(Res.string.tls_fragment_fallback_delay)) },
                             textToValue = { it },
-                            enabled = uiState.tlsFragment,
+                            enabled = uiState.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT,
                             icon = {
                                 MaskedIcon(
                                     Res.drawable.hourglass_top,
@@ -957,17 +962,6 @@ private fun RouteSettings(
                             summary = { Text(contentOrUnset(uiState.tlsFragmentFallbackDelay)) },
                             textField = { state, onOk ->
                                 DurationTextField(state, onOk)
-                            },
-                        )
-                        SwitchPreference(
-                            value = uiState.tlsRecordFragment,
-                            onValueChange = { viewModel.setTlsRecordFragment(it) },
-                            title = { Text(stringResource(Res.string.tls_record_fragment)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.fiber_smart_record,
-                                    color = IconMaskColors.IconLavender,
-                                )
                             },
                         )
                         if (!PlatformInfo.isAndroid) {

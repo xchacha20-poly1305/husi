@@ -139,6 +139,10 @@ object SingBoxOptions {
     const val FINGERPRINT_RANDOM = "random"
     const val FINGERPRINT_RANDOMIZED = "randomized"
 
+    const val TLS_FRAGMENT_SEGMENT = "segment"
+    const val TLS_FRAGMENT_DISORDER = "disorder"
+    const val TLS_FRAGMENT_RECORD = "record"
+
     const val TLS_SPOOF_WRONG_SEQUENCE = "wrong-sequence"
     const val TLS_SPOOF_WRONG_CHECKSUM = "wrong-checksum"
     const val TLS_SPOOF_WRONG_ACK = "wrong-ack"
@@ -1175,13 +1179,10 @@ object SingBoxOptions {
         var client_key_path: String? = null
 
         @JvmField
-        var fragment: Boolean? = null
+        var fragment: String? = null
 
         @JvmField
         var fragment_fallback_delay: String? = null
-
-        @JvmField
-        var record_fragment: Boolean? = null
 
         @JvmField
         var spoof: String? = null
@@ -2229,13 +2230,10 @@ object SingBoxOptions {
         var udp_timeout: String? = null
 
         @JvmField
-        var tls_fragment: Boolean? = null
+        var tls_fragment: String? = null
 
         @JvmField
         var tls_fragment_fallback_delay: String? = null
-
-        @JvmField
-        var tls_record_fragment: Boolean? = null
 
         @JvmField
         var tls_spoof: String? = null
@@ -2319,13 +2317,10 @@ object SingBoxOptions {
         var udp_timeout: String? = null
 
         @JvmField
-        var tls_fragment: Boolean? = null
+        var tls_fragment: String? = null
 
         @JvmField
         var tls_fragment_fallback_delay: String? = null
-
-        @JvmField
-        var tls_record_fragment: Boolean? = null
 
         @JvmField
         var tls_spoof: String? = null

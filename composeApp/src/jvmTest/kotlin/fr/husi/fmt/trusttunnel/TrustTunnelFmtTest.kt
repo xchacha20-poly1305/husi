@@ -30,7 +30,7 @@ class TrustTunnelFmtTest {
             clientCert = "client-cert"
             clientKey = "client-key"
             utlsFingerprint = SingBoxOptions.FINGERPRINT_CHROME
-            tlsFragment = true
+            tlsFragment = SingBoxOptions.TLS_FRAGMENT_SEGMENT
             tlsFragmentFallbackDelay = "200ms"
             ech = true
             echConfig = "cfg-1\ncfg-2"
@@ -63,8 +63,8 @@ class TrustTunnelFmtTest {
         val utls = assertNotNull(tls.utls)
         assertEquals(SingBoxOptions.FINGERPRINT_CHROME, utls.fingerprint)
 
-        assertEquals(true, tls.fragment)
-        assertEquals("200ms", tls.fragment_fallback_delay)
+        assertNull(tls.fragment)
+        assertNull(tls.fragment_fallback_delay)
 
         val echOpts = assertNotNull(tls.ech)
         assertEquals(true, echOpts.enabled)
@@ -93,18 +93,36 @@ class TrustTunnelFmtTest {
     }
 
     @Test
-    fun `buildSingBoxOutboundTrustTunnelBean should set record_fragment when only tlsRecordFragment is true`() = runTest {
+    fun `buildSingBoxOutboundTrustTunnelBean should set fragment and fallback delay for segment when quic is disabled`() = runTest {
         val bean = TrustTunnelBean().apply {
             serverAddress = "example.com"
             serverPort = 443
-            tlsFragment = false
-            tlsRecordFragment = true
+            quic = false
+            tlsFragment = SingBoxOptions.TLS_FRAGMENT_SEGMENT
+            tlsFragmentFallbackDelay = "200ms"
         }
 
         val outbound = buildSingBoxOutboundTrustTunnelBean(bean)
 
         val tls = assertNotNull(outbound.tls)
-        assertEquals(true, tls.record_fragment)
+        assertEquals(SingBoxOptions.TLS_FRAGMENT_SEGMENT, tls.fragment)
+        assertEquals("200ms", tls.fragment_fallback_delay)
+    }
+
+    @Test
+    fun `buildSingBoxOutboundTrustTunnelBean should omit fallback delay for non-segment fragment`() = runTest {
+        val bean = TrustTunnelBean().apply {
+            serverAddress = "example.com"
+            serverPort = 443
+            quic = false
+            tlsFragment = SingBoxOptions.TLS_FRAGMENT_RECORD
+            tlsFragmentFallbackDelay = "200ms"
+        }
+
+        val outbound = buildSingBoxOutboundTrustTunnelBean(bean)
+
+        val tls = assertNotNull(outbound.tls)
+        assertEquals(SingBoxOptions.TLS_FRAGMENT_RECORD, tls.fragment)
         assertNull(tls.fragment_fallback_delay)
     }
 

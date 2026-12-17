@@ -437,6 +437,8 @@
     <string name="route_action">Route Action</string>
     <string name="route_options">Route Options</string>
     <string name="tls_fragment">TLS Fragment</string>
+    <string name="tls_fragment_segment">TCP Segment</string>
+    <string name="tls_fragment_disorder">Out-of-order TCP Segment</string>
     <string name="tls_fragment_fallback_delay">TLS Fragment Fallback Delay</string>
     <string name="tls_record_fragment">TLS Record Fragment</string>
     <string name="tls_spoof">TLS Spoof SNI</string>

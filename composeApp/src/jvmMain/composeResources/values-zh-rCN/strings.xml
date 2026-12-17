@@ -364,6 +364,8 @@
     <string name="route_action">路由动作</string>
     <string name="route_options">路由选项</string>
     <string name="tls_fragment">TLS 分片</string>
+    <string name="tls_fragment_segment">TCP 分段</string>
+    <string name="tls_fragment_disorder">TCP 乱序分段</string>
     <string name="tls_fragment_fallback_delay">TLS 分片回退延迟</string>
     <string name="tls_record_fragment">TLS 记录分片</string>
     <string name="tls_spoof">TLS 伪造 SNI</string>

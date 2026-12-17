@@ -78,13 +78,11 @@ fun buildSingBoxOutboundTrustTunnelBean(bean: TrustTunnelBean): SingBoxOptions.O
                 ?.toMutableList()
             client_certificate = bean.clientCert.blankAsNull()?.listByLineOrComma()?.toMutableList()
             client_key = bean.clientKey.blankAsNull()?.listByLineOrComma()?.toMutableList()
-            if (bean.tlsFragment) {
-                fragment = true
-                fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
-            } else if (bean.tlsRecordFragment) {
-                record_fragment = true
-            }
             if (!bean.quic) {
+                fragment = bean.tlsFragment.blankAsNull()
+                if (bean.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT) {
+                    fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
+                }
                 bean.tlsSpoof.blankAsNull()?.let {
                     spoof = it
                     spoof_method = bean.tlsSpoofMethod.blankAsNull()

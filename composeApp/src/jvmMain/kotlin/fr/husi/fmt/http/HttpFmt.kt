@@ -76,6 +76,10 @@ fun parseHttpOutbound(json: JSONMap): HttpBean = HttpBean().apply {
                     tls.certificate_public_key_sha256?.joinToString("\n").orEmpty()
                 clientCert = tls.client_certificate?.joinToString("\n").orEmpty()
                 clientKey = tls.client_key?.joinToString("\n").orEmpty()
+                fragment = tls.fragment.orEmpty()
+                fragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
+                tlsSpoof = tls.spoof.orEmpty()
+                tlsSpoofMethod = tls.spoof_method.orEmpty()
                 tls.reality?.let {
                     realityPublicKey = it.public_key.orEmpty()
                     realityShortID = it.short_id.orEmpty()

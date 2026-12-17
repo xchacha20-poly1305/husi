@@ -2,6 +2,7 @@ package fr.husi.fmt.v2ray
 
 import fr.husi.fmt.AbstractBean
 import fr.husi.fmt.ValidateResult
+import fr.husi.fmt.migrateLegacyTlsFragment
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
 import fr.husi.resources.Res
@@ -33,9 +34,8 @@ abstract class StandardV2RayBean : AbstractBean() {
     var utlsFingerprint: String = ""
     var allowInsecure: Boolean = false
     var disableSNI: Boolean = false
-    var fragment: Boolean = false
+    var fragment: String = ""
     var fragmentFallbackDelay: String = "500ms"
-    var recordFragment: Boolean = false
     var tlsSpoof: String = ""
     var tlsSpoofMethod: String = ""
     var certificates: String = ""
@@ -63,7 +63,7 @@ abstract class StandardV2RayBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(14)
+        output.writeInt(15)
         super.serialize(output)
 
         output.writeString(uuid)
@@ -117,9 +117,8 @@ abstract class StandardV2RayBean : AbstractBean() {
             output.writeString(realityShortID)
             output.writeBoolean(ech)
             output.writeString(echConfig)
-            output.writeBoolean(fragment)
+            output.writeString(fragment)
             output.writeString(fragmentFallbackDelay)
-            output.writeBoolean(recordFragment)
             output.writeBoolean(disableSNI)
 
             output.writeString(certPublicKeySha256)
@@ -201,10 +200,14 @@ abstract class StandardV2RayBean : AbstractBean() {
             ech = input.readBoolean()
             echConfig = input.readString()
 
-            if (version >= 6) {
-                fragment = input.readBoolean()
+            if (version >= 15) {
+                fragment = input.readString()
                 fragmentFallbackDelay = input.readString()
-                recordFragment = input.readBoolean()
+            } else if (version >= 6) {
+                val legacyFragment = input.readBoolean()
+                fragmentFallbackDelay = input.readString()
+                val legacyRecordFragment = input.readBoolean()
+                fragment = migrateLegacyTlsFragment(legacyFragment, legacyRecordFragment)
             }
 
             if (version >= 7) {
@@ -256,7 +259,6 @@ abstract class StandardV2RayBean : AbstractBean() {
         other.echConfig = echConfig
         other.fragment = fragment
         other.fragmentFallbackDelay = fragmentFallbackDelay
-        other.recordFragment = recordFragment
     }
 
     protected fun validateTLSSettings(

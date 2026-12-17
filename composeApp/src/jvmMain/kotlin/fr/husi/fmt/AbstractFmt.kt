@@ -118,6 +118,25 @@ fun migrateDeletedCongestionControl(congestionControl: String): String {
     }
 }
 
+fun migrateLegacyTlsFragment(fragment: Boolean, recordFragment: Boolean): String {
+    return when {
+        fragment -> SingBoxOptions.TLS_FRAGMENT_SEGMENT
+        recordFragment -> SingBoxOptions.TLS_FRAGMENT_RECORD
+        else -> ""
+    }
+}
+
+private fun parseTlsFragmentOption(value: Any): String? {
+    if (value is Boolean) {
+        return if (value) SingBoxOptions.TLS_FRAGMENT_SEGMENT else null
+    }
+    return when (val raw = value.toString()) {
+        "true" -> SingBoxOptions.TLS_FRAGMENT_SEGMENT
+        "false", "" -> null
+        else -> raw
+    }
+}
+
 private const val PEM_TYPE_ECH_CONFIGS = "ECH CONFIGS"
 
 fun String.toECHOneLine(): String {
@@ -392,6 +411,7 @@ fun parseBoxUot(field: Any?): Boolean {
 }
 
 fun parseBoxTLS(field: JSONMap): OutboundTLSOptions = OutboundTLSOptions().apply {
+    var legacyRecordFragment = false
     for (entry in field) {
         val value = entry.value ?: continue
 
@@ -412,9 +432,9 @@ fun parseBoxTLS(field: JSONMap): OutboundTLSOptions = OutboundTLSOptions().apply
             "client_certificate" -> client_certificate = listable<String>(value)
             "client_key" -> client_key = listable<String>(value)
 
-            "fragment" -> fragment = value.toString().toBoolean()
+            "fragment" -> fragment = parseTlsFragmentOption(value)
             "fragment_fallback_delay" -> fragment_fallback_delay = value.toString()
-            "record_fragment" -> record_fragment = value.toString().toBoolean()
+            "record_fragment" -> legacyRecordFragment = value.toString().toBoolean()
 
             "spoof" -> spoof = value.toString()
             "spoof_method" -> spoof_method = value.toString()
@@ -445,5 +465,8 @@ fun parseBoxTLS(field: JSONMap): OutboundTLSOptions = OutboundTLSOptions().apply
                 }
             }
         }
+    }
+    if (fragment.isNullOrBlank() && legacyRecordFragment) {
+        fragment = SingBoxOptions.TLS_FRAGMENT_RECORD
     }
 }

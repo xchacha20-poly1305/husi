@@ -27,9 +27,8 @@ internal data class TrustTunnelUiState(
     val certPublicKeySha256: String = "",
     val utlsFingerprint: String = "",
     val allowInsecure: Boolean = false,
-    val tlsFragment: Boolean = false,
+    val tlsFragment: String = "",
     val tlsFragmentFallbackDelay: String = "0s",
-    val tlsRecordFragment: Boolean = false,
     val tlsSpoof: String = "",
     val tlsSpoofMethod: String = "",
     val ech: Boolean = false,
@@ -68,7 +67,6 @@ internal class TrustTunnelSettingsViewModel : ProfileEditorViewModel<TrustTunnel
                 allowInsecure = allowInsecure,
                 tlsFragment = tlsFragment,
                 tlsFragmentFallbackDelay = tlsFragmentFallbackDelay,
-                tlsRecordFragment = tlsRecordFragment,
                 tlsSpoof = tlsSpoof,
                 tlsSpoofMethod = tlsSpoofMethod,
                 ech = ech,
@@ -102,7 +100,6 @@ internal class TrustTunnelSettingsViewModel : ProfileEditorViewModel<TrustTunnel
         allowInsecure = state.allowInsecure
         tlsFragment = state.tlsFragment
         tlsFragmentFallbackDelay = state.tlsFragmentFallbackDelay
-        tlsRecordFragment = state.tlsRecordFragment
         tlsSpoof = state.tlsSpoof
         tlsSpoofMethod = state.tlsSpoofMethod
         ech = state.ech
@@ -180,16 +177,12 @@ internal class TrustTunnelSettingsViewModel : ProfileEditorViewModel<TrustTunnel
         uiState.update { it.copy(allowInsecure = allow) }
     }
 
-    fun setTlsFragment(enabled: Boolean) {
-        uiState.update { it.copy(tlsFragment = enabled) }
+    fun setTlsFragment(method: String) {
+        uiState.update { it.copy(tlsFragment = method) }
     }
 
     fun setTlsFragmentFallbackDelay(delay: String) {
         uiState.update { it.copy(tlsFragmentFallbackDelay = delay) }
-    }
-
-    fun setTlsRecordFragment(enabled: Boolean) {
-        uiState.update { it.copy(tlsRecordFragment = enabled) }
     }
 
     fun setTlsSpoof(value: String) {

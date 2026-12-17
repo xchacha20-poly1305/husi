@@ -19,6 +19,7 @@ import fr.husi.compose.preferenceGroup
 import fr.husi.fmt.masque.MASQUEBean
 import fr.husi.ktx.contentOrUnset
 import fr.husi.platform.PlatformInfo
+import fr.husi.fmt.SingBoxOptions
 import fr.husi.resources.Res
 import fr.husi.resources.allow_insecure
 import fr.husi.resources.alpn
@@ -69,7 +70,6 @@ import fr.husi.resources.timelapse
 import fr.husi.resources.tls
 import fr.husi.resources.tls_fragment
 import fr.husi.resources.tls_fragment_fallback_delay
-import fr.husi.resources.tls_record_fragment
 import fr.husi.resources.tls_spoof
 import fr.husi.resources.tls_spoof_method
 import fr.husi.resources.toc
@@ -419,14 +419,17 @@ private fun LazyListScope.masqueSettings(
                     MaskedIcon(Res.drawable.block, color = IconMaskColors.IconWarmGray)
                 },
             )
-            SwitchPreference(
+            ListPreference(
                 value = uiState.tlsFragment,
+                values = tlsFragmentMethods,
                 onValueChange = { viewModel.setTlsFragment(it) },
                 title = { Text(stringResource(Res.string.tls_fragment)) },
-                enabled = !uiState.tlsRecordFragment,
                 icon = {
                     MaskedIcon(Res.drawable.texture, color = IconMaskColors.IconLightBlue)
                 },
+                summary = { Text(tlsFragmentMethodLabel(uiState.tlsFragment)) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(tlsFragmentMethodLabel(it)) },
             )
             TextFieldPreference(
                 value = uiState.tlsFragmentFallbackDelay,
@@ -436,20 +439,11 @@ private fun LazyListScope.masqueSettings(
                 icon = {
                     MaskedIcon(Res.drawable.timelapse, color = IconMaskColors.IconLightOrange)
                 },
-                enabled = uiState.tlsFragment,
+                enabled = uiState.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT,
                 summary = { Text(contentOrUnset(uiState.tlsFragmentFallbackDelay)) },
                 valueToText = { it },
                 textField = { state, onOk ->
                     DurationTextField(state, onOk)
-                },
-            )
-            SwitchPreference(
-                value = uiState.tlsRecordFragment,
-                onValueChange = { viewModel.setTlsRecordFragment(it) },
-                title = { Text(stringResource(Res.string.tls_record_fragment)) },
-                enabled = !uiState.tlsFragment,
-                icon = {
-                    MaskedIcon(Res.drawable.wb_sunny, color = IconMaskColors.IconLavender)
                 },
             )
         }

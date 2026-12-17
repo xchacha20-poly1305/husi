@@ -28,7 +28,7 @@ NFPM_VERSION="2.49.2"
 APPIMAGETOOL_VERSION="1.9.1"
 # renovate: datasource=github-releases depName=AppImage/type2-runtime
 APPIMAGE_RUNTIME_VERSION="20251108"
-PROTOC_VERSION="36.2"
+PROTOC_VERSION="37.0"
 # renovate: datasource=github-releases depName=JetBrains/kotlin
 KOTLINC_VERSION="2.5.0"
 

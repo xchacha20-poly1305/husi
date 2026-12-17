@@ -32,9 +32,8 @@ internal data class TrojanUiState(
     override val certPublicKeySha256: String = "",
     override val allowInsecure: Boolean = false,
     override val disableSNI: Boolean = false,
-    override val tlsFragment: Boolean = false,
+    override val tlsFragment: String = "",
     override val tlsFragmentFallbackDelay: String = "",
-    override val tlsRecordFragment: Boolean = false,
     override val tlsSpoof: String = "",
     override val tlsSpoofMethod: String = "",
     override val utlsFingerprint: String = "",
@@ -91,7 +90,6 @@ internal class TrojanSettingsViewModel : StandardV2RaySettingsViewModel<TrojanBe
                 disableSNI = disableSNI,
                 tlsFragment = fragment,
                 tlsFragmentFallbackDelay = fragmentFallbackDelay,
-                tlsRecordFragment = recordFragment,
                 tlsSpoof = tlsSpoof,
                 tlsSpoofMethod = tlsSpoofMethod,
                 utlsFingerprint = utlsFingerprint,
@@ -143,7 +141,6 @@ internal class TrojanSettingsViewModel : StandardV2RaySettingsViewModel<TrojanBe
         disableSNI = state.disableSNI
         fragment = state.tlsFragment
         fragmentFallbackDelay = state.tlsFragmentFallbackDelay
-        recordFragment = state.tlsRecordFragment
         tlsSpoof = state.tlsSpoof
         tlsSpoofMethod = state.tlsSpoofMethod
         utlsFingerprint = state.utlsFingerprint
@@ -248,16 +245,12 @@ internal class TrojanSettingsViewModel : StandardV2RaySettingsViewModel<TrojanBe
         uiState.update { it.copy(disableSNI = disable) }
     }
 
-    override fun setTlsFragment(enable: Boolean) {
-        uiState.update { it.copy(tlsFragment = enable) }
+    override fun setTlsFragment(method: String) {
+        uiState.update { it.copy(tlsFragment = method) }
     }
 
     override fun setTlsFragmentFallbackDelay(delay: String) {
         uiState.update { it.copy(tlsFragmentFallbackDelay = delay) }
-    }
-
-    override fun setTlsRecordFragment(enable: Boolean) {
-        uiState.update { it.copy(tlsRecordFragment = enable) }
     }
 
     override fun setTlsSpoof(value: String) {

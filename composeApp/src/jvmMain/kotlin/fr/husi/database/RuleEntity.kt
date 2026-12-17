@@ -51,8 +51,7 @@ data class RuleEntity(
     // action: route-options
     @ColumnInfo(defaultValue = "") var overrideAddress: String = "",
     @ColumnInfo(defaultValue = "0") var overridePort: Int = 0,
-    @ColumnInfo(defaultValue = "0") var tlsFragment: Boolean = false,
-    @ColumnInfo(defaultValue = "0") var tlsRecordFragment: Boolean = false,
+    @ColumnInfo(defaultValue = "") var tlsFragment: String = "",
     @ColumnInfo(defaultValue = "") var tlsFragmentFallbackDelay: String = "",
     @ColumnInfo(defaultValue = "") var tlsSpoof: String = "",
     @ColumnInfo(defaultValue = "") var tlsSpoofMethod: String = "",

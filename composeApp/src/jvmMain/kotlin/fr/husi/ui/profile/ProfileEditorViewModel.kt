@@ -24,6 +24,11 @@ import fr.husi.resources.Res
 import fr.husi.resources.mux_max_connections
 import fr.husi.resources.mux_max_streams
 import fr.husi.resources.mux_min_streams
+import fr.husi.resources.not_set
+import fr.husi.resources.tls_fragment_disorder
+import fr.husi.resources.tls_fragment_segment
+import fr.husi.resources.tls_record_fragment
+import org.jetbrains.compose.resources.stringResource
 import fr.husi.ui.StringOrRes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -197,6 +202,21 @@ internal val muxStrategies = listOf(
     Res.string.mux_min_streams,
     Res.string.mux_max_streams,
 )
+
+val tlsFragmentMethods = listOf(
+    "",
+    SingBoxOptions.TLS_FRAGMENT_SEGMENT,
+    SingBoxOptions.TLS_FRAGMENT_DISORDER,
+    SingBoxOptions.TLS_FRAGMENT_RECORD,
+)
+
+@Composable
+fun tlsFragmentMethodLabel(method: String): String = when (method) {
+    SingBoxOptions.TLS_FRAGMENT_SEGMENT -> stringResource(Res.string.tls_fragment_segment)
+    SingBoxOptions.TLS_FRAGMENT_DISORDER -> stringResource(Res.string.tls_fragment_disorder)
+    SingBoxOptions.TLS_FRAGMENT_RECORD -> stringResource(Res.string.tls_record_fragment)
+    else -> stringResource(Res.string.not_set)
+}
 
 val tlsSpoofMethod = listOf(
     "",

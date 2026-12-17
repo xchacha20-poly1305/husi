@@ -43,8 +43,7 @@ data class RouteSettingsUiState(
 
     val overrideAddress: String = "",
     val overridePort: Int = 0,
-    val tlsFragment: Boolean = false,
-    val tlsRecordFragment: Boolean = false,
+    val tlsFragment: String = "",
     val tlsFragmentFallbackDelay: String = "",
     val tlsSpoof: String = "",
     val tlsSpoofMethod: String = "",
@@ -169,7 +168,6 @@ internal class RouteSettingsViewModel(
                 overrideAddress = entity.overrideAddress,
                 overridePort = entity.overridePort,
                 tlsFragment = entity.tlsFragment,
-                tlsRecordFragment = entity.tlsRecordFragment,
                 tlsFragmentFallbackDelay = entity.tlsFragmentFallbackDelay,
                 tlsSpoof = entity.tlsSpoof,
                 tlsSpoofMethod = entity.tlsSpoofMethod,
@@ -219,7 +217,6 @@ internal class RouteSettingsViewModel(
         overrideAddress = state.overrideAddress
         overridePort = state.overridePort
         tlsFragment = state.tlsFragment
-        tlsRecordFragment = state.tlsRecordFragment
         tlsFragmentFallbackDelay = state.tlsFragmentFallbackDelay
         tlsSpoof = state.tlsSpoof
         tlsSpoofMethod = state.tlsSpoofMethod
@@ -342,12 +339,8 @@ internal class RouteSettingsViewModel(
         uiState.update { it.copy(overridePort = overridePort) }
     }
 
-    fun setTlsFragment(tlsFragment: Boolean) = viewModelScope.launch {
+    fun setTlsFragment(tlsFragment: String) = viewModelScope.launch {
         uiState.update { it.copy(tlsFragment = tlsFragment) }
-    }
-
-    fun setTlsRecordFragment(tlsRecordFragment: Boolean) = viewModelScope.launch {
-        uiState.update { it.copy(tlsRecordFragment = tlsRecordFragment) }
     }
 
     fun setTlsFragmentFallbackDelay(tlsFragmentFallbackDelay: String) = viewModelScope.launch {

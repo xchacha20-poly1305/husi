@@ -6,6 +6,7 @@ import androidx.room3.withWriteTransaction
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import fr.husi.fmt.BeanConverters
+import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.socks.SOCKSBean
 import java.io.File
 import kotlin.io.path.createTempDirectory
@@ -134,6 +135,7 @@ class Room3CompatibilityTest {
                 )
             }
             fun open() = Room.databaseBuilder<SagerDatabase>(file.absolutePath)
+                .addMigrations(SagerDatabase_Migration_27_28)
                 .setDriver(BundledSQLiteDriver())
                 .build()
             val database = open()
@@ -152,6 +154,63 @@ class Room3CompatibilityTest {
                 assertEquals("saved-token", reopened.remoteServerDao().getById(7L)?.secret)
             } finally {
                 reopened.close()
+            }
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `migration 27 to 28 converts legacy boolean tls fragment columns`() = runBlocking {
+        val directory = createTempDirectory("husi-room3-m28-").toFile()
+        val file = directory.resolve("profiles.db")
+        try {
+            val schema = Json.parseToJsonElement(
+                File("schemas/fr.husi.database.SagerDatabase/27.json").readText(),
+            ).jsonObject.getValue("database").jsonObject
+            BundledSQLiteDriver().open(file.absolutePath).use { connection ->
+                for (item in schema.getValue("entities").jsonArray) {
+                    val entity = item.jsonObject
+                    val table = entity.getValue("tableName").jsonPrimitive.content
+                    connection.execSQL(
+                        entity.getValue("createSql").jsonPrimitive.content.replace($$"${TABLE_NAME}", table),
+                    )
+                    for (index in entity["indices"]?.jsonArray.orEmpty()) {
+                        connection.execSQL(
+                            index.jsonObject.getValue("createSql").jsonPrimitive.content.replace($$"${TABLE_NAME}", table),
+                        )
+                    }
+                }
+                for (query in schema.getValue("setupQueries").jsonArray) {
+                    connection.execSQL(query.jsonPrimitive.content)
+                }
+                connection.execSQL("PRAGMA user_version = 27")
+                val insertPrefix =
+                    "INSERT INTO rules (id, name, userOrder, enabled, domains, ip, port, sourcePort, " +
+                        "network, source, protocol, packages, ssid, bssid, outbound, " +
+                        "tlsFragment, tlsRecordFragment, tlsFragmentFallbackDelay) VALUES "
+                connection.execSQL(
+                    "$insertPrefix(1, 'segment-rule', 1, 1, '', '', '', '', '', '', '', '', '', '', 0, 1, 0, '250ms')",
+                )
+                connection.execSQL(
+                    "$insertPrefix(2, 'record-rule', 2, 1, '', '', '', '', '', '', '', '', '', '', 0, 0, 1, '')",
+                )
+                connection.execSQL(
+                    "$insertPrefix(3, 'plain-rule', 3, 1, '', '', '', '', '', '', '', '', '', '', 0, 0, 0, '')",
+                )
+            }
+            val database = Room.databaseBuilder<SagerDatabase>(file.absolutePath)
+                .addMigrations(SagerDatabase_Migration_27_28)
+                .setDriver(BundledSQLiteDriver())
+                .build()
+            try {
+                val rules = database.rulesDao().allRules().first().associateBy { it.id }
+                assertEquals(SingBoxOptions.TLS_FRAGMENT_SEGMENT, rules.getValue(1L).tlsFragment)
+                assertEquals("250ms", rules.getValue(1L).tlsFragmentFallbackDelay)
+                assertEquals(SingBoxOptions.TLS_FRAGMENT_RECORD, rules.getValue(2L).tlsFragment)
+                assertEquals("", rules.getValue(3L).tlsFragment)
+            } finally {
+                database.close()
             }
         } finally {
             directory.deleteRecursively()

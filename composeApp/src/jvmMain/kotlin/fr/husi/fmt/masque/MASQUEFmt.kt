@@ -68,11 +68,10 @@ fun buildSingBoxEndpointMASQUEBean(bean: MASQUEBean): SingBoxOptions.Endpoint_MA
                         fingerprint = it
                     }
                 }
-                if (bean.tlsFragment) {
-                    fragment = true
+                fragment = bean.tlsFragment.blankAsNull()
+                if (bean.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT) {
                     fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
                 }
-                if (bean.tlsRecordFragment) record_fragment = true
                 bean.tlsSpoof.blankAsNull()?.let {
                     spoof = it
                     spoof_method = bean.tlsSpoofMethod.blankAsNull()
@@ -134,9 +133,8 @@ fun parseMASQUEEndpoint(json: JSONMap): MASQUEBean = MASQUEBean().apply {
                 certPublicKeySha256 =
                     tls.certificate_public_key_sha256?.joinToString("\n").orEmpty()
                 utlsFingerprint = tls.utls?.fingerprint.orEmpty()
-                tlsFragment = tls.fragment == true
+                tlsFragment = tls.fragment.orEmpty()
                 tlsFragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
-                tlsRecordFragment = tls.record_fragment == true
                 tlsSpoof = tls.spoof.orEmpty()
                 tlsSpoofMethod = tls.spoof_method.orEmpty()
                 tls.ech?.let {

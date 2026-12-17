@@ -85,7 +85,6 @@ import fr.husi.resources.timer
 import fr.husi.resources.tls_camouflage_settings
 import fr.husi.resources.tls_fragment
 import fr.husi.resources.tls_fragment_fallback_delay
-import fr.husi.resources.tls_record_fragment
 import fr.husi.resources.tls_spoof
 import fr.husi.resources.tls_spoof_method
 import fr.husi.resources.toc
@@ -303,24 +302,27 @@ internal fun LazyListScope.tlsSettings(
                     },
                 )
             }
-            SwitchPreference(
+            ListPreference(
                 value = state.tlsFragment,
+                values = tlsFragmentMethods,
                 onValueChange = { viewModel.setTlsFragment(it) },
                 title = { Text(stringResource(Res.string.tls_fragment)) },
-                enabled = !state.tlsRecordFragment,
                 icon = {
                     MaskedIcon(
                         Res.drawable.texture,
                         color = IconMaskColors.IconLightBlue,
                     )
                 },
+                summary = { Text(tlsFragmentMethodLabel(state.tlsFragment)) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(tlsFragmentMethodLabel(it)) },
             )
             TextFieldPreference(
                 value = state.tlsFragmentFallbackDelay,
                 onValueChange = { viewModel.setTlsFragmentFallbackDelay(it) },
                 title = { Text(stringResource(Res.string.tls_fragment_fallback_delay)) },
                 textToValue = { it },
-                enabled = state.tlsFragment,
+                enabled = state.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT,
                 icon = {
                     MaskedIcon(
                         Res.drawable.timer,
@@ -329,18 +331,6 @@ internal fun LazyListScope.tlsSettings(
                 },
                 summary = { Text(contentOrUnset(state.tlsFragmentFallbackDelay)) },
                 valueToText = { it },
-            )
-            SwitchPreference(
-                value = state.tlsRecordFragment,
-                onValueChange = { viewModel.setTlsRecordFragment(it) },
-                title = { Text(stringResource(Res.string.tls_record_fragment)) },
-                enabled = !state.tlsFragment,
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.wb_sunny,
-                        color = IconMaskColors.IconLavender,
-                    )
-                },
             )
         }
 

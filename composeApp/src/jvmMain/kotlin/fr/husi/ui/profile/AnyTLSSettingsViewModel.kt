@@ -29,9 +29,8 @@ internal data class AnyTLSUiState(
     val utlsFingerprint: String = "",
     val allowInsecure: Boolean = false,
     val disableSNI: Boolean = false,
-    val tlsFragment: Boolean = false,
+    val tlsFragment: String = "",
     val tlsFragmentFallbackDelay: String = "",
-    val tlsRecordFragment: Boolean = false,
     val tlsSpoof: String = "",
     val tlsSpoofMethod: String = "",
     val ech: Boolean = false,
@@ -72,7 +71,6 @@ internal class AnyTLSSettingsViewModel : ProfileEditorViewModel<AnyTLSBean>() {
                 disableSNI = disableSNI,
                 tlsFragment = tlsFragment,
                 tlsFragmentFallbackDelay = tlsFragmentFallbackDelay,
-                tlsRecordFragment = tlsRecordFragment,
                 tlsSpoof = tlsSpoof,
                 tlsSpoofMethod = tlsSpoofMethod,
                 ech = ech,
@@ -107,7 +105,6 @@ internal class AnyTLSSettingsViewModel : ProfileEditorViewModel<AnyTLSBean>() {
         disableSNI = state.disableSNI
         tlsFragment = state.tlsFragment
         tlsFragmentFallbackDelay = state.tlsFragmentFallbackDelay
-        tlsRecordFragment = state.tlsRecordFragment
         tlsSpoof = state.tlsSpoof
         tlsSpoofMethod = state.tlsSpoofMethod
         ech = state.ech
@@ -197,16 +194,12 @@ internal class AnyTLSSettingsViewModel : ProfileEditorViewModel<AnyTLSBean>() {
         uiState.update { it.copy(disableSNI = disable) }
     }
 
-    fun setTlsFragment(enabled: Boolean) {
-        uiState.update { it.copy(tlsFragment = enabled) }
+    fun setTlsFragment(method: String) {
+        uiState.update { it.copy(tlsFragment = method) }
     }
 
     fun setTlsFragmentFallbackDelay(delay: String) {
         uiState.update { it.copy(tlsFragmentFallbackDelay = delay) }
-    }
-
-    fun setTlsRecordFragment(enabled: Boolean) {
-        uiState.update { it.copy(tlsRecordFragment = enabled) }
     }
 
     fun setTlsSpoof(value: String) {
