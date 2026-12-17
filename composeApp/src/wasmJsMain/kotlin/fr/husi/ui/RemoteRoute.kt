@@ -51,6 +51,8 @@ internal sealed interface RemoteRoute : NavKey {
 
     @Serializable data class Inbox(val tag: String) : RemoteRoute
 
+    @Serializable data class VpnEndpoint(val tag: String) : RemoteRoute
+
     @Serializable data object Ssh : RemoteRoute
 
     companion object {
@@ -81,6 +83,7 @@ internal sealed interface RemoteRoute : NavKey {
                     subclass(Peer::class, Peer.serializer())
                     subclass(ExitNode::class, ExitNode.serializer())
                     subclass(Inbox::class, Inbox.serializer())
+                    subclass(VpnEndpoint::class, VpnEndpoint.serializer())
                     subclass(Ssh::class, Ssh.serializer())
                 }
             }
@@ -98,6 +101,7 @@ internal fun remoteBackStack(backStack: List<NavKey>, hasServer: Boolean): List<
 internal fun remoteRouteAvailable(route: NavKey, clash: Boolean): Boolean = when (route) {
     RemoteRoute.Rules, RemoteRoute.Providers, RemoteRoute.Smart, RemoteRoute.Dns -> clash
     RemoteRoute.Stun, RemoteRoute.NetworkQuality, RemoteRoute.Ssh,
-    is RemoteRoute.Endpoint, is RemoteRoute.Peer, is RemoteRoute.ExitNode, is RemoteRoute.Inbox -> !clash
+    is RemoteRoute.Endpoint, is RemoteRoute.Peer, is RemoteRoute.ExitNode, is RemoteRoute.Inbox,
+    is RemoteRoute.VpnEndpoint -> !clash
     else -> true
 }

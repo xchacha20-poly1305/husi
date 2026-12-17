@@ -5,24 +5,21 @@ package fr.husi.bg
 import fr.husi.Key
 import fr.husi.database.RemoteServer
 import fr.husi.database.preference.long
-import fr.husi.proto.daemon.OpenConnectAuthChallenge
-import fr.husi.proto.daemon.OpenConnectEndpointStatus
-import fr.husi.proto.daemon.OpenConnectStatusUpdate
-import fr.husi.proto.daemon.OpenVPNChallenge
-import fr.husi.proto.daemon.OpenVPNEndpointStatus
-import fr.husi.proto.daemon.OpenVPNStatusUpdate
 import fr.husi.proto.daemon.TailscaleEndpointStatus
 import fr.husi.proto.daemon.TailscaleStatusUpdate
+import fr.husi.proto.daemon.VPNAuthChallenge
+import fr.husi.proto.daemon.VPNEndpointStatus
+import fr.husi.proto.daemon.VPNStatusUpdate
 import fr.husi.proto.daemon.Version
 import fr.husi.remote.RemoteState
 import fr.husi.repository.Repository
 import fr.husi.resources.Res
 import fr.husi.resources.auth_required
-import fr.husi.resources.openconnect_authentication
-import fr.husi.resources.openvpn_authentication
 import fr.husi.resources.taildrop_received_notification
 import fr.husi.resources.tailscale_state_needs_login
 import fr.husi.resources.tailscale_with_tag
+import fr.husi.resources.vpn_authentication
+import fr.husi.resources.vpn_authentication_protocol
 import fr.husi.tailscale.TAILSCALE_STATE_NEEDS_LOGIN
 import fr.husi.tailscale.TAILSCALE_STATE_RUNNING
 import fr.husi.test.FakeBrowserNotificationClient
@@ -30,11 +27,10 @@ import fr.husi.test.FakePreferencesDataStore
 import fr.husi.test.FakeRemoteClient
 import fr.husi.test.FakeRemoteServerStore
 import fr.husi.ui.RemoteRoute
-import fr.husi.vpn.OPENCONNECT_STATE_AUTH_PENDING
-import fr.husi.vpn.OPENCONNECT_STATE_CONNECTED
-import fr.husi.vpn.OPENVPN_CHALLENGE_CREDENTIALS
-import fr.husi.vpn.OPENVPN_STATE_AUTH_PENDING
-import fr.husi.vpn.OPENVPN_STATE_CONNECTED
+import fr.husi.vpn.VPN_ENDPOINT_STATE_AUTH_PENDING
+import fr.husi.vpn.VPN_ENDPOINT_STATE_CONNECTED
+import fr.husi.vpn.VPN_ENDPOINT_TYPE_OPENCONNECT
+import fr.husi.vpn.VPN_ENDPOINT_TYPE_OPENVPN
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -66,18 +62,18 @@ class RemoteNotificationWatcherTest {
     @Test
     fun `disabled preference or missing permission suppresses and closes notifications`() = runTest {
         withHarness(enabled = false) { harness ->
-            harness.client.openConnect.emit(openConnectPending("oc", "c1"))
+            harness.client.vpn.emit(vpnUpdate(vpnPending("oc", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "c1")))
             runCurrent()
             assertTrue(harness.notifications.shown.isEmpty())
 
             harness.enabled.value = true
             harness.notifications.setPermission(BrowserNotificationPermission.DENIED)
-            harness.client.openConnect.emit(openConnectPending("oc", "c2"))
+            harness.client.vpn.emit(vpnUpdate(vpnPending("oc", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "c2")))
             runCurrent()
             assertTrue(harness.notifications.shown.isEmpty())
 
             harness.notifications.setPermission(BrowserNotificationPermission.GRANTED)
-            harness.client.openConnect.emit(openConnectPending("oc", "c3"))
+            harness.client.vpn.emit(vpnUpdate(vpnPending("oc", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "c3")))
             runCurrent()
             assertEquals(1, harness.notifications.activeTags().size)
 
@@ -108,8 +104,12 @@ class RemoteNotificationWatcherTest {
                     ),
                 ),
             )
-            harness.client.openConnect.emit(openConnectPending("oc", "oc-1"))
-            harness.client.openVPN.emit(openVPNPending("ovpn", "ovpn-1"))
+            harness.client.vpn.emit(
+                vpnUpdate(
+                    vpnPending("oc", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "oc-1"),
+                    vpnPending("ovpn", "OpenVPN", VPN_ENDPOINT_TYPE_OPENVPN, "ovpn-1"),
+                ),
+            )
             runCurrent()
 
             val active = harness.notifications.activeNotifications()
@@ -117,8 +117,8 @@ class RemoteNotificationWatcherTest {
             assertEquals(
                 setOf(
                     "husi-tailscale-login:1:ts-login",
-                    "husi-openconnect:1:oc",
-                    "husi-openvpn:1:ovpn",
+                    "husi-vpn:1:oc",
+                    "husi-vpn:1:ovpn",
                 ),
                 active.map { it.tag }.toSet(),
             )
@@ -193,7 +193,7 @@ class RemoteNotificationWatcherTest {
     }
 
     @Test
-    fun `foreground focus filters openconnect openvpn and matching tailscale or inbox routes`() = runTest {
+    fun `foreground focus filters vpn auth and matching tailscale or inbox routes`() = runTest {
         withHarness { harness ->
             harness.notifications.pageFocused = true
             harness.watcher.currentRoute = RemoteRoute.Stats
@@ -208,9 +208,13 @@ class RemoteNotificationWatcherTest {
             )
             runCurrent()
 
-            // Focused on Stats -> OpenConnect/OpenVPN skip, Taildrop/NeedsLogin notify.
-            harness.client.openConnect.emit(openConnectPending("oc", "c1"))
-            harness.client.openVPN.emit(openVPNPending("ovpn", "v1"))
+            // Focused on Stats -> VPN auth skips, Taildrop/NeedsLogin notify.
+            harness.client.vpn.emit(
+                vpnUpdate(
+                    vpnPending("oc", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "c1"),
+                    vpnPending("ovpn", "OpenVPN", VPN_ENDPOINT_TYPE_OPENVPN, "v1"),
+                ),
+            )
             harness.client.tailscale.emit(
                 TailscaleStatusUpdate(
                     endpoints = listOf(
@@ -306,7 +310,7 @@ class RemoteNotificationWatcherTest {
     }
 
     @Test
-    fun `openconnect and openvpn notify when unfocused and close when resolved`() = runTest {
+    fun `vpn endpoints notify with protocol title when unfocused and close when resolved`() = runTest {
         withHarness { harness ->
             harness.notifications.pageFocused = false
             val actions = mutableListOf<RemoteNotificationAction>()
@@ -314,43 +318,47 @@ class RemoteNotificationWatcherTest {
                 harness.watcher.clickActions.collect { actions += it }
             }
 
-            harness.client.openConnect.emit(openConnectPending("office", "oc-1"))
-            harness.client.openVPN.emit(openVPNPending("corp", "ov-1"))
+            harness.client.vpn.emit(
+                vpnUpdate(
+                    vpnPending("office", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "oc-1"),
+                    vpnPending("corp", "OpenVPN", VPN_ENDPOINT_TYPE_OPENVPN, "ov-1"),
+                ),
+            )
             runCurrent()
 
-            val oc = harness.notifications.activeNotifications().first { it.tag == "husi-openconnect:1:office" }
+            val oc = harness.notifications.activeNotifications().first { it.tag == "husi-vpn:1:office" }
             assertEquals("OpenConnect Authentication", oc.title)
             assertEquals("Authentication required: office", oc.body)
 
-            val ovpn = harness.notifications.activeNotifications().first { it.tag == "husi-openvpn:1:corp" }
+            val ovpn = harness.notifications.activeNotifications().first { it.tag == "husi-vpn:1:corp" }
             assertEquals("OpenVPN Authentication", ovpn.title)
             assertEquals("Authentication required: corp", ovpn.body)
 
-            harness.notifications.click("husi-openconnect:1:office")
-            harness.notifications.click("husi-openvpn:1:corp")
+            harness.notifications.click("husi-vpn:1:office")
+            harness.notifications.click("husi-vpn:1:corp")
             runCurrent()
             assertEquals(
-                listOf(
-                    RemoteNotificationAction.OpenOpenConnectAuth("office", "oc-1"),
-                    RemoteNotificationAction.OpenOpenVPNAuth("corp", "ov-1"),
+                listOf<RemoteNotificationAction>(
+                    RemoteNotificationAction.OpenVpnAuth("office", "oc-1"),
+                    RemoteNotificationAction.OpenVpnAuth("corp", "ov-1"),
                 ),
                 actions,
             )
 
             // Re-emit new challenges and then resolve them -> notifications auto-close.
-            harness.client.openConnect.emit(openConnectPending("office", "oc-2"))
-            harness.client.openVPN.emit(openVPNPending("corp", "ov-2"))
+            harness.client.vpn.emit(
+                vpnUpdate(
+                    vpnPending("office", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "oc-2"),
+                    vpnPending("corp", "OpenVPN", VPN_ENDPOINT_TYPE_OPENVPN, "ov-2"),
+                ),
+            )
             runCurrent()
             assertEquals(2, harness.notifications.activeTags().size)
 
-            harness.client.openConnect.emit(
-                OpenConnectStatusUpdate(
-                    endpoints = listOf(OpenConnectEndpointStatus(endpointTag = "office", state = OPENCONNECT_STATE_CONNECTED)),
-                ),
-            )
-            harness.client.openVPN.emit(
-                OpenVPNStatusUpdate(
-                    endpoints = listOf(OpenVPNEndpointStatus(endpointTag = "corp", state = OPENVPN_STATE_CONNECTED)),
+            harness.client.vpn.emit(
+                vpnUpdate(
+                    VPNEndpointStatus(endpointTag = "office", state = VPN_ENDPOINT_STATE_CONNECTED),
+                    VPNEndpointStatus(endpointTag = "corp", state = VPN_ENDPOINT_STATE_CONNECTED),
                 ),
             )
             runCurrent()
@@ -364,7 +372,7 @@ class RemoteNotificationWatcherTest {
         withHarness { harness ->
             harness.remote.save(serverB)
             runCurrent()
-            harness.client.openConnect.emit(openConnectPending("office", "c1"))
+            harness.client.vpn.emit(vpnUpdate(vpnPending("office", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "c1")))
             runCurrent()
             assertEquals("OpenConnect Authentication · Home", harness.notifications.shown.last().title)
 
@@ -372,7 +380,7 @@ class RemoteNotificationWatcherTest {
             val unnamed = harness.remote.save(RemoteServer(name = "   ", url = "https://unnamed.example"))
             harness.remote.connect(unnamed)
             runCurrent()
-            harness.client.openConnect.emit(openConnectPending("office", "c2"))
+            harness.client.vpn.emit(vpnUpdate(vpnPending("office", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "c2")))
             runCurrent()
             assertEquals("OpenConnect Authentication", harness.notifications.shown.last().title)
         }
@@ -381,7 +389,7 @@ class RemoteNotificationWatcherTest {
     @Test
     fun `transient same-server reconnect preserves dedup and dismissed dialog state`() = runTest {
         withHarness { harness ->
-            harness.client.openConnect.emit(openConnectPending("office", "c1"))
+            harness.client.vpn.emit(vpnUpdate(vpnPending("office", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "c1")))
             harness.client.tailscale.emit(
                 TailscaleStatusUpdate(
                     endpoints = listOf(
@@ -396,17 +404,17 @@ class RemoteNotificationWatcherTest {
             )
             runCurrent()
             assertEquals(2, harness.notifications.shown.size)
-            assertNotNull(harness.remote.openConnectActions.pendingDialogAuth.value)
+            assertNotNull(harness.remote.vpnActions.pendingDialogAuth.value)
 
             // User clicks Later -> dialog hidden while challenge remains pending.
-            harness.remote.openConnectActions.dismissDialog("office", "c1")
-            assertNull(harness.remote.openConnectActions.pendingDialogAuth.value)
+            harness.remote.vpnActions.dismissDialog("office", "c1")
+            assertNull(harness.remote.vpnActions.pendingDialogAuth.value)
 
             // Simulate heartbeat failure and reconnect to the same server.
             harness.client.heartbeatFailure = true
             advanceTimeBy(5000.milliseconds)
             runCurrent()
-            assertNull(harness.remote.openConnectActions.pendingDialogAuth.value)
+            assertNull(harness.remote.vpnActions.pendingDialogAuth.value)
 
             harness.client.heartbeatFailure = false
             advanceTimeBy(1000.milliseconds)
@@ -414,7 +422,7 @@ class RemoteNotificationWatcherTest {
             assertTrue(harness.remote.connected)
 
             // Server re-emits the exact same pending challenge, login URL, and unread count -> no duplicate notifications or dialog.
-            harness.client.openConnect.emit(openConnectPending("office", "c1"))
+            harness.client.vpn.emit(vpnUpdate(vpnPending("office", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "c1")))
             harness.client.tailscale.emit(
                 TailscaleStatusUpdate(
                     endpoints = listOf(
@@ -429,7 +437,7 @@ class RemoteNotificationWatcherTest {
             )
             runCurrent()
             assertEquals(2, harness.notifications.shown.size)
-            assertNull(harness.remote.openConnectActions.pendingDialogAuth.value)
+            assertNull(harness.remote.vpnActions.pendingDialogAuth.value)
 
             // New unread files arriving while/after reconnect notify only for the increase.
             harness.client.tailscale.emit(
@@ -447,7 +455,7 @@ class RemoteNotificationWatcherTest {
             assertEquals(3, harness.notifications.shown.size)
             assertEquals("Received 3 files", harness.notifications.shown.last().body)
             // Login notification was auto-closed on transition to Running.
-            assertEquals(listOf("husi-openconnect:1:office", "husi-taildrop:1:ts"), harness.notifications.activeTags())
+            assertEquals(listOf("husi-vpn:1:office", "husi-taildrop:1:ts"), harness.notifications.activeTags())
         }
     }
 
@@ -455,20 +463,20 @@ class RemoteNotificationWatcherTest {
     fun `switching servers or disconnecting resets dedup dismissed dialogs and closes active notifications`() = runTest {
         withHarness { harness ->
             harness.remote.save(serverB)
-            harness.client.openConnect.emit(openConnectPending("office", "c1"))
+            harness.client.vpn.emit(vpnUpdate(vpnPending("office", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "c1")))
             runCurrent()
-            harness.remote.openConnectActions.dismissDialog("office", "c1")
-            assertEquals(listOf("husi-openconnect:1:office"), harness.notifications.activeTags())
+            harness.remote.vpnActions.dismissDialog("office", "c1")
+            assertEquals(listOf("husi-vpn:1:office"), harness.notifications.activeTags())
 
             // Switch to server B -> old notification closes, same challenge id notifies again & opens dialog.
             harness.remote.connect(serverB)
             runCurrent()
             assertTrue(harness.notifications.activeTags().isEmpty())
 
-            harness.client.openConnect.emit(openConnectPending("office", "c1"))
+            harness.client.vpn.emit(vpnUpdate(vpnPending("office", "OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT, "c1")))
             runCurrent()
-            assertEquals(listOf("husi-openconnect:2:office"), harness.notifications.activeTags())
-            assertEquals("c1", harness.remote.openConnectActions.pendingDialogAuth.value?.challenge?.id)
+            assertEquals(listOf("husi-vpn:2:office"), harness.notifications.activeTags())
+            assertEquals("c1", harness.remote.vpnActions.pendingDialogAuth.value?.challenge?.id)
 
             // Disconnect -> closes all active notifications.
             harness.remote.disconnect()
@@ -520,32 +528,25 @@ class RemoteNotificationWatcherTest {
         val enabled: MutableStateFlow<Boolean>,
     )
 
-    private fun openConnectPending(tag: String, challengeId: String) = OpenConnectStatusUpdate(
-        endpoints = listOf(
-            OpenConnectEndpointStatus(
-                endpointTag = tag,
-                state = OPENCONNECT_STATE_AUTH_PENDING,
-                authChallenge = OpenConnectAuthChallenge(id = challengeId),
-            ),
-        ),
+    private fun vpnUpdate(vararg endpoints: VPNEndpointStatus) = VPNStatusUpdate(
+        endpoints = endpoints.toList(),
     )
 
-    private fun openVPNPending(tag: String, challengeId: String) = OpenVPNStatusUpdate(
-        endpoints = listOf(
-            OpenVPNEndpointStatus(
-                endpointTag = tag,
-                state = OPENVPN_STATE_AUTH_PENDING,
-                challenge = OpenVPNChallenge(
-                    id = challengeId,
-                    kind = OPENVPN_CHALLENGE_CREDENTIALS,
-                ),
-            ),
-        ),
+    private fun vpnPending(
+        tag: String,
+        protocolName: String,
+        endpointType: String,
+        challengeId: String,
+    ) = VPNEndpointStatus(
+        endpointTag = tag,
+        endpointType = endpointType,
+        protocolName = protocolName,
+        state = VPN_ENDPOINT_STATE_AUTH_PENDING,
+        authChallenge = VPNAuthChallenge(id = challengeId),
     )
 
     private class RecordingClient : FakeRemoteClient() {
-        val openConnect = MutableSharedFlow<OpenConnectStatusUpdate>()
-        val openVPN = MutableSharedFlow<OpenVPNStatusUpdate>()
+        val vpn = MutableSharedFlow<VPNStatusUpdate>()
         val tailscale = MutableSharedFlow<TailscaleStatusUpdate>()
         var heartbeatFailure = false
 
@@ -558,8 +559,7 @@ class RemoteNotificationWatcherTest {
 
         override fun stream(method: String, request: ByteArray): Flow<ByteArray> = flow {
             when (method) {
-                "SubscribeOpenConnectStatus" -> openConnect.collect { emit(it.encode()) }
-                "SubscribeOpenVPNStatus" -> openVPN.collect { emit(it.encode()) }
+                "SubscribeVPNStatus" -> vpn.collect { emit(it.encode()) }
                 "SubscribeTailscaleStatus" -> tailscale.collect { emit(it.encode()) }
                 else -> awaitCancellation()
             }
@@ -568,8 +568,7 @@ class RemoteNotificationWatcherTest {
 
     private class StubRepository : Repository {
         override suspend fun getString(resource: StringResource): String = when (resource) {
-            Res.string.openconnect_authentication -> "OpenConnect Authentication"
-            Res.string.openvpn_authentication -> "OpenVPN Authentication"
+            Res.string.vpn_authentication -> "VPN Authentication"
             Res.string.auth_required -> "Authentication required"
             Res.string.tailscale_state_needs_login -> "Waiting for login"
             else -> resource.toString()
@@ -577,6 +576,7 @@ class RemoteNotificationWatcherTest {
 
         override suspend fun getString(resource: StringResource, vararg formatArgs: Any): String =
             when (resource) {
+                Res.string.vpn_authentication_protocol -> "${formatArgs.first()} Authentication"
                 Res.string.tailscale_with_tag -> "Tailscale: ${formatArgs.first()}"
                 else -> "$resource:${formatArgs.joinToString()}"
             }

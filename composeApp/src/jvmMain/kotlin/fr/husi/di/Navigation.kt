@@ -40,6 +40,7 @@ import fr.husi.ui.tools.NetworkQualityScreen
 import fr.husi.ui.tools.NetworkScreen
 import fr.husi.ui.tools.RuleSetMatchScreen
 import fr.husi.ui.tools.StunScreen
+import fr.husi.ui.vpn.VpnEndpointScreen
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.module.dsl.scopedOf
 import org.koin.dsl.module
@@ -146,8 +147,7 @@ internal val commonNavigationModule = module {
         navigation<NavRoutes.Dashboard> { _ ->
             val navigator = LocalNavigator.current
             DashboardScreen(
-                openConnectController = get(),
-                openVPNController = get(),
+                vpnController = get(),
                 openRouteSettings = { initialState ->
                     navigator.navigateTo(
                         NavRoutes.RouteSettings(
@@ -161,6 +161,17 @@ internal val commonNavigationModule = module {
                 onOpenTailscaleEndpoint = { tag ->
                     navigator.navigateTo(NavRoutes.Tailscale.Endpoint(tag))
                 },
+                onOpenVpnEndpoint = { tag ->
+                    navigator.navigateTo(NavRoutes.VpnEndpoint(tag))
+                },
+            )
+        }
+
+        navigation<NavRoutes.VpnEndpoint> { route ->
+            val navigator = LocalNavigator.current
+            VpnEndpointScreen(
+                endpointTag = route.endpointTag,
+                onBackPress = navigator::popBackStack,
             )
         }
 

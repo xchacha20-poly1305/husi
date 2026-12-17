@@ -34,6 +34,8 @@ import fr.husi.proto.daemon.STUNTestProgress
 import fr.husi.proto.daemon.ServiceStatus
 import fr.husi.proto.daemon.Status
 import fr.husi.ui.log.logLevels
+import fr.husi.vpn.VPN_ENDPOINT_TYPE_OPENCONNECT
+import fr.husi.vpn.VPN_ENDPOINT_TYPE_OPENVPN
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -172,9 +174,9 @@ class ApiCommand : CliktCommand("api") {
             ApiConnectionCommand(),
             ApiNetworkQualityCommand(),
             ApiStunCommand(),
-            ApiOpenVPNCommand(),
-            ApiOpenConnectCommand(),
-            ApiIKEv2Command(),
+            ApiVpnCommand("VPN", ""),
+            ApiVpnCommand("OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT),
+            ApiVpnCommand("OpenVPN", VPN_ENDPOINT_TYPE_OPENVPN),
             ApiTailscaleCommand(),
         )
     }

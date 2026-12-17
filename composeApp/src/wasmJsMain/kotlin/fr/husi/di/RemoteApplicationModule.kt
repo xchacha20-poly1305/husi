@@ -56,6 +56,7 @@ import fr.husi.ui.tools.RemoteNetworkQualityPresenter
 import fr.husi.ui.tools.RemoteQualityBinding
 import fr.husi.ui.tools.RemoteStunBinding
 import fr.husi.ui.tools.RemoteStunPresenter
+import fr.husi.ui.vpn.RemoteVpnEndpointBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -85,8 +86,7 @@ internal val remoteApplicationModule = module {
         scoped {
             DashboardNoticeTracker(
                 noticeCounts = listOf(
-                    get<RemoteState>().openConnectActions.pendingChallengeKeys.map { it.asNoticeCounts() },
-                    get<RemoteState>().openVPNActions.pendingChallengeKeys.map { it.asNoticeCounts() },
+                    get<RemoteState>().vpnActions.pendingChallengeKeys.map { it.asNoticeCounts() },
                     get<RemoteState>().tailscaleEndpoints.map { it.dashboardNoticeCounts() },
                 ),
             )
@@ -137,6 +137,7 @@ internal val remoteApplicationModule = module {
         navigation<RemoteRoute.Peer> { RemotePeerBinding(it.tag, it.id) }
         navigation<RemoteRoute.ExitNode> { RemoteExitNodeBinding(it.tag) }
         navigation<RemoteRoute.Inbox> { RemoteInboxBinding(it.tag) }
+        navigation<RemoteRoute.VpnEndpoint> { RemoteVpnEndpointBinding(it.tag) }
         navigation<RemoteRoute.Ssh> { RemoteSshBinding() }
     }
 }

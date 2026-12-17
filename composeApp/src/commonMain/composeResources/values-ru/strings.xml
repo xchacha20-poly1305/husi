@@ -296,7 +296,6 @@
     <string name="dashboard_traffic_usage">Использование трафика</string>
     <string name="dashboard_traffic_total">Всего</string>
     <string name="openconnect_authentication">Аутентификация OpenConnect</string>
-    <string name="openvpn_authentication">Аутентификация OpenVPN</string>
     <string name="later">Позже</string>
     <string name="auth_verifying">Проверка…</string>
     <plurals name="taildrop_received_notification">
@@ -325,6 +324,4 @@
     <string name="terminal_paste_unsafe_title">Вставить текст?</string>
     <string name="terminal_paste_unsafe_message">Содержит переносы строк или escape-последовательности, которые могут привести к выполнению команд.</string>
     <string name="ikev2_transport">Транспорт</string>
-    <string name="ikev2_local_address">Локальный адрес</string>
-    <string name="ikev2_remote_address">Удалённый адрес</string>
 </resources>

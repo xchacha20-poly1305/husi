@@ -199,14 +199,8 @@ func (s *service) SubscribeTailscaleStatus(_ *emptypb.Empty, stream grpc.ServerS
 	})
 }
 
-func (s *service) SubscribeOpenConnectStatus(_ *emptypb.Empty, stream grpc.ServerStreamingServer[daemon.OpenConnectStatusUpdate]) error {
-	return watch(s, stream.Context(), stream.Send, func() *daemon.OpenConnectStatusUpdate {
-		return &daemon.OpenConnectStatusUpdate{}
-	})
-}
-
-func (s *service) SubscribeOpenVPNStatus(_ *emptypb.Empty, stream grpc.ServerStreamingServer[daemon.OpenVPNStatusUpdate]) error {
-	return watch(s, stream.Context(), stream.Send, func() *daemon.OpenVPNStatusUpdate {
-		return &daemon.OpenVPNStatusUpdate{}
+func (s *service) SubscribeVPNStatus(_ *emptypb.Empty, stream grpc.ServerStreamingServer[daemon.VPNStatusUpdate]) error {
+	return watch(s, stream.Context(), stream.Send, func() *daemon.VPNStatusUpdate {
+		return &daemon.VPNStatusUpdate{}
 	})
 }

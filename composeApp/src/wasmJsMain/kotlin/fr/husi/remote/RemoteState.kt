@@ -10,18 +10,14 @@ import fr.husi.database.RemoteServer
 import fr.husi.database.RemoteServerStore
 import fr.husi.database.preference.PreferenceProxy
 import fr.husi.ktx.Logs
-import fr.husi.proto.daemon.IKEv2StatusUpdate
-import fr.husi.proto.daemon.OpenConnectStatusUpdate
-import fr.husi.proto.daemon.OpenVPNStatusUpdate
 import fr.husi.proto.daemon.StartedServiceClient
 import fr.husi.proto.daemon.TailscaleStatusUpdate
+import fr.husi.proto.daemon.VPNStatusUpdate
 import fr.husi.tailscale.TailscaleEndpointState
 import fr.husi.tailscale.toTailscaleEndpoints
 import fr.husi.ui.dashboard.DashboardState
-import fr.husi.ui.openconnect.RemoteOpenConnectActions
-import fr.husi.ui.openvpn.RemoteOpenVPNActions
-import fr.husi.vpn.OpenConnectEndpointState
-import fr.husi.vpn.OpenVPNEndpointState
+import fr.husi.ui.vpn.RemoteVpnActions
+import fr.husi.vpn.VpnEndpointState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -48,17 +44,14 @@ internal class RemoteState(
     private val activeServerId: PreferenceProxy<Long> = DataStore.activeRemoteServerId,
     private val openClash: (String, String) -> ClashApi = ::ClashBridge,
 ) {
-    val openConnectActions = RemoteOpenConnectActions(this)
-    val openVPNActions = RemoteOpenVPNActions(this)
+    val vpnActions = RemoteVpnActions(this)
     val tailscaleEndpoints: StateFlow<List<TailscaleEndpointState>>
         field = MutableStateFlow(emptyList())
     val activeNativeServer: StateFlow<RemoteServer?>
         field = MutableStateFlow(null)
     val liveTailscaleEndpoints: StateFlow<List<TailscaleEndpointState>?>
         field = MutableStateFlow(null)
-    val liveOpenConnectEndpoints: StateFlow<List<OpenConnectEndpointState>?>
-        field = MutableStateFlow(null)
-    val liveOpenVPNEndpoints: StateFlow<List<OpenVPNEndpointState>?>
+    val liveVpnEndpoints: StateFlow<List<VpnEndpointState>?>
         field = MutableStateFlow(null)
     val servers = mutableStateListOf<RemoteServer>()
     var initialized by mutableStateOf(false)
@@ -105,8 +98,6 @@ internal class RemoteState(
     private val emptyLogs = mutableStateListOf<RemoteLogEntry>()
     val tailscale
         get() = nativeSession?.tailscale ?: TailscaleStatusUpdate()
-    val ikev2
-        get() = nativeSession?.ikev2 ?: IKEv2StatusUpdate()
 
     /** Only failures that prevent connecting or preserving user data belong here. */
     var error by mutableStateOf("")
@@ -277,16 +268,13 @@ internal class RemoteState(
         currentSession = null
         connected = false
         tailscaleEndpoints.value = emptyList()
-        openConnectActions.update(OpenConnectStatusUpdate())
-        openVPNActions.update(OpenVPNStatusUpdate())
+        vpnActions.update(VPNStatusUpdate())
     }
 
     private fun resetServerContext() {
-        openConnectActions.clearDismissed()
-        openVPNActions.clearDismissed()
+        vpnActions.clearDismissed()
         liveTailscaleEndpoints.value = null
-        liveOpenConnectEndpoints.value = null
-        liveOpenVPNEndpoints.value = null
+        liveVpnEndpoints.value = null
     }
 
     private fun startSession(server: RemoteServer) {
@@ -328,14 +316,9 @@ internal class RemoteState(
                                             liveTailscaleEndpoints.value = mapped
                                         }
                                     },
-                                    onOpenConnectUpdate = { session, update ->
+                                    onVpnUpdate = { session, update ->
                                         if (currentSession === session) {
-                                            liveOpenConnectEndpoints.value = openConnectActions.update(update)
-                                        }
-                                    },
-                                    onOpenVPNUpdate = { session, update ->
-                                        if (currentSession === session) {
-                                            liveOpenVPNEndpoints.value = openVPNActions.update(update)
+                                            liveVpnEndpoints.value = vpnActions.update(update)
                                         }
                                     },
                                 )

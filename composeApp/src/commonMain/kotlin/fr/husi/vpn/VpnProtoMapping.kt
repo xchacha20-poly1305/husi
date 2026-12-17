@@ -1,0 +1,133 @@
+package fr.husi.vpn
+
+import fr.husi.proto.daemon.VPNAuthChallenge
+import fr.husi.proto.daemon.VPNAuthForm
+import fr.husi.proto.daemon.VPNAuthFormResponse
+import fr.husi.proto.daemon.VPNAuthResponseSubmission
+import fr.husi.proto.daemon.VPNBrowserCookie
+import fr.husi.proto.daemon.VPNBrowserHeader
+import fr.husi.proto.daemon.VPNBrowserRequest
+import fr.husi.proto.daemon.VPNBrowserResult
+import fr.husi.proto.daemon.VPNEndpointStatus
+import fr.husi.proto.daemon.VPNStatusUpdate
+import fr.husi.proto.daemon.VPNTunnelInfo
+
+fun VPNStatusUpdate.toEndpointStates(): List<VpnEndpointState> = endpoints.map { it.toState() }
+
+fun VPNEndpointStatus.toState() = VpnEndpointState(
+    tag = endpointTag,
+    endpointType = endpointType,
+    protocolName = protocolName,
+    state = state,
+    stateText = stateText,
+    error = error,
+    lastError = lastError,
+    tunnelInfo = tunnelInfo?.toState(),
+    authChallenge = authChallenge?.toState(),
+)
+
+fun VPNTunnelInfo.toState() = VpnTunnelInfoState(
+    server = server,
+    transport = transport,
+    network = network,
+    flavor = flavor,
+    cipher = cipher,
+    authMethod = authMethod,
+    localAddress = localAddress,
+    remoteAddress = remoteAddress,
+    ipv4 = ipv4,
+    ipv6 = ipv6,
+    dns = dns,
+    mtu = mtu,
+    connectedSince = connectedSince,
+)
+
+fun VPNAuthChallenge.toState() = VpnAuthChallengeState(
+    id = id,
+    banner = banner,
+    message = message,
+    error = error,
+    deadline = deadline,
+    username = username,
+    form = form?.toState(),
+    browser = browser?.toState(),
+    openUrl = openURL,
+)
+
+fun VPNAuthForm.toState() = VpnAuthFormState(
+    fields = fields.map { field ->
+        VpnAuthFormField(
+            submissionKey = field.submissionKey,
+            name = field.name,
+            label = field.label,
+            kind = field.kind,
+            value = field.value_,
+            options = field.options.map { option ->
+                VpnAuthFormChoice(value = option.value_, label = option.label)
+            },
+        )
+    },
+)
+
+fun VPNBrowserRequest.toState(): VpnBrowserRequestState {
+    val callback = callback
+    val cookies = cookies
+    val headers = headers
+    val mode = when {
+        callback != null -> VpnBrowserMode.Callback(prefixes = callback.prefixes)
+        cookies != null -> VpnBrowserMode.Cookie(
+            finalUrl = cookies.finalURL,
+            names = cookies.names,
+            earlyNames = cookies.earlyNames,
+        )
+
+        headers != null -> VpnBrowserMode.Header(
+            required = headers.required,
+            alternatives = headers.alternatives,
+        )
+
+        else -> VpnBrowserMode.Invalid
+    }
+    return VpnBrowserRequestState(
+        url = url,
+        storageId = storageID,
+        mode = mode,
+    )
+}
+
+fun VpnBrowserResultState.toProto() = VPNBrowserResult(
+    finalURL = finalUrl,
+    cookies = cookies
+        .filterValues { it.isNotEmpty() }
+        .map { (key, value) ->
+            VPNBrowserCookie(
+                name = key,
+                value_ = value,
+            )
+        },
+    headers = headers.mapNotNull { (key, value) ->
+        value.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toList()
+            .takeIf { it.isNotEmpty() }
+            ?.let {
+                VPNBrowserHeader(
+                    name = key,
+                    values = it,
+                )
+            }
+    },
+)
+
+fun buildVpnAuthSubmission(
+    endpointTag: String,
+    challengeId: String,
+    formValues: Map<String, String>? = null,
+    browserResult: VpnBrowserResultState? = null,
+) = VPNAuthResponseSubmission(
+    endpointTag = endpointTag,
+    challengeID = challengeId,
+    form = formValues?.let { VPNAuthFormResponse(values = it) },
+    browser = if (formValues == null) browserResult?.toProto() else null,
+)

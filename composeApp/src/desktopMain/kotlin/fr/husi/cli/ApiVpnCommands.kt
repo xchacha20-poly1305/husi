@@ -1,13 +1,39 @@
 package fr.husi.cli
 
+import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.Context
+import com.github.ajalt.clikt.core.subcommands
+import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.option
+import com.github.ajalt.clikt.parameters.types.int
+import com.github.ajalt.clikt.parameters.types.restrictTo
 import com.squareup.wire.GrpcStatus
+import com.sun.net.httpserver.HttpServer
 import fr.husi.APP_NAME
 import fr.husi.CLI_STREAM_TIMEOUT
 import fr.husi.core.CoreClient
 import fr.husi.core.CoreRpcException
+import fr.husi.ktx.isLoopbackHost
+import fr.husi.ktx.joinAddress
+import fr.husi.ktx.openUri
 import fr.husi.ktx.readableMessage
+import fr.husi.ktx.unwrapIPV6Host
+import fr.husi.net.HttpStatus
+import fr.husi.vpn.VPN_ENDPOINT_STATE_AUTH_PENDING
+import fr.husi.vpn.VPN_ENDPOINT_STATE_CONNECTED
+import fr.husi.vpn.VPN_ENDPOINT_STATE_ERROR
+import fr.husi.vpn.VPN_FIELD_KIND_PASSWORD
+import fr.husi.vpn.VPN_FIELD_KIND_SELECT
+import fr.husi.vpn.VPN_FIELD_KIND_TEXT
+import fr.husi.vpn.VpnAuthChallengeState
+import fr.husi.vpn.VpnAuthFormChoice
+import fr.husi.vpn.VpnAuthFormField
+import fr.husi.vpn.VpnBrowserMode
+import fr.husi.vpn.VpnBrowserRequestState
+import fr.husi.vpn.VpnBrowserResultState
+import fr.husi.vpn.VpnEndpointState
+import fr.husi.vpn.buildVpnAuthSubmission
+import fr.husi.vpn.toEndpointStates
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +45,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
@@ -27,10 +54,25 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import io.github.xchacha20_poly1305.kpuri.Url
 import java.io.IOException
+import java.net.InetSocketAddress
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+
+private const val DEFAULT_CALLBACK_PORT = 8020
+private const val LOOPBACK_LISTEN_ADDRESS = "127.0.0.1"
+
+private const val CALLBACK_PAGE = """<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>single sign-on</title></head>
+<body style="font-family:system-ui,sans-serif;text-align:center;margin-top:4em">
+<h3>Single sign-on completed</h3>
+<p>You may close this tab and return to the terminal.</p>
+</body>
+</html>
+"""
 
 internal class VpnCliException(override val message: String) : Exception(message)
 
@@ -44,47 +86,36 @@ internal sealed class VpnAuthSignal(override val message: String) : Exception(me
     class StreamFailed(message: String) : VpnAuthSignal(message)
 }
 
-internal enum class VpnEndpointPhase {
-    Connecting,
-    AuthPending,
-    Connected,
-    Error,
+internal class ApiVpnCommand(
+    private val displayName: String,
+    endpointType: String,
+) : CliktCommand(displayName.lowercase()) {
+    private val domain = displayName.lowercase()
+
+    init {
+        subcommands(
+            ApiVpnStatusCommand(displayName, domain, endpointType),
+            ApiVpnAuthCommand(displayName, domain, endpointType),
+            ApiVpnCancelCommand(displayName, domain, endpointType),
+        )
+    }
+
+    override fun help(context: Context) = "Manage $displayName endpoints"
+
+    override fun run() = Unit
 }
 
-internal class VpnEndpointView<E : Any>(
-    val tag: String,
-    val phase: VpnEndpointPhase,
-    /** The phase as the core spells it, printed verbatim. */
-    val state: String,
-    val error: String,
-    val challengeId: String?,
-    val endpointState: E,
-)
+internal fun endpointOptionHelp(domain: String) =
+    "$domain endpoint tag (default: the only configured endpoint)"
 
-internal interface VpnAuthProtocol<E : Any> {
-    /** Lower case protocol name: the `api <name>` command path and the word used in messages. */
-    val name: String
-
-    val canceledMessage: String
-
-    fun subscribe(client: CoreClient): Flow<List<VpnEndpointView<E>>>
-
-    fun challengeDeadline(endpointState: E): Long = 0L
-
-    fun describe(block: BlockWriter, endpoint: VpnEndpointView<E>)
-
-    suspend fun answer(
-        client: CoreClient,
-        prompter: VpnAuthPrompter,
-        endpointTag: String,
-        endpointState: E,
-    )
-
-    suspend fun cancel(client: CoreClient, endpointTag: String, challengeId: String)
+internal fun filterVpnEndpoints(
+    endpoints: List<VpnEndpointState>,
+    endpointType: String,
+    endpointTag: String?,
+): List<VpnEndpointState> = endpoints.filter { endpoint ->
+    (endpointType.isEmpty() || endpoint.endpointType == endpointType) &&
+        (endpointTag.isNullOrEmpty() || endpoint.tag == endpointTag)
 }
-
-internal fun endpointOptionHelp(protocolName: String) =
-    "$protocolName endpoint tag (default: the only configured endpoint)"
 
 /**
  * Picks the endpoint a command targets: an explicit `--endpoint` tag must exist, otherwise the
@@ -93,7 +124,7 @@ internal fun endpointOptionHelp(protocolName: String) =
 internal fun <T> resolveVpnEndpoint(
     endpoints: List<T>,
     endpointTag: String?,
-    protocolName: String,
+    domain: String,
     tagOf: (T) -> String,
 ): T {
     if (!endpointTag.isNullOrEmpty()) {
@@ -101,92 +132,173 @@ internal fun <T> resolveVpnEndpoint(
             ?: throw VpnCliException("endpoint not found: $endpointTag")
     }
     return when (endpoints.size) {
-        0 -> throw VpnCliException("no $protocolName endpoint is configured")
+        0 -> throw VpnCliException("no $domain endpoint is configured")
         1 -> endpoints[0]
         else -> throw VpnCliException(
-            "multiple $protocolName endpoints; select one with --endpoint: " +
+            "multiple $domain endpoints; select one with -e: " +
                 endpoints.joinToString(", ") { tagOf(it) },
         )
     }
 }
 
-internal class ApiVpnStatusCommand<E : Any>(
-    private val protocol: VpnAuthProtocol<E>,
+private class ApiVpnStatusCommand(
+    private val displayName: String,
+    private val domain: String,
+    private val endpointType: String,
 ) : ApiClientCommand("status") {
-    override fun help(context: Context) = "Print ${protocol.name} endpoint status"
+    private val endpointOption by option("-e", "--endpoint", help = endpointOptionHelp(domain))
+
+    override fun help(context: Context) = "Print $displayName endpoint status"
 
     override fun run() = withClient { client ->
-        val endpoints = withTimeout(CLI_STREAM_TIMEOUT) { protocol.subscribe(client).first() }
+        val allEndpoints = withTimeout(CLI_STREAM_TIMEOUT) {
+            client.subscribeVPNStatus().first().toEndpointStates()
+        }
+        val endpoints = filterVpnEndpoints(allEndpoints, endpointType, endpointOption)
         if (endpoints.isEmpty()) {
-            writeStderrLine("no ${protocol.name} endpoint is configured")
+            if (!endpointOption.isNullOrEmpty()) {
+                throw VpnCliException("endpoint not found: $endpointOption")
+            }
+            writeStderrLine("no $domain endpoint is configured")
             return@withClient
         }
         for ([index, endpoint] in endpoints.withIndex()) {
             if (index > 0) println()
             val block = BlockWriter()
             block.addLine("Endpoint", endpoint.tag)
+            if (endpointType.isEmpty() && endpoint.protocolName.isNotEmpty()) {
+                block.addLine("Protocol", endpoint.protocolName)
+            }
             block.addLine("State", endpoint.state)
-            protocol.describe(block, endpoint)
+            describeVpnEndpoint(block, endpoint)
             block.flush()
-            if (endpoint.challengeId != null) {
+            if (endpoint.authChallenge != null) {
                 writeStderrLine("")
-                writeStderrLine("run \"$APP_NAME api ${protocol.name} auth\" to continue")
+                writeStderrLine("run \"$APP_NAME api $domain auth\" to continue")
             }
         }
     }
 }
 
-internal class ApiVpnCancelCommand<E : Any>(
-    private val protocol: VpnAuthProtocol<E>,
-) : ApiClientCommand("cancel") {
-    private val endpointOption by option("--endpoint", help = endpointOptionHelp(protocol.name))
+private fun describeVpnEndpoint(block: BlockWriter, endpoint: VpnEndpointState) {
+    fun addDetail(label: String, value: String) {
+        if (value.isNotEmpty()) block.addLine(label, value)
+    }
 
-    override fun help(context: Context) = "Cancel the pending ${protocol.name} challenge"
+    val challenge = endpoint.authChallenge
+    val tunnel = endpoint.tunnelInfo
+    when {
+        challenge != null -> {
+            block.addLine("Challenge", challengeSummary(challenge))
+            addDetail("Message", challenge.message)
+            challenge.openUrl?.takeIf { it.isNotEmpty() }?.let { block.addLine("URL", it) }
+            if (challenge.deadline != 0L) {
+                block.addLine("Deadline", "in ${formatGoDuration(vpnRemaining(challenge.deadline))}")
+            }
+            addDetail("Error", challenge.error)
+        }
 
-    override fun run() = withClient { client ->
-        val endpoints = withTimeout(CLI_STREAM_TIMEOUT) { protocol.subscribe(client).first() }
-        val endpoint = resolveVpnEndpoint(endpoints, endpointOption, protocol.name) { it.tag }
-        val challengeId = endpoint.challengeId
-            ?: throw VpnCliException("no pending authentication challenge on ${endpoint.tag}")
-        protocol.cancel(client, endpoint.tag, challengeId)
-        println("${endpoint.tag}: ${protocol.canceledMessage}")
+        tunnel != null -> {
+            addDetail("Server", tunnel.server)
+            addDetail("Flavor", tunnel.flavor)
+            addDetail("Transport", tunnel.transport)
+            addDetail("Network", tunnel.network)
+            addDetail("Cipher", tunnel.cipher)
+            addDetail("Authentication", tunnel.authMethod)
+            addDetail("Local address", tunnel.localAddress)
+            addDetail("Remote address", tunnel.remoteAddress)
+            addDetail("IPv4", tunnel.ipv4.joinToString(", "))
+            addDetail("IPv6", tunnel.ipv6.joinToString(", "))
+            addDetail("DNS", tunnel.dns.joinToString(", "))
+            if (tunnel.mtu > 0) block.addLine("MTU", tunnel.mtu.toString())
+            if (tunnel.connectedSince != 0L) {
+                block.addLine("Connected since", formatVpnConnectedSince(tunnel.connectedSince))
+            }
+        }
+
+        endpoint.error.isNotEmpty() -> block.addLine("Error", endpoint.error)
+
+        else -> addDetail("Last error", endpoint.lastError)
     }
 }
 
-internal abstract class ApiVpnAuthCommand<E : Any>(
-    protected val protocolName: String,
-) : ApiClientCommand("auth") {
-    private val endpointOption by option("--endpoint", help = endpointOptionHelp(protocolName))
+private fun challengeSummary(challenge: VpnAuthChallengeState): String = when {
+    challenge.form != null -> "form (${challenge.form.fields.size} fields)"
+    !challenge.openUrl.isNullOrEmpty() -> "open-url"
+    challenge.browser != null -> when (challenge.browser.validatedMode) {
+        is VpnBrowserMode.Callback -> "browser (callback)"
+        is VpnBrowserMode.Cookie -> "browser (cookies)"
+        is VpnBrowserMode.Header -> "browser (headers)"
+        VpnBrowserMode.Invalid -> "browser"
+    }
 
-    /** Built after parsing, so it can read this command's options. */
-    protected abstract fun protocol(): VpnAuthProtocol<E>
+    else -> "message"
+}
+
+private class ApiVpnCancelCommand(
+    private val displayName: String,
+    private val domain: String,
+    private val endpointType: String,
+) : ApiClientCommand("cancel") {
+    private val endpointOption by option("-e", "--endpoint", help = endpointOptionHelp(domain))
+
+    override fun help(context: Context) = "Cancel the pending $displayName authentication challenge"
+
+    override fun run() = withClient { client ->
+        val allEndpoints = withTimeout(CLI_STREAM_TIMEOUT) {
+            client.subscribeVPNStatus().first().toEndpointStates()
+        }
+        val filtered = filterVpnEndpoints(allEndpoints, endpointType, endpointTag = null)
+        val endpoint = resolveVpnEndpoint(filtered, endpointOption, domain) { it.tag }
+        val challenge = endpoint.authChallenge
+            ?: throw VpnCliException("no pending authentication challenge on ${endpoint.tag}")
+        client.cancelVPNAuthChallenge(endpoint.tag, challenge.id)
+        println("${endpoint.tag}: authentication challenge canceled")
+    }
+}
+
+private class ApiVpnAuthCommand(
+    private val displayName: String,
+    private val domain: String,
+    private val endpointType: String,
+) : ApiClientCommand("auth") {
+    private val endpointOption by option("-e", "--endpoint", help = endpointOptionHelp(domain))
+
+    private val callbackPort by option(
+        "--callback-port",
+        help = "Local port for the browser single sign-on callback listener",
+    ).int().restrictTo(1..65535).default(DEFAULT_CALLBACK_PORT)
+
+    override fun help(context: Context) =
+        "Answer $displayName authentication challenges.\n\nCtrl-C leaves the challenge pending: run the command again to resume, or use `cancel` to cancel it."
 
     override fun run() = withClient { client ->
         // No SIGINT handler: Ctrl-C just kills the process and the challenge stays pending in
         // the core. sing-box installs one only because Go needs it to cancel the stream context.
-        val protocol = protocol()
         coroutineScope {
-            val watcher = VpnStatusWatcher<E>()
-            val collector = launch { watcher.collectFrom(protocol.subscribe(client)) }
+            val watcher = VpnStatusWatcher()
+            val collector = launch {
+                watcher.collectFrom(
+                    client.subscribeVPNStatus().map { update ->
+                        filterVpnEndpoints(update.toEndpointStates(), endpointType, endpointTag = null)
+                    },
+                )
+            }
             try {
                 val first = withTimeout(CLI_STREAM_TIMEOUT) { watcher.awaitChange(0L) }
                 first.error?.let { throw VpnCliException(it) }
-                val endpoint = resolveVpnEndpoint(first.endpoints, endpointOption, protocolName) {
-                    it.tag
-                }
-                if (endpoint.challengeId == null) {
-                    when (endpoint.phase) {
-                        VpnEndpointPhase.Connected ->
+                val endpoint = resolveVpnEndpoint(first.endpoints, endpointOption, domain) { it.tag }
+                if (endpoint.authChallenge == null) {
+                    when (endpoint.state) {
+                        VPN_ENDPOINT_STATE_CONNECTED ->
                             throw VpnCliException("endpoint ${endpoint.tag} is already connected")
 
-                        VpnEndpointPhase.Error ->
+                        VPN_ENDPOINT_STATE_ERROR ->
                             throw VpnCliException("endpoint ${endpoint.tag} failed: ${endpoint.error}")
-
-                        else -> Unit
                     }
                 }
                 val input = InteractiveConsoleInput()
-                runVpnAuthLoop(client, protocol, watcher, input, endpoint.tag)
+                runVpnAuthLoop(client, domain, callbackPort, watcher, input, endpoint.tag)
             } finally {
                 collector.cancel()
             }
@@ -194,10 +306,11 @@ internal abstract class ApiVpnAuthCommand<E : Any>(
     }
 }
 
-private suspend fun <E : Any> runVpnAuthLoop(
+private suspend fun runVpnAuthLoop(
     client: CoreClient,
-    protocol: VpnAuthProtocol<E>,
-    watcher: VpnStatusWatcher<E>,
+    domain: String,
+    callbackPort: Int,
+    watcher: VpnStatusWatcher,
     input: InteractiveConsoleInput,
     endpointTag: String,
 ) {
@@ -210,15 +323,15 @@ private suspend fun <E : Any> runVpnAuthLoop(
         revision = snapshot.revision
         val endpoint = snapshot.endpoints.firstOrNull { it.tag == endpointTag }
             ?: throw VpnCliException("endpoint not found: $endpointTag")
-        val challengeId = endpoint.challengeId
-        if (challengeId == null) {
-            when (endpoint.phase) {
-                VpnEndpointPhase.Connected -> {
+        val challenge = endpoint.authChallenge
+        if (challenge == null) {
+            when (endpoint.state) {
+                VPN_ENDPOINT_STATE_CONNECTED -> {
                     println("$endpointTag: connected")
                     return
                 }
 
-                VpnEndpointPhase.Error ->
+                VPN_ENDPOINT_STATE_ERROR ->
                     throw VpnCliException("endpoint $endpointTag failed: ${endpoint.error}")
 
                 else -> if (!waitingPrinted) {
@@ -228,43 +341,363 @@ private suspend fun <E : Any> runVpnAuthLoop(
             }
             continue
         }
-        if (challengeId == answeredId) continue
-        answeredId = challengeId
+        if (challenge.id == answeredId) continue
+        answeredId = challenge.id
         waitingPrinted = false
         try {
-            answerVpnChallenge(client, protocol, watcher, input, endpoint, challengeId)
+            answerVpnChallenge(client, domain, callbackPort, watcher, input, endpoint, challenge)
         } catch (e: VpnAuthSignal.ChallengeWithdrawn) {
             printErrorLine(e.message)
         } catch (e: VpnAuthSignal.DeadlineExpired) {
-            writeAuthError(protocol.name, e.message)
+            writeAuthError(domain, e.message)
         } catch (e: VpnAuthSignal.StreamFailed) {
             throw VpnCliException(e.message)
         }
     }
 }
 
-private suspend fun <E : Any> answerVpnChallenge(
+private suspend fun answerVpnChallenge(
     client: CoreClient,
-    protocol: VpnAuthProtocol<E>,
-    watcher: VpnStatusWatcher<E>,
+    domain: String,
+    callbackPort: Int,
+    watcher: VpnStatusWatcher,
     input: InteractiveConsoleInput,
-    endpoint: VpnEndpointView<E>,
-    challengeId: String,
+    endpoint: VpnEndpointState,
+    challenge: VpnAuthChallengeState,
 ) = coroutineScope {
     val prompter = VpnAuthPrompter(input)
     val watchJob = launch {
-        watchVpnChallenge(protocol, watcher, endpoint.tag, challengeId, prompter)
+        watchVpnChallenge(watcher, endpoint.tag, challenge.id, prompter)
     }
     try {
-        protocol.answer(client, prompter, endpoint.tag, endpoint.endpointState)
+        handleVpnChallenge(client, domain, callbackPort, prompter, endpoint.tag, challenge)
     } finally {
         watchJob.cancel()
     }
 }
 
-private suspend fun <E : Any> watchVpnChallenge(
-    protocol: VpnAuthProtocol<E>,
-    watcher: VpnStatusWatcher<E>,
+private suspend fun handleVpnChallenge(
+    client: CoreClient,
+    domain: String,
+    callbackPort: Int,
+    prompter: VpnAuthPrompter,
+    endpointTag: String,
+    challenge: VpnAuthChallengeState,
+) {
+    val title = when {
+        challenge.browser != null -> "browser authentication"
+        challenge.form == null && challenge.openUrl.isNullOrEmpty() -> "notice"
+        else -> "authentication"
+    }
+    writeAuthHeader(endpointTag, title)
+    if (challenge.banner.isNotEmpty()) writeAuthBanner(challenge.banner)
+    if (challenge.error.isNotEmpty()) printErrorLine("previous attempt failed: ${challenge.error}")
+    if (challenge.username.isNotEmpty()) printErrorLine("user: ${challenge.username}")
+    if (challenge.message.isNotEmpty()) {
+        printErrorLine(challenge.message + formatVpnRemainingSuffix(challenge.deadline))
+    }
+
+    val form = challenge.form
+    val browser = challenge.browser
+    val openUrl = challenge.openUrl
+    when {
+        form != null -> submitFormChallenge(client, domain, prompter, endpointTag, challenge, form.fields)
+        browser != null -> submitBrowserChallenge(client, domain, callbackPort, prompter, endpointTag, challenge, browser)
+        !openUrl.isNullOrEmpty() -> openChallengeUrl(prompter, openUrl, challenge.deadline)
+    }
+}
+
+private suspend fun submitFormChallenge(
+    client: CoreClient,
+    domain: String,
+    prompter: VpnAuthPrompter,
+    endpointTag: String,
+    challenge: VpnAuthChallengeState,
+    fields: List<VpnAuthFormField>,
+) {
+    requireAuthTerminal(domain)
+    while (true) {
+        val values = mutableMapOf<String, String>()
+        for (field in fields) {
+            values[field.submissionKey] = promptField(prompter, field)
+        }
+        val accepted = submitVpnResponse(domain) {
+            client.submitVPNAuthResponse(
+                buildVpnAuthSubmission(
+                    endpointTag = endpointTag,
+                    challengeId = challenge.id,
+                    formValues = values,
+                ),
+            )
+        }
+        if (accepted) return
+    }
+}
+
+private suspend fun promptField(
+    prompter: VpnAuthPrompter,
+    field: VpnAuthFormField,
+): String {
+    val label = field.label.ifEmpty { field.name }
+    return when (field.kind) {
+        VPN_FIELD_KIND_TEXT -> prompter.promptText(label, field.value)
+        VPN_FIELD_KIND_PASSWORD -> prompter.promptPassword(label, field.value)
+        VPN_FIELD_KIND_SELECT -> promptSelect(prompter, label, field.options, field.value)
+        else -> throw VpnCliException("unsupported authentication field kind: ${field.kind}")
+    }
+}
+
+private suspend fun promptSelect(
+    prompter: VpnAuthPrompter,
+    label: String,
+    options: List<VpnAuthFormChoice>,
+    defaultValue: String,
+): String {
+    val prompt = label.removeSuffix(":")
+    printErrorLine("$prompt:")
+    for ([index, option] in options.withIndex()) {
+        val optionLabel = option.label.ifEmpty { option.value }
+        val defaultMark = if (option.value == defaultValue) "  [default]" else ""
+        printErrorLine("  ${index + 1}) $optionLabel$defaultMark")
+    }
+    while (true) {
+        val line = prompter.read("$prompt: ", hidden = false).trim()
+        if (line.isEmpty() && defaultValue.isNotEmpty()) return defaultValue
+        val selected = line.toIntOrNull()
+        if (selected != null && selected in 1..options.size) return options[selected - 1].value
+        if (options.any { it.value == line }) return line
+        printErrorLine("select a number between 1 and ${options.size}")
+    }
+}
+
+private class BrowserAnswer(
+    val result: VpnBrowserResultState,
+    val reportsFailure: Boolean,
+)
+
+private suspend fun submitBrowserChallenge(
+    client: CoreClient,
+    domain: String,
+    callbackPort: Int,
+    prompter: VpnAuthPrompter,
+    endpointTag: String,
+    challenge: VpnAuthChallengeState,
+    request: VpnBrowserRequestState,
+) {
+    while (true) {
+        val answer = collectBrowserAnswer(domain, callbackPort, prompter, request)
+        val accepted = submitVpnResponse(domain, "browser authentication rejected") {
+            client.submitVPNAuthResponse(
+                buildVpnAuthSubmission(
+                    endpointTag = endpointTag,
+                    challengeId = challenge.id,
+                    browserResult = answer.result,
+                ),
+            )
+        }
+        if (accepted) {
+            if (answer.reportsFailure) {
+                printErrorLine("single sign-on failed; the client will retry authentication")
+            }
+            return
+        }
+    }
+}
+
+private suspend fun collectBrowserAnswer(
+    domain: String,
+    callbackPort: Int,
+    prompter: VpnAuthPrompter,
+    request: VpnBrowserRequestState,
+): BrowserAnswer = when (val mode = request.validatedMode) {
+    is VpnBrowserMode.Callback -> {
+        requireAuthTerminal(domain)
+        val target = parseCallbackTarget(mode.prefixes, callbackPort)
+        val capturedUrl = runCallbackListener(prompter, target, request.url)
+        BrowserAnswer(
+            VpnBrowserResultState(finalUrl = capturedUrl, cookies = emptyMap(), headers = emptyMap()),
+            reportsFailure = false,
+        )
+    }
+
+    is VpnBrowserMode.Cookie -> {
+        requireAuthTerminal(domain)
+        promptBrowserCookies(prompter, request.url, mode)
+    }
+
+    is VpnBrowserMode.Header -> throw VpnCliException(
+        "this single sign-on requires reading HTTP response headers, which cannot be done from a terminal; use the $APP_NAME app",
+    )
+
+    VpnBrowserMode.Invalid -> throw VpnCliException(
+        "browser authentication request must select exactly one valid completion mode",
+    )
+}
+
+private suspend fun promptBrowserCookies(
+    prompter: VpnAuthPrompter,
+    loginUrl: String,
+    mode: VpnBrowserMode.Cookie,
+): BrowserAnswer {
+    printErrorLine("This single sign-on must be completed manually.")
+    printErrorLine("")
+    printErrorLine(" 1. Open this URL in any browser:")
+    printErrorLine("      $loginUrl")
+    printErrorLine(" 2. Sign in until the browser lands on:")
+    printErrorLine("      ${mode.finalUrl}")
+    printErrorLine(" 3. Open the developer tools (F12) > Application > Cookies, and read the")
+    printErrorLine("    value of the cookie listed below for that page.")
+    printErrorLine("")
+    val errorCookieName = mode.earlyNames.firstOrNull()
+    val cookies = mutableMapOf<String, String>()
+    for ([index, name] in mode.names.withIndex()) {
+        val offersError = index == 0 && errorCookieName != null
+        val prompt = if (offersError) {
+            "Cookie \"$name\" (or \"!\" if the page reported an error): "
+        } else {
+            "Cookie \"$name\": "
+        }
+        while (true) {
+            val value = prompter.read(prompt, hidden = true)
+            if (offersError && value == "!") {
+                val errorValue = promptRequiredCookie(prompter, "Error cookie \"$errorCookieName\": ")
+                return BrowserAnswer(
+                    VpnBrowserResultState(
+                        finalUrl = "",
+                        cookies = mapOf(errorCookieName to errorValue),
+                        headers = emptyMap(),
+                    ),
+                    reportsFailure = true,
+                )
+            }
+            if (value.isEmpty()) {
+                printErrorLine("cookie value must not be empty")
+                continue
+            }
+            cookies[name] = value
+            break
+        }
+    }
+    printErrorLine(if (cookies.size == 1) "submitting 1 cookie" else "submitting ${cookies.size} cookies")
+    return BrowserAnswer(
+        VpnBrowserResultState(
+            finalUrl = mode.finalUrl,
+            cookies = cookies,
+            headers = emptyMap(),
+        ),
+        reportsFailure = false,
+    )
+}
+
+private suspend fun promptRequiredCookie(prompter: VpnAuthPrompter, prompt: String): String {
+    while (true) {
+        val value = prompter.read(prompt, hidden = true)
+        if (value.isNotEmpty()) return value
+        printErrorLine("cookie value must not be empty")
+    }
+}
+
+private suspend fun openChallengeUrl(
+    prompter: VpnAuthPrompter,
+    openUrl: String,
+    deadline: Long,
+) {
+    printErrorLine("Complete authentication in your browser:")
+    printErrorLine("")
+    printErrorLine("  $openUrl")
+    printErrorLine("")
+    val waitingMessage = "waiting for the server" + formatVpnRemainingSuffix(deadline)
+    if (authInputIsTerminal && prompter.promptConfirm("Open it now? [Y/n] ")) {
+        val openError = openUri(openUrl)
+        if (openError == null) {
+            printErrorLine("opened in the default browser; $waitingMessage")
+            return
+        }
+        printErrorLine("failed to open the default browser: $openError")
+    }
+    printErrorLine(waitingMessage)
+}
+
+private class CallbackTarget(val scheme: String, val host: String, val port: Int) {
+    fun resolve(requestUri: String): String = "$scheme://${joinAddress(host, port)}$requestUri"
+}
+
+private fun parseCallbackTarget(prefixes: List<String>, defaultPort: Int): CallbackTarget {
+    var scheme = ""
+    var host = ""
+    var port = -1
+    for (prefix in prefixes) {
+        val url = runCatching { Url.parse(prefix) }.getOrNull()
+        val prefixHost = url?.host.orEmpty()
+        if (!prefixHost.isLoopbackHost()) {
+            throw VpnCliException("callback URL prefix is not on loopback: $prefix")
+        }
+        if (scheme.isEmpty()) {
+            scheme = url?.scheme.orEmpty()
+            host = prefixHost.unwrapIPV6Host()
+        }
+        val prefixPort = url?.port?.toIntOrNull()
+        if (port == -1 && prefixPort != null) {
+            port = prefixPort
+        }
+    }
+    return CallbackTarget(scheme, host, if (port == -1) defaultPort else port)
+}
+
+/** Serves the single sign-on callback until the browser hits it, or the challenge is withdrawn. */
+private suspend fun runCallbackListener(
+    prompter: VpnAuthPrompter,
+    target: CallbackTarget,
+    loginUrl: String,
+): String {
+    val server = try {
+        HttpServer.create(InetSocketAddress(LOOPBACK_LISTEN_ADDRESS, target.port), 0)
+    } catch (e: IOException) {
+        throw VpnCliException(
+            "cannot listen on $LOOPBACK_LISTEN_ADDRESS:${target.port}: ${e.readableMessage}; pass --callback-port",
+        )
+    }
+    val callbackUri = CompletableDeferred<String>()
+    server.createContext("/") { exchange ->
+        callbackUri.complete(exchange.requestURI.toString())
+        val body = CALLBACK_PAGE.toByteArray()
+        exchange.responseHeaders.set("Content-Type", "text/html; charset=utf-8")
+        exchange.sendResponseHeaders(HttpStatus.OK, body.size.toLong())
+        exchange.responseBody.use { it.write(body) }
+    }
+    server.executor = null
+    server.start()
+    try {
+        printErrorLine("Complete single sign-on in your browser; this command finishes automatically.")
+        printErrorLine("")
+        printErrorLine("  listening on  ${target.resolve("/")}")
+        printErrorLine("  url           $loginUrl")
+        printErrorLine("")
+        if (!prompter.promptConfirm("Open it now? [Y/n] ")) {
+            printErrorLine("waiting for the callback...")
+        } else {
+            val openError = openUri(loginUrl)
+            if (openError != null) {
+                printErrorLine("failed to open the default browser: $openError")
+                printErrorLine("waiting for the callback...")
+            } else {
+                printErrorLine("opened in the default browser; waiting for the callback...")
+            }
+        }
+        return select {
+            callbackUri.onAwait { requestUri ->
+                printErrorLine("received callback")
+                target.resolve(requestUri)
+            }
+            prompter.aborted.onAwait { throw it }
+        }
+    } finally {
+        server.stop(0)
+    }
+}
+
+private suspend fun watchVpnChallenge(
+    watcher: VpnStatusWatcher,
     endpointTag: String,
     challengeId: String,
     prompter: VpnAuthPrompter,
@@ -278,11 +711,12 @@ private suspend fun <E : Any> watchVpnChallenge(
         }
         revision = snapshot.revision
         val endpoint = snapshot.endpoints.firstOrNull { it.tag == endpointTag }
-        if (endpoint == null || endpoint.challengeId != challengeId) {
+        val challenge = endpoint?.authChallenge
+        if (challenge == null || challenge.id != challengeId) {
             prompter.abort(VpnAuthSignal.ChallengeWithdrawn())
             return
         }
-        val deadline = protocol.challengeDeadline(endpoint.endpointState)
+        val deadline = challenge.deadline
         if (deadline == 0L) continue
         val next = withTimeoutOrNull(vpnRemaining(deadline)) { watcher.awaitChange(revision) }
         if (next == null) {
@@ -293,17 +727,17 @@ private suspend fun <E : Any> watchVpnChallenge(
     }
 }
 
-internal class VpnStatusWatcher<E : Any> {
-    internal data class Snapshot<E : Any>(
-        val endpoints: List<VpnEndpointView<E>>,
+internal class VpnStatusWatcher {
+    internal data class Snapshot(
+        val endpoints: List<VpnEndpointState>,
         val revision: Long,
         val error: String?,
     )
 
-    val snapshots = MutableStateFlow(Snapshot<E>(emptyList(), revision = 0L, error = null))
+    val snapshots = MutableStateFlow(Snapshot(emptyList(), revision = 0L, error = null))
 
     /** Mirrors sing-box: collects until the stream ends or fails, then reports a terminal error. */
-    suspend fun collectFrom(updates: Flow<List<VpnEndpointView<E>>>) {
+    suspend fun collectFrom(updates: Flow<List<VpnEndpointState>>) {
         try {
             updates.collect { endpoints ->
                 snapshots.update { Snapshot(endpoints, it.revision + 1, error = null) }
@@ -317,7 +751,7 @@ internal class VpnStatusWatcher<E : Any> {
     }
 
     /** The first snapshot newer than [sinceRevision]; returns the current one when it already is. */
-    suspend fun awaitChange(sinceRevision: Long): Snapshot<E> =
+    suspend fun awaitChange(sinceRevision: Long): Snapshot =
         snapshots.first { it.revision > sinceRevision }
 
     private fun fail(message: String) {
@@ -394,8 +828,8 @@ internal class VpnAuthPrompter(private val input: InteractiveConsoleInput) {
         }
 }
 
-internal fun writeAuthError(protocolName: String, message: String) =
-    printErrorLine("$protocolName auth: $message")
+internal fun writeAuthError(domain: String, message: String) =
+    printErrorLine("$domain auth: $message")
 
 internal fun writeAuthHeader(endpointTag: String, title: String) =
     printErrorLine("\n$endpointTag: $title")
@@ -406,9 +840,9 @@ internal fun writeAuthBanner(banner: String) {
     }
 }
 
-internal fun requireAuthTerminal(protocolName: String) {
+internal fun requireAuthTerminal(domain: String) {
     if (!authInputIsTerminal) {
-        throw VpnCliException("$protocolName auth: authentication requires an interactive terminal")
+        throw VpnCliException("$domain auth: authentication requires an interactive terminal")
     }
 }
 
@@ -428,7 +862,7 @@ private val FATAL_SUBMIT_CODES = setOf(
 
 internal fun classifyVpnSubmitError(e: CoreRpcException): VpnSubmitOutcome = when {
     e.code in FATAL_SUBMIT_CODES -> VpnSubmitOutcome.FATAL
-    "no pending" in e.message -> VpnSubmitOutcome.STALE
+    e.code == GrpcStatus.FAILED_PRECONDITION || "no pending" in e.message -> VpnSubmitOutcome.STALE
     else -> VpnSubmitOutcome.REJECTED
 }
 
@@ -438,7 +872,7 @@ internal fun classifyVpnSubmitError(e: CoreRpcException): VpnSubmitOutcome = whe
  * @return true when the core accepted the answer, false when the user should be prompted again.
  */
 internal suspend fun submitVpnResponse(
-    protocolName: String,
+    domain: String,
     rejectedPrefix: String = "submit rejected",
     submit: suspend () -> Unit,
 ): Boolean {
@@ -450,7 +884,7 @@ internal suspend fun submitVpnResponse(
             VpnSubmitOutcome.STALE -> throw VpnAuthSignal.ChallengeWithdrawn()
             VpnSubmitOutcome.FATAL -> throw VpnCliException(e.message)
             VpnSubmitOutcome.REJECTED -> {
-                writeAuthError(protocolName, "$rejectedPrefix: ${e.message}")
+                writeAuthError(domain, "$rejectedPrefix: ${e.message}")
                 return false
             }
         }

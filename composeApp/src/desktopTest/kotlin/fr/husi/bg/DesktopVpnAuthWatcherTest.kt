@@ -1,16 +1,18 @@
 package fr.husi.bg
 
-import fr.husi.proto.daemon.OpenVPNChallenge
-import fr.husi.proto.daemon.OpenVPNEndpointStatus
-import fr.husi.proto.daemon.OpenVPNStatusUpdate
+import fr.husi.proto.daemon.VPNAuthChallenge
+import fr.husi.proto.daemon.VPNEndpointStatus
+import fr.husi.proto.daemon.VPNStatusUpdate
 import fr.husi.resources.Res
 import fr.husi.resources.auth_required
-import fr.husi.resources.openvpn_authentication
+import fr.husi.resources.vpn_authentication
+import fr.husi.resources.vpn_authentication_protocol
 import fr.husi.test.FakeCoreClient
 import fr.husi.test.HusiKoinMainDispatcherTest
-import fr.husi.vpn.OPENVPN_STATE_AUTH_PENDING
-import fr.husi.vpn.OPENVPN_STATE_CONNECTED
+import fr.husi.vpn.VPN_ENDPOINT_STATE_AUTH_PENDING
+import fr.husi.vpn.VPN_ENDPOINT_STATE_CONNECTED
 import fr.husi.vpn.firstVpnAuthPending
+import fr.husi.vpn.toEndpointStates
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -34,16 +36,10 @@ class DesktopVpnAuthWatcherTest : HusiKoinMainDispatcherTest() {
     }
 
     private fun newWatcher(isMacOs: Boolean = false) = DesktopVpnAuthWatcher(
-        title = Res.string.openvpn_authentication,
         logLabel = "test vpn auth watcher",
         pending = {
-            subscribeOpenVPNStatus().map { update ->
-                firstVpnAuthPending(
-                    endpoints = update.endpoints,
-                    state = { it.state },
-                    challengeId = { it.challenge?.id },
-                    tag = { it.endpointTag },
-                )
+            subscribeVPNStatus().map { update ->
+                firstVpnAuthPending(update.toEndpointStates())
             }
         },
         notificationSender = sender,
@@ -54,14 +50,16 @@ class DesktopVpnAuthWatcherTest : HusiKoinMainDispatcherTest() {
 
     private fun statusUpdate(
         endpointTag: String = "home",
-        state: String = OPENVPN_STATE_AUTH_PENDING,
+        protocolName: String = "OpenVPN",
+        state: String = VPN_ENDPOINT_STATE_AUTH_PENDING,
         challengeId: String? = "c1",
-    ) = OpenVPNStatusUpdate(
+    ) = VPNStatusUpdate(
         endpoints = listOf(
-            OpenVPNEndpointStatus(
+            VPNEndpointStatus(
                 endpointTag = endpointTag,
+                protocolName = protocolName,
                 state = state,
-                challenge = challengeId?.let { OpenVPNChallenge(id = it) },
+                authChallenge = challengeId?.let { VPNAuthChallenge(id = it) },
             ),
         ),
     )
@@ -73,12 +71,12 @@ class DesktopVpnAuthWatcherTest : HusiKoinMainDispatcherTest() {
             watcher.start()
             advanceUntilIdle()
 
-            coreClient.openVPNFlow.emit(statusUpdate(endpointTag = "home", challengeId = "c1"))
+            coreClient.vpnStatusFlow.emit(statusUpdate(endpointTag = "home", protocolName = "OpenVPN", challengeId = "c1"))
             advanceUntilIdle()
 
             assertEquals(1, sender.shown.size)
             val notification = sender.shown.single()
-            assertEquals(Res.string.openvpn_authentication.key, notification.title)
+            assertEquals("${Res.string.vpn_authentication_protocol.key}(OpenVPN)", notification.title)
             assertEquals("${Res.string.auth_required.key}: home", notification.message)
             assertEquals(
                 DesktopNotificationOptions(
@@ -92,13 +90,26 @@ class DesktopVpnAuthWatcherTest : HusiKoinMainDispatcherTest() {
             )
             assertEquals(setOf(notification.id), sender.activeIds)
 
-            coreClient.openVPNFlow.emit(
-                statusUpdate(endpointTag = "home", state = OPENVPN_STATE_CONNECTED, challengeId = null),
+            coreClient.vpnStatusFlow.emit(
+                statusUpdate(endpointTag = "home", state = VPN_ENDPOINT_STATE_CONNECTED, challengeId = null),
             )
             advanceUntilIdle()
 
             assertTrue(sender.activeIds.isEmpty())
             assertEquals(listOf(notification.id), sender.dismissedIds)
+        }
+
+    @Test
+    fun `empty protocolName falls back to generic vpn authentication title`() =
+        runTest(dispatcher.scheduler) {
+            val watcher = newWatcher(isMacOs = false)
+            watcher.start()
+            advanceUntilIdle()
+
+            coreClient.vpnStatusFlow.emit(statusUpdate(endpointTag = "home", protocolName = "", challengeId = "c1"))
+            advanceUntilIdle()
+
+            assertEquals(Res.string.vpn_authentication.key, sender.shown.single().title)
         }
 
     @Test
@@ -108,9 +119,9 @@ class DesktopVpnAuthWatcherTest : HusiKoinMainDispatcherTest() {
             watcher.start()
             advanceUntilIdle()
 
-            coreClient.openVPNFlow.emit(statusUpdate(endpointTag = "home", challengeId = "c1"))
+            coreClient.vpnStatusFlow.emit(statusUpdate(endpointTag = "home", challengeId = "c1"))
             advanceUntilIdle()
-            coreClient.openVPNFlow.emit(statusUpdate(endpointTag = "home", challengeId = "c2"))
+            coreClient.vpnStatusFlow.emit(statusUpdate(endpointTag = "home", challengeId = "c2"))
             advanceUntilIdle()
 
             assertEquals(2, sender.shown.size)
@@ -133,7 +144,7 @@ class DesktopVpnAuthWatcherTest : HusiKoinMainDispatcherTest() {
         watcher.start()
         advanceUntilIdle()
 
-        coreClient.openVPNFlow.emit(statusUpdate(endpointTag = "home", challengeId = "c1"))
+        coreClient.vpnStatusFlow.emit(statusUpdate(endpointTag = "home", challengeId = "c1"))
         advanceUntilIdle()
         val firstId = sender.shown.single().id
         assertEquals(setOf(firstId), sender.activeIds)
@@ -151,11 +162,11 @@ class DesktopVpnAuthWatcherTest : HusiKoinMainDispatcherTest() {
             watcher.start()
             advanceUntilIdle()
 
-            coreClient.openVPNFlow.emit(statusUpdate(endpointTag = "office", challengeId = "c1"))
+            coreClient.vpnStatusFlow.emit(statusUpdate(endpointTag = "office", protocolName = "OpenConnect", challengeId = "c1"))
             advanceUntilIdle()
 
             val notification = sender.shown.single()
-            assertEquals(Res.string.openvpn_authentication.key, notification.title)
+            assertEquals("${Res.string.vpn_authentication_protocol.key}(OpenConnect)", notification.title)
             assertEquals(Res.string.auth_required.key, notification.message)
             assertEquals("office", notification.options.macSubtitle)
             assertEquals(MAC_RELEVANCE_ACTION_REQUIRED, notification.options.macRelevanceScore)

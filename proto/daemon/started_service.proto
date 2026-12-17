@@ -1,4 +1,4 @@
-// Vendored from github.com/sagernet/sing-box v1.14.10-0.20261217060412-f0b6b17f6e80 by `make proto`.
+// Vendored from github.com/sagernet/sing-box v1.14.10-0.20261217060413-cbafc98fbbba by `make proto`.
 // Trimmed to the RPCs husi actually calls; the rest of the upstream
 // schema is not copied.
 // Do not edit: husi is wire compatible with sing-box here, so every
@@ -52,13 +52,9 @@ service StartedService {
   rpc DownloadTaildropFile(DownloadTaildropFileRequest) returns (stream DownloadTaildropFileChunk) {}
   rpc DeleteTaildropFile(DeleteTaildropFileRequest) returns (google.protobuf.Empty) {}
   rpc CancelTaildropReceiving(CancelTaildropReceivingRequest) returns (google.protobuf.Empty) {}
-  rpc SubscribeOpenConnectStatus(google.protobuf.Empty) returns (stream OpenConnectStatusUpdate) {}
-  rpc SubmitOpenConnectAuthResponse(OpenConnectAuthResponseSubmission) returns (google.protobuf.Empty) {}
-  rpc CancelOpenConnectAuthChallenge(OpenConnectAuthChallengeCancel) returns (google.protobuf.Empty) {}
-  rpc SubscribeOpenVPNStatus(google.protobuf.Empty) returns (stream OpenVPNStatusUpdate) {}
-  rpc SubmitOpenVPNChallengeResponse(OpenVPNChallengeSubmission) returns (google.protobuf.Empty) {}
-  rpc CancelOpenVPNChallenge(OpenVPNChallengeCancel) returns (google.protobuf.Empty) {}
-  rpc SubscribeIKEv2Status(google.protobuf.Empty) returns (stream IKEv2StatusUpdate) {}
+  rpc SubscribeVPNStatus(google.protobuf.Empty) returns (stream VPNStatusUpdate) {}
+  rpc SubmitVPNAuthResponse(VPNAuthResponseSubmission) returns (google.protobuf.Empty) {}
+  rpc CancelVPNAuthChallenge(VPNAuthChallengeCancel) returns (google.protobuf.Empty) {}
 }
 
 message Version {
@@ -510,174 +506,125 @@ message CancelTaildropReceivingRequest {
   string name = 3;
 }
 
-message OpenConnectStatusUpdate {
-  repeated OpenConnectEndpointStatus endpoints = 1;
+message VPNStatusUpdate {
+  repeated VPNEndpointStatus endpoints = 1;
 }
 
-message OpenConnectEndpointStatus {
+message VPNEndpointStatus {
   string endpointTag = 1;
-  string state = 2;
-  string stateText = 3;
-  OpenConnectAuthChallenge authChallenge = 4;
-  string error = 5;
-  OpenConnectTunnelInfo tunnelInfo = 6;
+  string endpointType = 2;
+  string protocolName = 3;
+  string state = 4;
+  string stateText = 5;
+  string error = 6;
+  string lastError = 7;
+  VPNTunnelInfo tunnelInfo = 8;
+  VPNAuthChallenge authChallenge = 9;
 }
 
-message OpenConnectTunnelInfo {
+message VPNTunnelInfo {
   string server = 1;
-  string flavor = 2;
-  string transport = 3;
-  repeated string ipv4 = 4;
-  repeated string ipv6 = 5;
-  repeated string dns = 6;
-  uint32 mtu = 7;
-  int64 connectedSince = 8;
+  string transport = 2;
+  string network = 3;
+  string flavor = 4;
+  string cipher = 5;
+  string authMethod = 6;
+  string localAddress = 7;
+  string remoteAddress = 8;
+  repeated string ipv4 = 9;
+  repeated string ipv6 = 10;
+  repeated string dns = 11;
+  uint32 mtu = 12;
+  int64 connectedSince = 13;
 }
 
-message OpenConnectAuthChallenge {
+message VPNAuthChallenge {
   string id = 1;
   string banner = 2;
   string message = 3;
   string error = 4;
   oneof challenge {
-    OpenConnectAuthForm form = 5;
-    OpenConnectBrowserRequest browser = 6;
+    VPNAuthForm form = 5;
+    VPNBrowserRequest browser = 6;
+    string openURL = 7;
   }
+  int64 deadline = 8;
+  string username = 9;
 }
 
-message OpenConnectAuthForm {
-  repeated OpenConnectAuthFormField fields = 1;
+message VPNAuthForm {
+  repeated VPNAuthFormField fields = 1;
 }
 
-message OpenConnectAuthFormField {
+message VPNAuthFormField {
   string submissionKey = 1;
   string name = 2;
   string label = 3;
   string kind = 4;
   string value = 5;
-  repeated OpenConnectAuthFormChoice options = 6;
+  repeated VPNAuthFormChoice options = 6;
 }
 
-message OpenConnectAuthFormChoice {
+message VPNAuthFormChoice {
   string value = 1;
   string label = 2;
 }
 
-message OpenConnectBrowserRequest {
+message VPNBrowserRequest {
   string url = 1;
-  string finalURL = 2;
-  repeated string cookieNames = 3;
-  repeated string headerNames = 4;
-  repeated string callbackURLPrefixes = 5;
-  repeated string earlyCookieNames = 6;
-  string cacheID = 7;
+  string storageID = 2;
+  oneof mode {
+    VPNBrowserCallback callback = 3;
+    VPNBrowserCookies cookies = 4;
+    VPNBrowserHeaders headers = 5;
+  }
 }
 
-message OpenConnectBrowserCookie {
+message VPNBrowserCallback {
+  repeated string prefixes = 1;
+}
+
+message VPNBrowserCookies {
+  string finalURL = 1;
+  repeated string names = 2;
+  repeated string earlyNames = 3;
+}
+
+message VPNBrowserHeaders {
+  repeated string required = 1;
+  repeated string alternatives = 2;
+}
+
+message VPNBrowserCookie {
   string name = 1;
   string value = 2;
 }
 
-message OpenConnectBrowserHeader {
+message VPNBrowserHeader {
   string name = 1;
   repeated string values = 2;
 }
 
-message OpenConnectAuthFormResponse {
+message VPNAuthFormResponse {
   map<string, string> values = 1;
 }
 
-message OpenConnectBrowserResult {
+message VPNBrowserResult {
   string finalURL = 1;
-  repeated OpenConnectBrowserCookie cookies = 2;
-  repeated OpenConnectBrowserHeader headers = 3;
+  repeated VPNBrowserCookie cookies = 2;
+  repeated VPNBrowserHeader headers = 3;
 }
 
-message OpenConnectAuthResponseSubmission {
+message VPNAuthResponseSubmission {
   string endpointTag = 1;
   string challengeID = 2;
   oneof response {
-    OpenConnectAuthFormResponse form = 3;
-    OpenConnectBrowserResult browser = 4;
+    VPNAuthFormResponse form = 3;
+    VPNBrowserResult browser = 4;
   }
 }
 
-message OpenConnectAuthChallengeCancel {
+message VPNAuthChallengeCancel {
   string endpointTag = 1;
   string challengeID = 2;
-}
-
-message OpenVPNStatusUpdate {
-  repeated OpenVPNEndpointStatus endpoints = 1;
-}
-
-message OpenVPNEndpointStatus {
-  string endpointTag = 1;
-  string state = 2;
-  string stateText = 3;
-  OpenVPNChallenge challenge = 4;
-  string error = 5;
-  OpenVPNTunnelInfo tunnelInfo = 6;
-}
-
-message OpenVPNTunnelInfo {
-  string server = 1;
-  reserved 2;
-  string network = 3;
-  repeated string ipv4 = 4;
-  repeated string ipv6 = 5;
-  repeated string dns = 6;
-  uint32 mtu = 7;
-  int64 connectedSince = 8;
-  string cipher = 9;
-}
-
-message OpenVPNChallenge {
-  string id = 1;
-  string kind = 2;
-  string username = 3;
-  string message = 4;
-  string url = 5;
-  string secretMessage = 6;
-  bool echo = 7;
-  string previousError = 8;
-  int64 deadline = 9;
-}
-
-message OpenVPNChallengeSubmission {
-  string endpointTag = 1;
-  string challengeID = 2;
-  string username = 3;
-  string password = 4;
-  string secret = 5;
-}
-
-message OpenVPNChallengeCancel {
-  string endpointTag = 1;
-  string challengeID = 2;
-}
-
-message IKEv2StatusUpdate {
-  repeated IKEv2EndpointStatus endpoints = 1;
-}
-
-message IKEv2EndpointStatus {
-  string endpointTag = 1;
-  string state = 2;
-  string stateText = 3;
-  string error = 4;
-  string lastError = 5;
-  IKEv2TunnelInfo tunnelInfo = 6;
-}
-
-message IKEv2TunnelInfo {
-  string server = 1;
-  string transport = 2;
-  string localAddress = 3;
-  string remoteAddress = 4;
-  repeated string ipv4 = 5;
-  repeated string ipv6 = 6;
-  repeated string dns = 7;
-  uint32 mtu = 8;
-  int64 connectedSince = 9;
 }

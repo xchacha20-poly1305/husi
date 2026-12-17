@@ -48,6 +48,7 @@ sealed class NavRoutes : NavKey {
                         subclass(Tailscale.Peer::class, Tailscale.Peer.serializer())
                         subclass(Tailscale.ExitNodePicker::class, Tailscale.ExitNodePicker.serializer())
                         subclass(Tailscale.TaildropInbox::class, Tailscale.TaildropInbox.serializer())
+                        subclass(VpnEndpoint::class, VpnEndpoint.serializer())
                     }
                 }
             }
@@ -201,5 +202,8 @@ sealed class NavRoutes : NavKey {
         @Serializable
         data class TaildropInbox(val endpointTag: String) : Tailscale()
     }
+
+    @Serializable
+    data class VpnEndpoint(val endpointTag: String) : NavRoutes()
 
 }

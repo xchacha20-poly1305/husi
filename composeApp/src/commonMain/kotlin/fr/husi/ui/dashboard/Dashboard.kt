@@ -114,9 +114,7 @@ import fr.husi.resources.traffic_status
 import fr.husi.resources.warning_amber
 import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.StringOrRes
-import fr.husi.ui.openconnect.OpenConnectAuthActions
-import fr.husi.ui.openvpn.OpenVPNAuthActions
-import fr.husi.vpn.IKEv2EndpointState
+import fr.husi.vpn.VpnEndpointState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -131,13 +129,12 @@ internal enum class DashboardPage {
 internal fun DashboardContent(
     modifier: Modifier = Modifier,
     dashboardViewModel: DashboardPresenter,
-    openConnectController: OpenConnectAuthActions,
-    openVPNController: OpenVPNAuthActions,
     onCreateRoute: ((Set<ConnectionFields>, ConnectionDetailState) -> Unit)? = null,
     targetMenu: @Composable (groupCount: Int, dismiss: () -> Unit) -> Unit,
     onOpenTailscaleEndpoint: (String) -> Unit,
+    onOpenVpnEndpoint: (String) -> Unit,
     tailscaleEndpoints: List<TailscaleEndpointState>,
-    ikev2Endpoints: List<IKEv2EndpointState> = emptyList(),
+    vpnEndpoints: List<VpnEndpointState> = emptyList(),
     targetConnected: Boolean,
     remoteSessionKey: Long?,
     remoteBanner: @Composable () -> Unit,
@@ -535,23 +532,19 @@ internal fun DashboardContent(
                 when (dashboardPage) {
                     DashboardPage.Stats -> DashboardStatusScreen(
                         tailscaleEndpoints = tailscaleEndpoints,
-                        ikev2Endpoints = ikev2Endpoints,
+                        vpnEndpoints = vpnEndpoints,
                         uiState = uiState,
-                        openConnectController = openConnectController,
-                        openVPNController = openVPNController,
                         contentPadding = pageContentPadding,
                         detectIP = dashboardViewModel::detectIP,
                         selectClashMode = { dashboardViewModel.setClashMode(it) },
                         setSystemProxyEnabled = { dashboardViewModel.setSystemProxyEnabled(it) },
-                        showError = { message ->
-                            snackbar.show(StringOrRes.Direct(message))
-                        },
                         onCopySuccess = {
                             snackbar.show(StringOrRes.Res(Res.string.copy_success))
                         },
                         isEditing = isEditingDashboard,
                         onWidgetsChange = { dashboardViewModel.setDashboardWidgets(it) },
                         onOpenTailscaleEndpoint = onOpenTailscaleEndpoint,
+                        onOpenVpnEndpoint = onOpenVpnEndpoint,
                     )
 
                     DashboardPage.Connections -> DashboardConnectionsScreen(

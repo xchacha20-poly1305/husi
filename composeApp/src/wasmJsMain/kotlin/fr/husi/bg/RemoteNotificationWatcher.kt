@@ -7,11 +7,11 @@ import fr.husi.remote.RemoteState
 import fr.husi.repository.Repository
 import fr.husi.resources.Res
 import fr.husi.resources.auth_required
-import fr.husi.resources.openconnect_authentication
-import fr.husi.resources.openvpn_authentication
 import fr.husi.resources.taildrop_received_notification
 import fr.husi.resources.tailscale_state_needs_login
 import fr.husi.resources.tailscale_with_tag
+import fr.husi.resources.vpn_authentication
+import fr.husi.resources.vpn_authentication_protocol
 import fr.husi.tailscale.TAILSCALE_STATE_NEEDS_LOGIN
 import fr.husi.tailscale.TailscaleEndpointState
 import fr.husi.tailscale.TailscaleNotice
@@ -19,10 +19,8 @@ import fr.husi.tailscale.TailscaleNoticeSnapshot
 import fr.husi.tailscale.tailscaleNotices
 import fr.husi.tailscale.toNoticeSnapshots
 import fr.husi.ui.RemoteRoute
-import fr.husi.vpn.OPENCONNECT_STATE_AUTH_PENDING
-import fr.husi.vpn.OPENVPN_STATE_AUTH_PENDING
-import fr.husi.vpn.OpenConnectEndpointState
-import fr.husi.vpn.OpenVPNEndpointState
+import fr.husi.vpn.VPN_ENDPOINT_STATE_AUTH_PENDING
+import fr.husi.vpn.VpnEndpointState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -34,12 +32,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 internal sealed interface RemoteNotificationAction {
-    data class OpenOpenConnectAuth(
-        val endpointTag: String,
-        val challengeId: String,
-    ) : RemoteNotificationAction
-
-    data class OpenOpenVPNAuth(
+    data class OpenVpnAuth(
         val endpointTag: String,
         val challengeId: String,
     ) : RemoteNotificationAction
@@ -69,8 +62,7 @@ internal class RemoteNotificationWatcher(
 
     private companion object {
         const val NOTIFICATION_ICON = "icons/icon-192.png"
-        const val TAG_OPENCONNECT_PREFIX = "husi-openconnect"
-        const val TAG_OPENVPN_PREFIX = "husi-openvpn"
+        const val TAG_VPN_PREFIX = "husi-vpn"
         const val TAG_TAILSCALE_LOGIN_PREFIX = "husi-tailscale-login"
         const val TAG_TAILDROP_PREFIX = "husi-taildrop"
     }
@@ -83,8 +75,7 @@ internal class RemoteNotificationWatcher(
     private var enabled = false
     private var currentServerKey: ServerContextKey? = null
     private var contextGeneration = 0
-    private var previousOpenConnectPending = emptyMap<String, String>()
-    private var previousOpenVPNPending = emptyMap<String, String>()
+    private var previousVpnPending = emptyMap<String, String>()
     private var previousTailscaleSnapshots = emptyMap<String, TailscaleNoticeSnapshot>()
     private val activeHandles = mutableMapOf<String, BrowserNotificationHandle>()
     private val watcherScope = CoroutineScope(
@@ -113,13 +104,8 @@ internal class RemoteNotificationWatcher(
             }
         }
         watcherScope.launch {
-            remote.liveOpenConnectEndpoints.filterNotNull().collect { endpoints ->
-                handleOpenConnect(endpoints)
-            }
-        }
-        watcherScope.launch {
-            remote.liveOpenVPNEndpoints.filterNotNull().collect { endpoints ->
-                handleOpenVPN(endpoints)
+            remote.liveVpnEndpoints.filterNotNull().collect { endpoints ->
+                handleVpn(endpoints)
             }
         }
         watcherScope.launch {
@@ -146,8 +132,7 @@ internal class RemoteNotificationWatcher(
 
     private fun resetContext() {
         contextGeneration++
-        previousOpenConnectPending = emptyMap()
-        previousOpenVPNPending = emptyMap()
+        previousVpnPending = emptyMap()
         previousTailscaleSnapshots = emptyMap()
         closeAll()
     }
@@ -157,95 +142,54 @@ internal class RemoteNotificationWatcher(
             currentServerKey != null &&
             notifications.permission.value == BrowserNotificationPermission.GRANTED
 
-    private fun handleOpenConnect(endpoints: List<OpenConnectEndpointState>) {
+    private fun handleVpn(endpoints: List<VpnEndpointState>) {
         val serverKey = syncServerContext() ?: return
         val generation = contextGeneration
+        val byTag = endpoints.associateBy { it.tag }
         val currentPending = buildMap {
             for (endpoint in endpoints) {
                 val challenge = endpoint.authChallenge ?: continue
-                if (endpoint.state == OPENCONNECT_STATE_AUTH_PENDING) {
+                if (endpoint.state == VPN_ENDPOINT_STATE_AUTH_PENDING) {
                     put(endpoint.tag, challenge.id)
                 }
             }
         }
-        for ([tag, oldId] in previousOpenConnectPending) {
+        for ([tag, oldId] in previousVpnPending) {
             if (currentPending[tag] != oldId) {
-                closeTag(openConnectTag(serverKey.id, tag))
+                closeTag(vpnTag(serverKey.id, tag))
             }
         }
         val newlyPending = buildList {
             for ([tag, newId] in currentPending) {
-                if (previousOpenConnectPending[tag] != newId) {
+                if (previousVpnPending[tag] != newId) {
                     add(tag to newId)
                 }
             }
         }
-        previousOpenConnectPending = currentPending
+        previousVpnPending = currentPending
         if (newlyPending.isEmpty() || !canNotify() || notifications.isPageFocused()) {
             return
         }
         for ([tag, challengeId] in newlyPending) {
+            val protocolName = byTag[tag]?.protocolName.orEmpty()
             watcherScope.launch {
-                val title = formatTitle(repository.getString(Res.string.openconnect_authentication))
+                val baseTitle = if (protocolName.isNotEmpty()) {
+                    repository.getString(Res.string.vpn_authentication_protocol, protocolName)
+                } else {
+                    repository.getString(Res.string.vpn_authentication)
+                }
+                val title = formatTitle(baseTitle)
                 val body = "${repository.getString(Res.string.auth_required)}: $tag"
                 if (generation != contextGeneration || currentServerKey != serverKey) return@launch
                 if (!canNotify() || notifications.isPageFocused()) return@launch
-                if (previousOpenConnectPending[tag] != challengeId) return@launch
+                if (previousVpnPending[tag] != challengeId) return@launch
                 postNotification(
-                    tag = openConnectTag(serverKey.id, tag),
+                    tag = vpnTag(serverKey.id, tag),
                     title = title,
                     body = body,
                     onClick = {
                         clickActions.tryEmit(
-                            RemoteNotificationAction.OpenOpenConnectAuth(tag, challengeId),
-                        )
-                    },
-                )
-            }
-        }
-    }
-
-    private fun handleOpenVPN(endpoints: List<OpenVPNEndpointState>) {
-        val serverKey = syncServerContext() ?: return
-        val generation = contextGeneration
-        val currentPending = buildMap {
-            for (endpoint in endpoints) {
-                val challenge = endpoint.challenge ?: continue
-                if (endpoint.state == OPENVPN_STATE_AUTH_PENDING) {
-                    put(endpoint.tag, challenge.id)
-                }
-            }
-        }
-        for ([tag, oldId] in previousOpenVPNPending) {
-            if (currentPending[tag] != oldId) {
-                closeTag(openVpnTag(serverKey.id, tag))
-            }
-        }
-        val newlyPending = buildList {
-            for ([tag, newId] in currentPending) {
-                if (previousOpenVPNPending[tag] != newId) {
-                    add(tag to newId)
-                }
-            }
-        }
-        previousOpenVPNPending = currentPending
-        if (newlyPending.isEmpty() || !canNotify() || notifications.isPageFocused()) {
-            return
-        }
-        for ([tag, challengeId] in newlyPending) {
-            watcherScope.launch {
-                val title = formatTitle(repository.getString(Res.string.openvpn_authentication))
-                val body = "${repository.getString(Res.string.auth_required)}: $tag"
-                if (generation != contextGeneration || currentServerKey != serverKey) return@launch
-                if (!canNotify() || notifications.isPageFocused()) return@launch
-                if (previousOpenVPNPending[tag] != challengeId) return@launch
-                postNotification(
-                    tag = openVpnTag(serverKey.id, tag),
-                    title = title,
-                    body = body,
-                    onClick = {
-                        clickActions.tryEmit(
-                            RemoteNotificationAction.OpenOpenVPNAuth(tag, challengeId),
+                            RemoteNotificationAction.OpenVpnAuth(tag, challengeId),
                         )
                     },
                 )
@@ -409,11 +353,8 @@ internal class RemoteNotificationWatcher(
         activeHandles.clear()
     }
 
-    private fun openConnectTag(serverId: Long, endpointTag: String) =
-        "$TAG_OPENCONNECT_PREFIX:$serverId:$endpointTag"
-
-    private fun openVpnTag(serverId: Long, endpointTag: String) =
-        "$TAG_OPENVPN_PREFIX:$serverId:$endpointTag"
+    private fun vpnTag(serverId: Long, endpointTag: String) =
+        "$TAG_VPN_PREFIX:$serverId:$endpointTag"
 
     private fun tailscaleLoginPrefix(serverId: Long) =
         "$TAG_TAILSCALE_LOGIN_PREFIX:$serverId:"

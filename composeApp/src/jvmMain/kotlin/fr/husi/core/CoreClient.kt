@@ -24,13 +24,6 @@ import fr.husi.proto.daemon.Log
 import fr.husi.proto.daemon.MarkTaildropInboxReadRequest
 import fr.husi.proto.daemon.NetworkQualityTestProgress
 import fr.husi.proto.daemon.NetworkQualityTestRequest
-import fr.husi.proto.daemon.IKEv2StatusUpdate
-import fr.husi.proto.daemon.OpenConnectAuthChallengeCancel
-import fr.husi.proto.daemon.OpenConnectAuthResponseSubmission
-import fr.husi.proto.daemon.OpenConnectStatusUpdate
-import fr.husi.proto.daemon.OpenVPNChallengeCancel
-import fr.husi.proto.daemon.OpenVPNChallengeSubmission
-import fr.husi.proto.daemon.OpenVPNStatusUpdate
 import fr.husi.proto.daemon.OutboundList
 import fr.husi.proto.daemon.STUNTestProgress
 import fr.husi.proto.daemon.STUNTestRequest
@@ -54,6 +47,9 @@ import fr.husi.proto.daemon.TailscaleReauthenticateRequest
 import fr.husi.proto.daemon.TailscaleSSHClientMessage
 import fr.husi.proto.daemon.TailscaleSSHServerMessage
 import fr.husi.proto.daemon.TailscaleStatusUpdate
+import fr.husi.proto.daemon.VPNAuthChallengeCancel
+import fr.husi.proto.daemon.VPNAuthResponseSubmission
+import fr.husi.proto.daemon.VPNStatusUpdate
 import fr.husi.proto.daemon.Version
 import fr.husi.proto.v1.AndroidVPNType
 import fr.husi.proto.v1.AttachClientRequest
@@ -147,13 +143,9 @@ interface CoreClient {
     suspend fun getClashModeStatus(): ClashModeStatus
     fun subscribeClashMode(): Flow<ClashMode>
     suspend fun setClashMode(mode: String)
-    fun subscribeOpenConnectStatus(): Flow<OpenConnectStatusUpdate>
-    suspend fun submitOpenConnectAuthResponse(submission: OpenConnectAuthResponseSubmission)
-    suspend fun cancelOpenConnectAuthChallenge(endpointTag: String, challengeId: String)
-    fun subscribeOpenVPNStatus(): Flow<OpenVPNStatusUpdate>
-    suspend fun submitOpenVPNChallengeResponse(submission: OpenVPNChallengeSubmission)
-    suspend fun cancelOpenVPNChallenge(endpointTag: String, challengeId: String)
-    fun subscribeIKEv2Status(): Flow<IKEv2StatusUpdate>
+    fun subscribeVPNStatus(): Flow<VPNStatusUpdate>
+    suspend fun submitVPNAuthResponse(submission: VPNAuthResponseSubmission)
+    suspend fun cancelVPNAuthChallenge(endpointTag: String, challengeId: String)
     fun subscribeTailscaleStatus(): Flow<TailscaleStatusUpdate>
     fun tailscalePing(tag: String, ip: String): Flow<TailscalePingResponse>
 
@@ -467,36 +459,17 @@ class WireCoreClient internal constructor(
         unary({ started.SetClashMode() }, ClashMode(mode = mode))
     }
 
-    override fun subscribeOpenConnectStatus(): Flow<OpenConnectStatusUpdate> =
-        stream({ started.SubscribeOpenConnectStatus() }, Unit)
+    override fun subscribeVPNStatus(): Flow<VPNStatusUpdate> =
+        stream({ started.SubscribeVPNStatus() }, Unit)
 
-    override suspend fun submitOpenConnectAuthResponse(
-        submission: OpenConnectAuthResponseSubmission,
-    ) {
-        unary({ started.SubmitOpenConnectAuthResponse() }, submission)
+    override suspend fun submitVPNAuthResponse(submission: VPNAuthResponseSubmission) {
+        unary({ started.SubmitVPNAuthResponse() }, submission)
     }
 
-    override suspend fun cancelOpenConnectAuthChallenge(endpointTag: String, challengeId: String) {
+    override suspend fun cancelVPNAuthChallenge(endpointTag: String, challengeId: String) {
         unary(
-            { started.CancelOpenConnectAuthChallenge() },
-            OpenConnectAuthChallengeCancel(endpointTag = endpointTag, challengeID = challengeId),
-        )
-    }
-
-    override fun subscribeOpenVPNStatus(): Flow<OpenVPNStatusUpdate> =
-        stream({ started.SubscribeOpenVPNStatus() }, Unit)
-
-    override fun subscribeIKEv2Status(): Flow<IKEv2StatusUpdate> =
-        stream({ started.SubscribeIKEv2Status() }, Unit)
-
-    override suspend fun submitOpenVPNChallengeResponse(submission: OpenVPNChallengeSubmission) {
-        unary({ started.SubmitOpenVPNChallengeResponse() }, submission)
-    }
-
-    override suspend fun cancelOpenVPNChallenge(endpointTag: String, challengeId: String) {
-        unary(
-            { started.CancelOpenVPNChallenge() },
-            OpenVPNChallengeCancel(endpointTag = endpointTag, challengeID = challengeId),
+            { started.CancelVPNAuthChallenge() },
+            VPNAuthChallengeCancel(endpointTag = endpointTag, challengeID = challengeId),
         )
     }
 

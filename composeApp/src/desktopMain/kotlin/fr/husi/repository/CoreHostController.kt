@@ -5,11 +5,10 @@ import fr.husi.CertProvider
 import fr.husi.Key
 import fr.husi.PLUGIN_CA_FILE
 import fr.husi.bg.BackendState
-import fr.husi.bg.OpenConnectAuthWatcher
-import fr.husi.bg.OpenVPNAuthWatcher
 import fr.husi.bg.ServiceAlert
 import fr.husi.bg.ServiceState
 import fr.husi.bg.TailscaleNotificationWatcher
+import fr.husi.bg.VpnAuthWatcher
 import fr.husi.bg.buildPluginSpecs
 import fr.husi.bg.initPlugins
 import fr.husi.bg.proto.TrafficLooper
@@ -497,8 +496,7 @@ internal class CoreHostController(
     private suspend fun detachDaemonClientLocked() {
         markHostLost()
         stopDaemonLease()
-        OpenConnectAuthWatcher.stop()
-        OpenVPNAuthWatcher.stop()
+        VpnAuthWatcher.stop()
         TailscaleNotificationWatcher.stop()
         trafficLooper?.stop()
         trafficLooper = null
@@ -632,8 +630,7 @@ internal class CoreHostController(
                 ),
             )
             coreClient.startService(request)
-            OpenConnectAuthWatcher.start()
-            OpenVPNAuthWatcher.start()
+            VpnAuthWatcher.start()
             TailscaleNotificationWatcher.start()
 
             trafficLooper = TrafficLooper(
@@ -686,8 +683,7 @@ internal class CoreHostController(
     }
 
     private suspend fun cleanupLocked() {
-        OpenConnectAuthWatcher.stop()
-        OpenVPNAuthWatcher.stop()
+        VpnAuthWatcher.stop()
         TailscaleNotificationWatcher.stop()
 
         trafficLooper?.stop()

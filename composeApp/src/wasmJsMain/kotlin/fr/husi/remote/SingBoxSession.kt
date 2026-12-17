@@ -15,15 +15,13 @@ import fr.husi.proto.daemon.ClashModeStatus
 import fr.husi.proto.daemon.CloseConnectionRequest
 import fr.husi.proto.daemon.Connection
 import fr.husi.proto.daemon.Group
-import fr.husi.proto.daemon.IKEv2StatusUpdate
-import fr.husi.proto.daemon.OpenConnectStatusUpdate
-import fr.husi.proto.daemon.OpenVPNStatusUpdate
 import fr.husi.proto.daemon.SelectOutboundRequest
 import fr.husi.proto.daemon.ServiceStatus
 import fr.husi.proto.daemon.SubscribeConnectionsRequest
 import fr.husi.proto.daemon.SubscribeStatusRequest
 import fr.husi.proto.daemon.TailscaleStatusUpdate
 import fr.husi.proto.daemon.URLTestRequest
+import fr.husi.proto.daemon.VPNStatusUpdate
 import fr.husi.proto.daemon.Version
 import fr.husi.ui.dashboard.ConnectionDetailState
 import fr.husi.ui.dashboard.DashboardState
@@ -47,9 +45,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class SingBoxSession(
     val client: RemoteClient,
     private val onTailscaleUpdate: (SingBoxSession, TailscaleStatusUpdate) -> Unit = { _, _ -> },
-    private val onOpenConnectUpdate: (SingBoxSession, OpenConnectStatusUpdate) -> Unit = { _, _ -> },
-    private val onOpenVPNUpdate: (SingBoxSession, OpenVPNStatusUpdate) -> Unit = { _, _ -> },
-    private val onIKEv2Update: (SingBoxSession, IKEv2StatusUpdate) -> Unit = { _, _ -> },
+    private val onVpnUpdate: (SingBoxSession, VPNStatusUpdate) -> Unit = { _, _ -> },
 ) : RemoteSession() {
     override val backend = RemoteBackend.SING_BOX
     var coreVersion by mutableStateOf<Version?>(null)
@@ -63,9 +59,7 @@ internal class SingBoxSession(
     val groups = mutableStateListOf<Group>()
     val connections = mutableStateMapOf<String, Connection>()
     var tailscale by mutableStateOf(TailscaleStatusUpdate())
-    var openConnect by mutableStateOf(OpenConnectStatusUpdate())
-    var openVPN by mutableStateOf(OpenVPNStatusUpdate())
-    var ikev2 by mutableStateOf(IKEv2StatusUpdate())
+    var vpn by mutableStateOf(VPNStatusUpdate())
     var clashMode by mutableStateOf(ClashModeStatus())
     var serviceStatus by mutableStateOf("")
     private var connectionsSubscribed = false
@@ -224,27 +218,11 @@ internal class SingBoxSession(
                 }
                 subscribe(
                     this,
-                    "SubscribeOpenConnectStatus",
-                    { service.SubscribeOpenConnectStatus().responses() },
+                    "SubscribeVPNStatus",
+                    { service.SubscribeVPNStatus().responses() },
                 ) {
-                    openConnect = it
-                    onOpenConnectUpdate(this@SingBoxSession, it)
-                }
-                subscribe(
-                    this,
-                    "SubscribeOpenVPNStatus",
-                    { service.SubscribeOpenVPNStatus().responses() },
-                ) {
-                    openVPN = it
-                    onOpenVPNUpdate(this@SingBoxSession, it)
-                }
-                subscribe(
-                    this,
-                    "SubscribeIKEv2Status",
-                    { service.SubscribeIKEv2Status().responses() },
-                ) {
-                    ikev2 = it
-                    onIKEv2Update(this@SingBoxSession, it)
+                    vpn = it
+                    onVpnUpdate(this@SingBoxSession, it)
                 }
                 subscribe(
                     this,

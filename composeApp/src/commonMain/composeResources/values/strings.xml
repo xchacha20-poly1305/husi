@@ -321,7 +321,15 @@
     <string name="smart_exit_geoip">Exit GeoIP</string>
     <string name="smart_exit_asn">Exit ASN</string>
     <string name="openconnect_authentication">OpenConnect Authentication</string>
-    <string name="openvpn_authentication">OpenVPN Authentication</string>
+    <string name="vpn_endpoints">VPN Endpoints</string>
+    <string name="vpn_authentication">VPN Authentication</string>
+    <string name="vpn_authentication_protocol">%1$s Authentication</string>
+    <string name="vpn_endpoint_unavailable">Endpoint unavailable</string>
+    <string name="flavor">Flavor</string>
+    <string name="auth_method">Authentication</string>
+    <string name="local_address">Local address</string>
+    <string name="remote_address">Remote address</string>
+    <string name="last_error">Last error</string>
     <string name="later">Later</string>
     <string name="auth_verifying">Verifying…</string>
     <string name="tailscale_with_tag" translatable="false">Tailscale: %1$s</string>
@@ -333,6 +341,4 @@
     <string name="terminal_paste_unsafe_title">Paste text?</string>
     <string name="terminal_paste_unsafe_message">Contains line breaks or escape sequences that may execute commands.</string>
     <string name="ikev2_transport">Transport</string>
-    <string name="ikev2_local_address">Local address</string>
-    <string name="ikev2_remote_address">Remote address</string>
 </resources>

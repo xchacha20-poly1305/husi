@@ -266,8 +266,7 @@ class BaseService {
 
             if (data.state == ServiceState.Stopping) return
             this as Service
-            OpenConnectAuthWatcher.stop(this)
-            OpenVPNAuthWatcher.stop(this)
+            VpnAuthWatcher.stop(this)
             TailscaleNotificationWatcher.stop(this)
             data.notification.destroy()
             data.notification = NoopServiceNotifier
@@ -385,8 +384,7 @@ class BaseService {
 
                     startProcesses()
                     data.changeState(ServiceState.Connected)
-                    OpenConnectAuthWatcher.start(this@Interface)
-                    OpenVPNAuthWatcher.start(this@Interface)
+                    VpnAuthWatcher.start(this@Interface)
                     TailscaleNotificationWatcher.start(this@Interface)
 
                     lateInit()

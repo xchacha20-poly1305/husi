@@ -50,10 +50,9 @@ import fr.husi.resources.traffic_connections
 import fr.husi.resources.traffic_status
 import fr.husi.resources.web_auth_later_hint
 import fr.husi.ui.dashboard.DashboardNoticeTracker
-import fr.husi.ui.openconnect.OpenConnectAuthDialog
-import fr.husi.ui.openvpn.OpenVPNAuthDialog
 import fr.husi.ui.remote.LocalRemoteSetupLink
 import fr.husi.ui.remote.readRemoteSetupLink
+import fr.husi.ui.vpn.VpnAuthDialog
 import io.github.xchacha20_poly1305.libghostty.GhosttyWebAssembly
 import kotlinx.browser.document
 import kotlinx.collections.immutable.toPersistentList
@@ -162,14 +161,12 @@ private fun WebAppContent(appTheme: Int, isDarkMode: Boolean) {
                 watcher.clickActions.collect { action ->
                     if (state.selected == null || state.isClash) return@collect
                     when (action) {
-                        is RemoteNotificationAction.OpenOpenConnectAuth -> {
-                            state.openConnectActions.undismissDialog(action.endpointTag, action.challengeId)
-                            navigator.navigateToTopLevelRoute(RemoteRoute.Stats)
-                        }
-
-                        is RemoteNotificationAction.OpenOpenVPNAuth -> {
-                            state.openVPNActions.undismissDialog(action.endpointTag, action.challengeId)
-                            navigator.navigateToTopLevelRoute(RemoteRoute.Stats)
+                        is RemoteNotificationAction.OpenVpnAuth -> {
+                            state.vpnActions.undismissDialog(action.endpointTag, action.challengeId)
+                            val target = RemoteRoute.VpnEndpoint(action.endpointTag)
+                            if (navigator.currentRoute != target) {
+                                navigator.navigateTo(target)
+                            }
                         }
 
                         is RemoteNotificationAction.OpenTailscaleEndpoint -> {
@@ -288,30 +285,14 @@ private fun WebAppContent(appTheme: Int, isDarkMode: Boolean) {
                         )
 
                         if (state.selected != null && !state.isClash) {
-                            val pendingOpenConnectAuth by state.openConnectActions.pendingDialogAuth
+                            val pendingVpnAuth by state.vpnActions.pendingDialogAuth
                                 .collectAsStateWithLifecycle()
-                            pendingOpenConnectAuth?.let { pending ->
-                                OpenConnectAuthDialog(
+                            pendingVpnAuth?.let { pending ->
+                                VpnAuthDialog(
                                     pending = pending,
-                                    actions = state.openConnectActions,
+                                    actions = state.vpnActions,
                                     onDismiss = {
-                                        state.openConnectActions.dismissDialog(
-                                            pending.endpointTag,
-                                            pending.challenge.id,
-                                        )
-                                        snackbar.show(StringOrRes.Res(Res.string.web_auth_later_hint))
-                                    },
-                                )
-                            }
-
-                            val pendingOpenVPNAuth by state.openVPNActions.pendingDialogAuth
-                                .collectAsStateWithLifecycle()
-                            pendingOpenVPNAuth?.let { pending ->
-                                OpenVPNAuthDialog(
-                                    pending = pending,
-                                    actions = state.openVPNActions,
-                                    onDismiss = {
-                                        state.openVPNActions.dismissDialog(
+                                        state.vpnActions.dismissDialog(
                                             pending.endpointTag,
                                             pending.challenge.id,
                                         )
