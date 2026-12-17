@@ -64,6 +64,8 @@ import fr.husi.fmt.openvpn.OpenVPNBean
 import fr.husi.fmt.openvpn.buildSingBoxEndpointOpenVPNBean
 import fr.husi.fmt.ikev2.IKEv2Bean
 import fr.husi.fmt.ikev2.buildSingBoxEndpointIKEv2Bean
+import fr.husi.fmt.sstp.SSTPBean
+import fr.husi.fmt.sstp.buildSingBoxEndpointSSTPBean
 import fr.husi.fmt.shadowquic.ShadowQUICBean
 import fr.husi.fmt.shadowquic.parseSunnyQUICExtraPaths
 import fr.husi.fmt.shadowsocks.ShadowsocksBean
@@ -935,6 +937,11 @@ suspend fun buildConfig(
                             buildSingBoxEndpointIKEv2Bean(bean).asKxsMap()
                         }
 
+                        is SSTPBean -> {
+                            vpnWithPushDNS[tagOut] = SingBoxOptions.DNS_TYPE_SSTP
+                            buildSingBoxEndpointSSTPBean(bean).asKxsMap()
+                        }
+
                         is MASQUEBean -> buildSingBoxEndpointMASQUEBean(bean).asKxsMap()
 
                         is TailscaleBean -> {
@@ -1729,6 +1736,14 @@ suspend fun buildConfig(
 
                     SingBoxOptions.DNS_TYPE_IKEV2 -> {
                         SingBoxOptions.NewDNSServerOptions_IKEv2DNSServerOptions().apply {
+                            type = dnsType
+                            tag = dnsTag
+                            endpoint = endpointTag
+                        }
+                    }
+
+                    SingBoxOptions.DNS_TYPE_SSTP -> {
+                        SingBoxOptions.NewDNSServerOptions_SSTPDNSServerOptions().apply {
                             type = dnsType
                             tag = dnsTag
                             endpoint = endpointTag

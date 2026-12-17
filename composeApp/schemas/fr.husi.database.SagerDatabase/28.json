@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 28,
-    "identityHash": "8c25c070bd34ca0eacdc064c5471c1c0",
+    "identityHash": "d056b57c664be99176cc989c459ac88b",
     "entities": [
       {
         "tableName": "proxy_groups",
@@ -63,7 +63,7 @@
       },
       {
         "tableName": "proxy_entities",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `groupId` INTEGER NOT NULL, `type` INTEGER NOT NULL, `userOrder` INTEGER NOT NULL, `tx` INTEGER NOT NULL, `rx` INTEGER NOT NULL, `status` INTEGER NOT NULL, `ping` INTEGER NOT NULL, `error` TEXT, `socksBean` BLOB, `httpBean` BLOB, `ssBean` BLOB, `vmessBean` BLOB, `vlessBean` BLOB, `trojanBean` BLOB, `mieruBean` BLOB, `naiveBean` BLOB, `hysteriaBean` BLOB, `tuicBean` BLOB, `juicityBean` BLOB, `sshBean` BLOB, `wgBean` BLOB, `openConnectBean` BLOB, `openVPNBean` BLOB, `ikev2Bean` BLOB, `masqueBean` BLOB, `tailscaleBean` BLOB, `tailcatBean` BLOB, `shadowTLSBean` BLOB, `directBean` BLOB, `anyTLSBean` BLOB, `shadowQUICBean` BLOB, `trustTunnelBean` BLOB, `snellBean` BLOB, `proxySetBean` BLOB, `chainBean` BLOB, `configBean` BLOB, `customPluginBean` BLOB)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `groupId` INTEGER NOT NULL, `type` INTEGER NOT NULL, `userOrder` INTEGER NOT NULL, `tx` INTEGER NOT NULL, `rx` INTEGER NOT NULL, `status` INTEGER NOT NULL, `ping` INTEGER NOT NULL, `error` TEXT, `socksBean` BLOB, `httpBean` BLOB, `ssBean` BLOB, `vmessBean` BLOB, `vlessBean` BLOB, `trojanBean` BLOB, `mieruBean` BLOB, `naiveBean` BLOB, `hysteriaBean` BLOB, `tuicBean` BLOB, `juicityBean` BLOB, `sshBean` BLOB, `wgBean` BLOB, `openConnectBean` BLOB, `openVPNBean` BLOB, `ikev2Bean` BLOB, `sstpBean` BLOB, `masqueBean` BLOB, `tailscaleBean` BLOB, `tailcatBean` BLOB, `shadowTLSBean` BLOB, `directBean` BLOB, `anyTLSBean` BLOB, `shadowQUICBean` BLOB, `trustTunnelBean` BLOB, `snellBean` BLOB, `proxySetBean` BLOB, `chainBean` BLOB, `configBean` BLOB, `customPluginBean` BLOB)",
         "fields": [
           {
             "fieldPath": "id",
@@ -196,6 +196,11 @@
           {
             "fieldPath": "ikev2Bean",
             "columnName": "ikev2Bean",
+            "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "sstpBean",
+            "columnName": "sstpBean",
             "affinity": "BLOB"
           },
           {
@@ -665,7 +670,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8c25c070bd34ca0eacdc064c5471c1c0')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd056b57c664be99176cc989c459ac88b')"
     ]
   }
 }

@@ -246,6 +246,13 @@ fun ProfileEditorScreen(
             onOpenConfigEditor = onOpenConfigEditor,
         )
 
+        ProxyEntity.TYPE_SSTP -> SSTPSettingsScreen(
+            profileId = profileId,
+            isSubscription = isSubscription,
+            onResult = onResult,
+            onOpenConfigEditor = onOpenConfigEditor,
+        )
+
         ProxyEntity.TYPE_MASQUE -> MASQUESettingsScreen(
             profileId = profileId,
             isSubscription = isSubscription,

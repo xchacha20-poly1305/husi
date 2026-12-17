@@ -8,6 +8,7 @@ const val VPN_ENDPOINT_STATE_ERROR = "error"
 const val VPN_ENDPOINT_TYPE_OPENCONNECT = "openconnect"
 const val VPN_ENDPOINT_TYPE_OPENVPN = "openvpn-client"
 const val VPN_ENDPOINT_TYPE_IKEV2 = "ikev2-client"
+const val VPN_ENDPOINT_TYPE_SSTP = "sstp-client"
 
 const val VPN_FIELD_KIND_TEXT = "text"
 const val VPN_FIELD_KIND_PASSWORD = "password"

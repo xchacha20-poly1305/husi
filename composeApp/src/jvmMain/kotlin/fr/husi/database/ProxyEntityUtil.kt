@@ -21,6 +21,7 @@ import fr.husi.database.ProxyEntity.Companion.TYPE_SNELL
 import fr.husi.database.ProxyEntity.Companion.TYPE_SOCKS
 import fr.husi.database.ProxyEntity.Companion.TYPE_SS
 import fr.husi.database.ProxyEntity.Companion.TYPE_SSH
+import fr.husi.database.ProxyEntity.Companion.TYPE_SSTP
 import fr.husi.database.ProxyEntity.Companion.TYPE_TAILCAT
 import fr.husi.database.ProxyEntity.Companion.TYPE_TAILSCALE
 import fr.husi.database.ProxyEntity.Companion.TYPE_TROJAN
@@ -49,6 +50,7 @@ fun ProxyEntity.displayType(): String = when (type) {
     TYPE_OPENCONNECT -> "OpenConnect"
     TYPE_OPENVPN -> "OpenVPN"
     TYPE_IKEV2 -> "IKEv2"
+    TYPE_SSTP -> "SSTP"
     TYPE_MASQUE -> "MASQUE"
     TYPE_TAILSCALE -> "Tailscale"
     TYPE_TAILCAT -> "Tailcat"

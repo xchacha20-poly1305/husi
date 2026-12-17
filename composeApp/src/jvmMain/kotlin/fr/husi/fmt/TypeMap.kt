@@ -29,6 +29,7 @@ object TypeMap : HashMap<String, Int>() {
         this["tailscale"] = ProxyEntity.TYPE_TAILSCALE
         this["tailcat"] = ProxyEntity.TYPE_TAILCAT
         this["ikev2"] = ProxyEntity.TYPE_IKEV2
+        this["sstp"] = ProxyEntity.TYPE_SSTP
     }
 
     val reversed = reverse()

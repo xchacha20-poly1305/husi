@@ -155,5 +155,6 @@ object SagerDatabase_Migration_27_28 : Migration(27, 28) {
         )
         connection.execSQL("DROP TABLE `rules`")
         connection.execSQL("ALTER TABLE `_new_rules` RENAME TO `rules`")
+        connection.execSQL("ALTER TABLE `proxy_entities` ADD COLUMN `sstpBean` BLOB DEFAULT NULL")
     }
 }

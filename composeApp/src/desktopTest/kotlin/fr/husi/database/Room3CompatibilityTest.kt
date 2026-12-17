@@ -8,6 +8,7 @@ import androidx.sqlite.execSQL
 import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.socks.SOCKSBean
+import fr.husi.fmt.sstp.SSTPBean
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
@@ -209,6 +210,32 @@ class Room3CompatibilityTest {
                 assertEquals("250ms", rules.getValue(1L).tlsFragmentFallbackDelay)
                 assertEquals(SingBoxOptions.TLS_FRAGMENT_RECORD, rules.getValue(2L).tlsFragment)
                 assertEquals("", rules.getValue(3L).tlsFragment)
+
+                val group = ProxyGroup(name = "sstp-group")
+                group.id = database.groupDao().createGroup(group)
+                val sstpProxy = ProxyEntity(
+                    groupId = group.id,
+                    type = ProxyEntity.TYPE_SSTP,
+                    sstpBean = SSTPBean().apply {
+                        name = "migrated-sstp"
+                        serverAddress = "sstp.example.com"
+                        serverPort = 443
+                        host = "vpn.example.com"
+                        authMethods = "peap,mschapv2"
+                        username = "alice"
+                        password = "secret"
+                        mppe = true
+                    },
+                )
+                sstpProxy.id = database.proxyDao().addProxy(sstpProxy)
+                val stored = assertNotNull(database.proxyDao().getById(sstpProxy.id))
+                assertEquals(ProxyEntity.TYPE_SSTP, stored.type)
+                val storedBean = assertNotNull(stored.sstpBean)
+                assertEquals("migrated-sstp", storedBean.name)
+                assertEquals("sstp.example.com", storedBean.serverAddress)
+                assertEquals("vpn.example.com", storedBean.host)
+                assertEquals("peap,mschapv2", storedBean.authMethods)
+                assertTrue(storedBean.mppe)
             } finally {
                 database.close()
             }

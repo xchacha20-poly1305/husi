@@ -566,4 +566,6 @@
     <string name="ikev2_post_quantum">后量子密钥交换</string>
     <string name="ikev2_post_quantum_preferred">优先</string>
     <string name="ikev2_post_quantum_required">强制</string>
+    <string name="sstp_auth_methods">认证方法</string>
+    <string name="sstp_eap_identity">EAP 身份</string>
 </resources>
