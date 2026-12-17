@@ -29,6 +29,7 @@ import fr.husi.fmt.plugin.CustomPluginBean
 import fr.husi.fmt.shadowquic.ShadowQUICBean
 import fr.husi.fmt.shadowquic.buildShadowQUICConfig
 import fr.husi.fmt.socks.SOCKSBean
+import fr.husi.fmt.sstp.SSTPBean
 import fr.husi.fmt.tailscale.TailcatBean
 import fr.husi.fmt.tailscale.TailscaleBean
 import fr.husi.ktx.applyDefaultValues
@@ -281,6 +282,25 @@ class ConfigBuilderTest : HusiKoinTest() {
             proxy.id = SagerDatabase.proxyDao.addProxy(proxy)
 
             assertEndpointDNS(buildConfig(proxy), "ikev2", SingBoxOptions.DNS_TYPE_IKEV2)
+        }
+
+    @Test
+    fun `buildConfig should add endpoint DNS server and preferred rule for SSTP`() =
+        runBlocking {
+            val group = ProxyGroup(name = "group").applyDefaultValues()
+            group.id = SagerDatabase.groupDao.createGroup(group)
+            val proxy = ProxyEntity(groupId = group.id, userOrder = 1).putBean(
+                SSTPBean().apply {
+                    name = "sstp"
+                    serverAddress = "sstp.example.com"
+                    serverPort = 443
+                    username = "alice"
+                    password = "secret"
+                }.applyDefaultValues(),
+            )
+            proxy.id = SagerDatabase.proxyDao.addProxy(proxy)
+
+            assertEndpointDNS(buildConfig(proxy), "sstp", SingBoxOptions.DNS_TYPE_SSTP)
         }
 
     @Test

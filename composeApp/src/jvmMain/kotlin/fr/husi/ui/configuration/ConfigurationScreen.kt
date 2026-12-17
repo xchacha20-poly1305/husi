@@ -117,6 +117,7 @@ import fr.husi.resources.action_shadowtls
 import fr.husi.resources.action_snell
 import fr.husi.resources.action_socks
 import fr.husi.resources.action_ssh
+import fr.husi.resources.action_sstp
 import fr.husi.resources.action_tailcat
 import fr.husi.resources.action_trojan
 import fr.husi.resources.action_trusttunnel
@@ -325,6 +326,7 @@ fun ConfigurationScreen(
             Res.string.action_openconnect to ProxyEntity.TYPE_OPENCONNECT,
             Res.string.action_openvpn to ProxyEntity.TYPE_OPENVPN,
             Res.string.action_ikev2 to ProxyEntity.TYPE_IKEV2,
+            Res.string.action_sstp to ProxyEntity.TYPE_SSTP,
             Res.string.action_masque to ProxyEntity.TYPE_MASQUE,
             Res.string.tailscale to ProxyEntity.TYPE_TAILSCALE,
             Res.string.action_tailcat to ProxyEntity.TYPE_TAILCAT,

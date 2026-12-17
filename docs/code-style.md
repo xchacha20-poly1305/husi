@@ -354,3 +354,11 @@ func connect() {
     // ...
 }
 ```
+
+---
+
+### String Resources
+
+* **Do not add duplicate string resources.**
+  Before introducing a new `<string>` entry, search all `composeApp/src/*/composeResources/values/strings.xml` files (including `commonMain` and `jvmMain`) and reuse any existing resource whose text already fits.
+* Prefer grouping related UI fields under a section header (such as a `PreferenceCategory`) and reusing generic labels (`http_host`, `tls_server_name`, `allow_insecure`, `certificate_authority`, `client_certificate`, `client_key`, etc.) rather than creating protocol-prefixed duplicates.

@@ -24,6 +24,7 @@ import fr.husi.fmt.SingBoxOptions.TYPE_SHADOWSOCKS
 import fr.husi.fmt.SingBoxOptions.TYPE_SNELL
 import fr.husi.fmt.SingBoxOptions.TYPE_SOCKS
 import fr.husi.fmt.SingBoxOptions.TYPE_SSH
+import fr.husi.fmt.SingBoxOptions.TYPE_SSTP_CLIENT
 import fr.husi.fmt.SingBoxOptions.TYPE_TAILCAT
 import fr.husi.fmt.SingBoxOptions.TYPE_TROJAN
 import fr.husi.fmt.SingBoxOptions.TYPE_TUIC
@@ -76,6 +77,9 @@ import fr.husi.fmt.socks.parseSocksOutbound
 import fr.husi.fmt.ssh.SSHBean
 import fr.husi.fmt.ssh.buildSingBoxOutboundSSHBean
 import fr.husi.fmt.ssh.parseSSHOutbound
+import fr.husi.fmt.sstp.SSTPBean
+import fr.husi.fmt.sstp.buildSingBoxEndpointSSTPBean
+import fr.husi.fmt.sstp.parseSSTPEndpoint
 import fr.husi.fmt.tailscale.TailcatBean
 import fr.husi.fmt.tailscale.TailscaleBean
 import fr.husi.fmt.tailscale.buildSingBoxEndpointTailscaleBean
@@ -164,6 +168,7 @@ fun AbstractBean.toJsonStringKxs(): String = when (this) {
     is OpenConnectBean -> kxs.encodeToString(this)
     is OpenVPNBean -> kxs.encodeToString(this)
     is IKEv2Bean -> kxs.encodeToString(this)
+    is SSTPBean -> kxs.encodeToString(this)
     is ShadowQUICBean -> kxs.encodeToString(this)
     is ShadowsocksBean -> kxs.encodeToString(this)
     is ShadowTLSBean -> kxs.encodeToString(this)
@@ -210,6 +215,9 @@ suspend fun buildSingBoxOutbound(bean: AbstractBean): String = when (bean) {
 
     is IKEv2Bean ->
         kxs.encodeToString(buildSingBoxEndpointIKEv2Bean(bean).apply { tag = bean.name })
+
+    is SSTPBean ->
+        kxs.encodeToString(buildSingBoxEndpointSSTPBean(bean).apply { tag = bean.name })
 
     is MASQUEBean ->
         kxs.encodeToString(buildSingBoxEndpointMASQUEBean(bean).apply { tag = bean.name })
@@ -290,6 +298,8 @@ fun parseOutbound(json: JSONMap): AbstractBean? = when (json["type"].toString())
     TYPE_OPENVPN_CLIENT -> parseOpenVPNEndpoint(json)
 
     TYPE_IKEV2_CLIENT -> parseIKEv2Endpoint(json)
+
+    TYPE_SSTP_CLIENT -> parseSSTPEndpoint(json)
 
     TYPE_MASQUE_CLIENT -> parseMASQUEEndpoint(json)
 

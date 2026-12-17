@@ -626,4 +626,8 @@
     <string name="ikev2_post_quantum">Post-quantum key exchange</string>
     <string name="ikev2_post_quantum_preferred">Preferred</string>
     <string name="ikev2_post_quantum_required">Required</string>
+    <string name="action_sstp" translatable="false">SSTP</string>
+    <string name="sstp_auth_methods">Authentication Methods</string>
+    <string name="sstp_mppe" translatable="false">MPPE</string>
+    <string name="sstp_eap_identity">EAP Identity</string>
 </resources>
