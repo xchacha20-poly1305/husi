@@ -24,6 +24,7 @@ object AppScanner {
             "com.apple",
             "com.zhiliaoapp.musically", // Banned by China
             "com.android.providers.downloads", // Download manager, which may has Chinese SDK.
+            "app.revanced.android.gms",
         )
     }
 
