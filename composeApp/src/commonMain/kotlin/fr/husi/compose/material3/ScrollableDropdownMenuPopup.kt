@@ -35,7 +35,7 @@ fun ScrollableDropdownMenuPopup(
         modifier = modifier
             .heightIn(max = maxHeight)
             .verticalScroll(rememberScrollState())
-            .padding(top = 4.dp, bottom = 8.dp),
+            .padding(top = 6.dp, bottom = 10.dp),
         content = content,
     )
 }

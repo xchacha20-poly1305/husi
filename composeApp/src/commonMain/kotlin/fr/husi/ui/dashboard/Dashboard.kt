@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CheckableDropdownMenuItem
-import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.MenuDefaults
@@ -24,7 +22,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberBottomSheetState
@@ -56,9 +53,12 @@ import fr.husi.compose.DropdownMenuSectionHeader
 import fr.husi.compose.SagerFabClearance
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextButton
+import fr.husi.compose.material3.CheckableDropdownMenuItem
+import fr.husi.compose.material3.DropdownMenuGroup
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.PrimaryTabRow
 import fr.husi.compose.material3.ScrollableDropdownMenuPopup
+import fr.husi.compose.material3.SelectableDropdownMenuItem
 import fr.husi.compose.material3.Tab
 import fr.husi.compose.material3.Text
 import fr.husi.compose.paddingHorizontal

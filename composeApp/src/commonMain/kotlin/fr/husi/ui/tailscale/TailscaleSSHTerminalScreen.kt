@@ -13,12 +13,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -42,8 +40,10 @@ import dev.chrisbanes.haze.rememberHazeState
 import fr.husi.compose.CapsuleTopBar
 import fr.husi.compose.DropdownMenuSectionHeader
 import fr.husi.compose.SimpleIconButton
+import fr.husi.compose.material3.DropdownMenuGroup
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.ScrollableDropdownMenuPopup
+import fr.husi.compose.material3.SelectableDropdownMenuItem
 import fr.husi.compose.material3.Text
 import fr.husi.compose.safeDrawingInsets
 import fr.husi.compose.scaffoldContentWindowInsets

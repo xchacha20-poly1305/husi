@@ -2,10 +2,8 @@ package fr.husi.compose
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +19,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceAtMost
+import fr.husi.compose.material3.ExposedDropdownMenu
 import fr.husi.compose.material3.Text
 
 @Composable
@@ -101,8 +100,6 @@ fun <T> AutoCompleteTextField(
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { dismissedText = state.text.toString() },
-            containerColor = MenuDefaults.groupStandardContainerColor,
-            shape = MenuDefaults.standaloneGroupShape,
         ) {
             AutoCompleteSuggestionList(
                 suggestions = suggestions,

@@ -6,7 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,6 +18,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
+import fr.husi.compose.material3.SelectableDropdownMenuItem
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 
@@ -76,7 +76,6 @@ fun <T> AutoCompleteSuggestionList(
                 onClick = { onChooseSuggestion(suggestion) },
                 modifier = Modifier.onSizeChanged { itemHeights[index] = it.height },
                 shapes = MenuDefaults.itemShape(index, suggestions.size),
-                colors = MenuDefaults.selectableItemColors(),
                 contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
             )
         }

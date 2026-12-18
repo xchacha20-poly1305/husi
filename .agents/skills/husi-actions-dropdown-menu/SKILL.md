@@ -25,7 +25,7 @@ CapsuleActionButton {
             onClick = { isOverflowMenuExpanded = true },
         )
 
-        DropdownMenuPopup(
+        ScrollableDropdownMenuPopup(
             expanded = isOverflowMenuExpanded,
             onDismissRequest = { isOverflowMenuExpanded = false },
         ) {
@@ -58,8 +58,15 @@ CapsuleActionButton {
 Required pieces:
 
 - Wrap the overflow icon in `CapsuleActionButton`, and place the popup in the same `Box`.
-- Use `DropdownMenuPopup`, not the older plain `DropdownMenu`, for new topbar actions menus unless
-  the surrounding screen already intentionally uses plain `DropdownMenu`.
+- Use `fr.husi.compose.material3.ScrollableDropdownMenuPopup`, not the older plain `DropdownMenu`,
+  for new topbar actions menus unless the surrounding screen already intentionally uses plain
+  `DropdownMenu`.
+- Use Husi's `fr.husi.compose.material3` menu wrappers (`DropdownMenu`, `DropdownMenuGroup`,
+  `ExposedDropdownMenu`, `SelectableDropdownMenuItem`, `CheckableDropdownMenuItem`) instead of
+  importing them directly from `androidx.compose.material3`. They apply `HusiMenuDefaults`
+  (`surfaceContainerHigh` container, `1.dp` `outlineVariant` border, `6.dp` shadow elevation, and
+  transparent unselected/disabled item backgrounds) so popups stay legible over
+  `surfaceContainerLow` cards and dark themes.
 - Use `DropdownMenuGroup` for each visual group and separate groups with
   `Spacer(Modifier.height(MenuDefaults.GroupSpacing))`.
 - Use `MenuDefaults.groupShape(groupIndex, groupCount)` for grouped popup sections.
@@ -174,6 +181,13 @@ reasonable. Match the surrounding menu's behavior.
 
 Prefer Husi wrappers inside menu content:
 
+- `fr.husi.compose.material3.ScrollableDropdownMenuPopup`
+- `fr.husi.compose.material3.DropdownMenu`
+- `fr.husi.compose.material3.DropdownMenuGroup`
+- `fr.husi.compose.material3.ExposedDropdownMenu`
+- `fr.husi.compose.material3.SelectableDropdownMenuItem`
+- `fr.husi.compose.material3.CheckableDropdownMenuItem`
+- `fr.husi.compose.material3.HusiMenuDefaults`
 - `fr.husi.compose.material3.Text`
 - `fr.husi.compose.material3.Icon`
 - `fr.husi.compose.material3.Checkbox`

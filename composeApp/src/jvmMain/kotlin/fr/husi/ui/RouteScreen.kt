@@ -19,12 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TopAppBarDefaults
@@ -63,6 +61,7 @@ import fr.husi.compose.SagerFabClearance
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextButton
 import fr.husi.compose.fadingEdge
+import fr.husi.compose.material3.DropdownMenu
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.IconButton
 import fr.husi.compose.material3.Switch
@@ -205,8 +204,6 @@ fun RouteScreen(
                             DropdownMenu(
                                 expanded = showMoreAction,
                                 onDismissRequest = { showMoreAction = false },
-                                shape = MenuDefaults.standaloneGroupShape,
-                                containerColor = MenuDefaults.groupStandardContainerColor,
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(Res.string.reset)) },

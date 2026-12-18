@@ -26,7 +26,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -57,6 +56,7 @@ import androidx.compose.ui.util.fastCoerceAtLeast
 import fr.husi.compose.BoxedVerticalScrollbar
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.colorForUrlTestDelay
+import fr.husi.compose.material3.DropdownMenu
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Surface
 import fr.husi.compose.material3.Text
@@ -350,14 +350,18 @@ private fun ProxySetCard(
                             DropdownMenu(
                                 expanded = selectedProxyMenuExpanded,
                                 onDismissRequest = { selectedProxyMenuExpanded = false },
-                                containerColor = MenuDefaults.groupStandardContainerColor,
-                                shape = MenuDefaults.standaloneGroupShape,
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(Res.string.connection_test)) },
                                     onClick = {
                                         selectedProxyMenuExpanded = false
                                         urlTestSingle(proxySet.selected)
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = vectorResource(Res.drawable.bolt),
+                                            contentDescription = null,
+                                        )
                                     },
                                     shape = MenuDefaults.itemShape(0, menuItemCount).shape,
                                 )
@@ -367,6 +371,12 @@ private fun ProxySetCard(
                                         onClick = {
                                             selectedProxyMenuExpanded = false
                                             clearFixedProxy(proxySet.tag)
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = vectorResource(Res.drawable.undo),
+                                                contentDescription = null,
+                                            )
                                         },
                                         shape = MenuDefaults.itemShape(1, menuItemCount).shape,
                                     )
@@ -543,14 +553,18 @@ private fun ProxyCard(
         DropdownMenu(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
-            containerColor = MenuDefaults.groupStandardContainerColor,
-            shape = MenuDefaults.standaloneGroupShape,
         ) {
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.connection_test)) },
                 onClick = {
                     menuExpanded = false
                     urlTest()
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = vectorResource(Res.drawable.bolt),
+                        contentDescription = null,
+                    )
                 },
                 shape = MenuDefaults.itemShape(0, menuItemCount).shape,
             )
@@ -560,6 +574,12 @@ private fun ProxyCard(
                     onClick = {
                         menuExpanded = false
                         clearFixed()
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = vectorResource(Res.drawable.undo),
+                            contentDescription = null,
+                        )
                     },
                     shape = MenuDefaults.itemShape(1, menuItemCount).shape,
                 )

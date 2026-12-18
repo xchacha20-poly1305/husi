@@ -21,7 +21,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExpandedFullScreenSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -29,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSearchBarState
@@ -88,8 +86,10 @@ import fr.husi.compose.TextButton
 import fr.husi.compose.colorForUrlTestDelay
 import fr.husi.compose.decodeQRCode
 import fr.husi.compose.getFirstContent
+import fr.husi.compose.material3.DropdownMenu
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.PrimaryScrollableTabRow
+import fr.husi.compose.material3.SelectableDropdownMenuItem
 import fr.husi.compose.material3.Tab
 import fr.husi.compose.material3.Text
 import fr.husi.database.DataStore
@@ -458,8 +458,6 @@ fun ConfigurationScreen(
                                 DropdownMenu(
                                     expanded = showAddMenu,
                                     onDismissRequest = { showAddMenu = false },
-                                    containerColor = MenuDefaults.groupStandardContainerColor,
-                                    shape = MenuDefaults.standaloneGroupShape,
                                 ) {
                                     DropdownMenuActions(
                                         listOfNotNull(
@@ -491,8 +489,6 @@ fun ConfigurationScreen(
                                 DropdownMenu(
                                     expanded = showAddManualMenu,
                                     onDismissRequest = { showAddManualMenu = false },
-                                    containerColor = MenuDefaults.groupStandardContainerColor,
-                                    shape = MenuDefaults.standaloneGroupShape,
                                 ) {
                                     DropdownMenuActions(
                                         manualProfileEntries.map { [title, type] ->
@@ -515,8 +511,6 @@ fun ConfigurationScreen(
                                 DropdownMenu(
                                     expanded = showOverflowMenu,
                                     onDismissRequest = { showOverflowMenu = false },
-                                    containerColor = MenuDefaults.groupStandardContainerColor,
-                                    shape = MenuDefaults.standaloneGroupShape,
                                 ) {
                                     DropdownMenuActions(
                                         listOf(
@@ -552,8 +546,6 @@ fun ConfigurationScreen(
                                 DropdownMenu(
                                     expanded = showConnectionTestMenu,
                                     onDismissRequest = { showConnectionTestMenu = false },
-                                    containerColor = MenuDefaults.groupStandardContainerColor,
-                                    shape = MenuDefaults.standaloneGroupShape,
                                 ) {
                                     DropdownMenuActions(
                                         listOf(
@@ -608,8 +600,6 @@ fun ConfigurationScreen(
                                 DropdownMenu(
                                     expanded = showOrderMenu,
                                     onDismissRequest = { showOrderMenu = false },
-                                    containerColor = MenuDefaults.groupStandardContainerColor,
-                                    shape = MenuDefaults.standaloneGroupShape,
                                 ) {
                                     val orders = listOf(
                                         stringResource(Res.string.group_order_origin),
