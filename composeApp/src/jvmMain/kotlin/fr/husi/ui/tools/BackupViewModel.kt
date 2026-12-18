@@ -42,6 +42,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import fr.husi.fmt.Serializable as HusiSerializable
 
 @Serializable
 internal data class BackupPayload(
@@ -115,7 +116,7 @@ internal class BackupViewModel(
 
         fun isBackupFileName(name: String): Boolean =
             name.startsWith(BACKUP_FILE_PREFIX) &&
-                    (name.endsWith(".$BACKUP_FILE_EXTENSION") || name.endsWith(".$ENCRYPTED_BACKUP_EXTENSION"))
+                (name.endsWith(".$BACKUP_FILE_EXTENSION") || name.endsWith(".$ENCRYPTED_BACKUP_EXTENSION"))
     }
 
     val uiState: StateFlow<BackupUiState>
@@ -134,55 +135,63 @@ internal class BackupViewModel(
         }
     }
 
-    fun setBackupGroupsAndConfig(enable: Boolean) = viewModelScope.launch {
-        uiState.update { state ->
-            val options = if (enable) {
-                state.options or BackupUiState.OPTIONS_GROUPS_AND_CONFIGURATION
-            } else {
-                state.options and BackupUiState.OPTIONS_GROUPS_AND_CONFIGURATION.inv()
+    fun setBackupGroupsAndConfig(enable: Boolean) {
+        viewModelScope.launch {
+            uiState.update { state ->
+                val options = if (enable) {
+                    state.options or BackupUiState.OPTIONS_GROUPS_AND_CONFIGURATION
+                } else {
+                    state.options and BackupUiState.OPTIONS_GROUPS_AND_CONFIGURATION.inv()
+                }
+                state.copy(options = options)
             }
-            state.copy(options = options)
         }
     }
 
-    fun setBackupRules(enable: Boolean) = viewModelScope.launch {
-        uiState.update { state ->
-            val options = if (enable) {
-                state.options or BackupUiState.OPTIONS_RULES
-            } else {
-                state.options and BackupUiState.OPTIONS_RULES.inv()
+    fun setBackupRules(enable: Boolean) {
+        viewModelScope.launch {
+            uiState.update { state ->
+                val options = if (enable) {
+                    state.options or BackupUiState.OPTIONS_RULES
+                } else {
+                    state.options and BackupUiState.OPTIONS_RULES.inv()
+                }
+                state.copy(options = options)
             }
-            state.copy(options = options)
         }
     }
 
-    fun setBackupSettings(enable: Boolean) = viewModelScope.launch {
-        uiState.update { state ->
-            val options = if (enable) {
-                state.options or BackupUiState.OPTIONS_SETTINGS
-            } else {
-                state.options and BackupUiState.OPTIONS_SETTINGS.inv()
+    fun setBackupSettings(enable: Boolean) {
+        viewModelScope.launch {
+            uiState.update { state ->
+                val options = if (enable) {
+                    state.options or BackupUiState.OPTIONS_SETTINGS
+                } else {
+                    state.options and BackupUiState.OPTIONS_SETTINGS.inv()
+                }
+                state.copy(options = options)
             }
-            state.copy(options = options)
         }
     }
 
     fun export(
         encryption: BackupEncryption?,
         onFailed: (message: String) -> Unit,
-    ) = viewModelScope.launch {
-        if (uiState.value.isExporting || uiState.value.exported != null) return@launch
-        uiState.update { state -> state.copy(isExporting = true) }
-        try {
-            val backup = withContext(ioDispatcher) { createBackupFile(encryption) }
-            uiState.update { state -> state.copy(exported = backup) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Logs.e(e)
-            onFailed(e.readableMessage)
-        } finally {
-            uiState.update { state -> state.copy(isExporting = false) }
+    ) {
+        viewModelScope.launch {
+            if (uiState.value.isExporting || uiState.value.exported != null) return@launch
+            uiState.update { state -> state.copy(isExporting = true) }
+            try {
+                val backup = withContext(ioDispatcher) { createBackupFile(encryption) }
+                uiState.update { state -> state.copy(exported = backup) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logs.e(e)
+                onFailed(e.readableMessage)
+            } finally {
+                uiState.update { state -> state.copy(isExporting = false) }
+            }
         }
     }
 
@@ -190,24 +199,28 @@ internal class BackupViewModel(
         encryption: BackupEncryption?,
         launch: (PlatformFile) -> Unit,
         onFailed: (message: String) -> Unit,
-    ) = viewModelScope.launch(ioDispatcher) {
-        try {
-            val backup = createBackupFile(encryption)
-            val file = PlatformFile(resolveRepository().cacheDir, backup.name)
-            file.write(backup.bytes)
-            launch(file)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Logs.e(e)
-            onFailed(e.readableMessage)
+    ) {
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                val backup = createBackupFile(encryption)
+                val file = PlatformFile(resolveRepository().cacheDir, backup.name)
+                file.write(backup.bytes)
+                launch(file)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logs.e(e)
+                onFailed(e.readableMessage)
+            }
         }
     }
 
-    fun saveWebDAVConfig(config: WebDAVConfig) = viewModelScope.launch {
-        DataStore.webdavURL.set(config.url.trim())
-        DataStore.webdavUsername.set(config.username)
-        DataStore.webdavPassword.set(config.password)
+    fun saveWebDAVConfig(config: WebDAVConfig) {
+        viewModelScope.launch {
+            DataStore.webdavURL.set(config.url.trim())
+            DataStore.webdavUsername.set(config.username)
+            DataStore.webdavPassword.set(config.password)
+        }
     }
 
     fun uploadToWebDAV(
@@ -260,14 +273,16 @@ internal class BackupViewModel(
     fun inputFromBytes(
         bytes: ByteArray,
         onError: (message: String) -> Unit,
-    ) = viewModelScope.launch(ioDispatcher) {
-        try {
-            input(bytes)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Logs.e(e)
-            onError(e.readableMessage)
+    ) {
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                input(bytes)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logs.e(e)
+                onError(e.readableMessage)
+            }
         }
     }
 
@@ -311,17 +326,23 @@ internal class BackupViewModel(
     private fun runWebDAV(
         onFailed: (message: String) -> Unit,
         block: suspend () -> Unit,
-    ) = viewModelScope.launch(ioDispatcher) {
-        uiState.update { state -> state.copy(isWebDAVBusy = true) }
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Logs.e(e)
-            onFailed(e.readableMessage)
-        } finally {
-            uiState.update { state -> state.copy(isWebDAVBusy = false) }
+    ) {
+        viewModelScope.launch(ioDispatcher) {
+            uiState.update { state ->
+                state.copy(isWebDAVBusy = true)
+            }
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logs.e(e)
+                onFailed(e.readableMessage)
+            } finally {
+                uiState.update { state ->
+                    state.copy(isWebDAVBusy = false)
+                }
+            }
         }
     }
 
@@ -332,7 +353,7 @@ internal class BackupViewModel(
         proxy = localHttpProxy(),
     )
 
-    fun clearInputResult() = viewModelScope.launch {
+    fun clearInputResult() {
         uiState.update { state ->
             state.copy(inputResult = null)
         }
@@ -344,75 +365,77 @@ internal class BackupViewModel(
         rule: Boolean,
         setting: Boolean,
         onCustomPluginsSkipped: (Int) -> Unit,
-    ) = runOnDefaultDispatcher {
-        uiState.update { state ->
-            state.copy(
-                inputResult = null,
-                isImporting = true,
-            )
-        }
-        var skippedCustomPlugins = 0
-        if (profile && content.profiles != null) {
-            val profiles = mutableListOf<ProxyEntity>()
-            for (entry in content.profiles) {
-                val data = entry.b64Decode()
-                val restoredProfile = BeanConverters.deserialize(ProxyEntity(), data)
-                if (restoredProfile.type == ProxyEntity.TYPE_CUSTOM_PLUGIN) {
-                    skippedCustomPlugins++
-                    continue
+    ) {
+        runOnDefaultDispatcher {
+            uiState.update { state ->
+                state.copy(
+                    inputResult = null,
+                    isImporting = true,
+                )
+            }
+            var skippedCustomPlugins = 0
+            if (profile && content.profiles != null) {
+                val profiles = mutableListOf<ProxyEntity>()
+                for (entry in content.profiles) {
+                    val data = entry.b64Decode()
+                    val restoredProfile = BeanConverters.deserialize(ProxyEntity(), data)
+                    if (restoredProfile.type == ProxyEntity.TYPE_CUSTOM_PLUGIN) {
+                        skippedCustomPlugins++
+                        continue
+                    }
+                    profiles.add(restoredProfile)
                 }
-                profiles.add(restoredProfile)
-            }
-            withContext(ioDispatcher) {
-                SagerDatabase.proxyDao.reset()
-                SagerDatabase.proxyDao.insert(profiles)
-            }
+                withContext(ioDispatcher) {
+                    SagerDatabase.proxyDao.reset()
+                    SagerDatabase.proxyDao.insert(profiles)
+                }
 
-            val groups = mutableListOf<ProxyGroup>()
-            for (entry in content.groups.orEmpty()) {
-                val data = entry.b64Decode()
-                groups.add(BeanConverters.deserialize(ProxyGroup(), data))
-            }
-            withContext(ioDispatcher) {
-                SagerDatabase.groupDao.reset()
-                SagerDatabase.groupDao.insert(groups)
-            }
-        }
-        if (rule && content.rules != null) {
-            val rules = content.rules
-            withContext(ioDispatcher) {
-                SagerDatabase.rulesDao.reset()
-                SagerDatabase.rulesDao.insert(rules)
-            }
-
-            val assets = content.assets.orEmpty()
-            withContext(ioDispatcher) {
-                SagerDatabase.assetDao.reset()
-                SagerDatabase.assetDao.insert(assets)
-            }
-        }
-        if (setting && content.settings != null) {
-            withContext(ioDispatcher) {
-                when (val rawSettings = content.settings) {
-                    is JsonArray -> {
-                        importLegacySettingPairs(rawSettings, preserveKeys = localSettings)
-                    }
-
-                    is JsonObject -> {
-                        DataStore.configurationStore.importFromJson(rawSettings, preserveKeys = localSettings)
-                    }
-
-                    else -> {
-                        Logs.w("Ignore settings import: unsupported format ${rawSettings::class.simpleName}")
-                    }
+                val groups = mutableListOf<ProxyGroup>()
+                for (entry in content.groups.orEmpty()) {
+                    val data = entry.b64Decode()
+                    groups.add(BeanConverters.deserialize(ProxyGroup(), data))
+                }
+                withContext(ioDispatcher) {
+                    SagerDatabase.groupDao.reset()
+                    SagerDatabase.groupDao.insert(groups)
                 }
             }
-        }
-        uiState.update { state ->
-            state.copy(isImporting = false)
-        }
-        if (skippedCustomPlugins > 0) {
-            onCustomPluginsSkipped(skippedCustomPlugins)
+            if (rule && content.rules != null) {
+                val rules = content.rules
+                withContext(ioDispatcher) {
+                    SagerDatabase.rulesDao.reset()
+                    SagerDatabase.rulesDao.insert(rules)
+                }
+
+                val assets = content.assets.orEmpty()
+                withContext(ioDispatcher) {
+                    SagerDatabase.assetDao.reset()
+                    SagerDatabase.assetDao.insert(assets)
+                }
+            }
+            if (setting && content.settings != null) {
+                withContext(ioDispatcher) {
+                    when (val rawSettings = content.settings) {
+                        is JsonArray -> {
+                            importLegacySettingPairs(rawSettings, preserveKeys = localSettings)
+                        }
+
+                        is JsonObject -> {
+                            DataStore.configurationStore.importFromJson(rawSettings, preserveKeys = localSettings)
+                        }
+
+                        else -> {
+                            Logs.w("Ignore settings import: unsupported format ${rawSettings::class.simpleName}")
+                        }
+                    }
+                }
+            }
+            uiState.update { state ->
+                state.copy(isImporting = false)
+            }
+            if (skippedCustomPlugins > 0) {
+                onCustomPluginsSkipped(skippedCustomPlugins)
+            }
         }
     }
 
@@ -480,7 +503,7 @@ internal class BackupViewModel(
         return kxs.encodeToString(backup)
     }
 
-    private fun fr.husi.fmt.Serializable.toBase64Str(): String {
+    private fun HusiSerializable.toBase64Str(): String {
         return BeanConverters.serialize(this).b64EncodeUrlSafe()
     }
 }

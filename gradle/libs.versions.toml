@@ -46,6 +46,7 @@ nucleus = "3.0.6"
 agp = "9.5.3"
 desugarJdkLibs = "2.1.5"
 kotlinGradlePlugin = "2.5.0"
+detekt = "2.0.0-alpha.8"
 haze = "2.2.0"
 
 [libraries]
@@ -124,6 +125,9 @@ nucleus-darkmode-detector = { module = "dev.nucleusframework:nucleus.darkmode-de
 nucleus-autolaunch = { module = "dev.nucleusframework:nucleus.autolaunch", version.ref = "nucleus" }
 nucleus-scheduler = { module = "dev.nucleusframework:nucleus.scheduler", version.ref = "nucleus" }
 nucleus-scheduler-testing = { module = "dev.nucleusframework:nucleus.scheduler-testing", version.ref = "nucleus" }
+detekt-api = { module = "dev.detekt:detekt-api", version.ref = "detekt" }
+detekt-test = { module = "dev.detekt:detekt-test", version.ref = "detekt" }
+detekt-test-junit = { module = "dev.detekt:detekt-test-junit", version.ref = "detekt" }
 haze-blur-material3 = { module = "dev.chrisbanes.haze:haze-blur-material3", version.ref = "haze" }
 
 [plugins]
@@ -133,4 +137,5 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlinComposePlugin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlinGradlePlugin" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 wire = { id = "com.squareup.wire", version.ref = "wire" }

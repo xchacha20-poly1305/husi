@@ -76,6 +76,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.context.GlobalContext
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.net.UnknownHostException
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -123,7 +124,7 @@ internal class CoreHostController(
     private val cacheFiles = ArrayList<PlatformFile>()
 
     private var sessionProcess: Process? = null
-    private var sessionStdin: java.io.OutputStream? = null
+    private var sessionStdin: OutputStream? = null
     private var hostReady = false
 
     /**
@@ -208,11 +209,11 @@ internal class CoreHostController(
     }
 
     fun start() {
-        runExclusive { startLocked() }
+        val _ = runExclusive { startLocked() }
     }
 
     fun reload() {
-        runExclusive { reloadLocked() }
+        val _ = runExclusive { reloadLocked() }
     }
 
     fun stop(): Job = runExclusive {
@@ -359,7 +360,7 @@ internal class CoreHostController(
                     pending.writeText(pem)
                     pending.atomicReplace(directory.resolve(PLUGIN_CA_FILE))
                 } finally {
-                    pending.deleteBlocking()
+                    val _ = pending.deleteBlocking()
                 }
             }
         } catch (e: CancellationException) {

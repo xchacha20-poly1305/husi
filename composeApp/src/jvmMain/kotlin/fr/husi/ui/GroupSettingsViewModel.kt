@@ -78,63 +78,69 @@ internal class GroupSettingsViewModel(
         }
     }
 
-    fun initialize(id: Long) = viewModelScope.launch {
-        editingID = id
-        initialState.value = null
-        val group = if (isNew) {
-            ProxyGroup()
-        } else {
-            SagerDatabase.groupDao.getById(id).first()!!
-        }
-        uiState.update { state ->
-            val subscription = group.subscription ?: SubscriptionBean().applyDefaultValues()
-            state.copy(
-                name = group.name ?: "",
-                type = group.type,
-                order = group.order,
-                outboundDns = group.outboundDns ?: "",
+    fun initialize(id: Long) {
+        viewModelScope.launch {
+            editingID = id
+            initialState.value = null
+            val group = if (isNew) {
+                ProxyGroup()
+            } else {
+                SagerDatabase.groupDao.getById(id).first()!!
+            }
+            uiState.update { state ->
+                val subscription = group.subscription ?: SubscriptionBean().applyDefaultValues()
+                state.copy(
+                    name = group.name ?: "",
+                    type = group.type,
+                    order = group.order,
+                    outboundDns = group.outboundDns ?: "",
 
-                subscriptionType = subscription.type,
-                subscriptionToken = subscription.token,
-                subscriptionLink = subscription.link,
-                subscriptionForceResolve = subscription.forceResolve,
-                subscriptionDeduplication = subscription.deduplication,
-                subscriptionFilterNotRegex = subscription.filterNotRegex,
-                subscriptionUpdateWhenConnectedOnly = subscription.updateWhenConnectedOnly,
-                subscriptionUserAgent = subscription.customUserAgent,
-                subscriptionAutoUpdate = subscription.autoUpdate,
-                subscriptionUpdateDelay = subscription.autoUpdateDelay,
-                subscriptionAgeIdentity = subscription.ageIdentity,
-            ).also {
-                initialState.value = it
+                    subscriptionType = subscription.type,
+                    subscriptionToken = subscription.token,
+                    subscriptionLink = subscription.link,
+                    subscriptionForceResolve = subscription.forceResolve,
+                    subscriptionDeduplication = subscription.deduplication,
+                    subscriptionFilterNotRegex = subscription.filterNotRegex,
+                    subscriptionUpdateWhenConnectedOnly = subscription.updateWhenConnectedOnly,
+                    subscriptionUserAgent = subscription.customUserAgent,
+                    subscriptionAutoUpdate = subscription.autoUpdate,
+                    subscriptionUpdateDelay = subscription.autoUpdateDelay,
+                    subscriptionAgeIdentity = subscription.ageIdentity,
+                ).also {
+                    initialState.value = it
+                }
             }
         }
     }
 
-    fun delete() = runOnIoDispatcher {
-        GroupManager.deleteGroup(editingID)
+    fun delete() {
+        runOnIoDispatcher {
+            GroupManager.deleteGroup(editingID)
+        }
     }
 
-    fun save() = runOnIoDispatcher {
-        if (isNew) {
-            GroupManager.createGroup(ProxyGroup().apply { loadFromUiState(uiState.value) })
-            return@runOnIoDispatcher
+    fun save() {
+        runOnIoDispatcher {
+            if (isNew) {
+                val _ = GroupManager.createGroup(ProxyGroup().apply { loadFromUiState(uiState.value) })
+                return@runOnIoDispatcher
+            }
+            if (!isDirty.value) return@runOnIoDispatcher
+            val entity =
+                SagerDatabase.groupDao.getById(editingID).firstOrNull() ?: return@runOnIoDispatcher
+            val state = uiState.value
+            val keepUserInfo = entity.type == GroupType.SUBSCRIPTION
+                    && initialState.value?.type == GroupType.SUBSCRIPTION
+                    && entity.subscription?.link == state.subscriptionLink
+                    && entity.subscription?.ageIdentity == state.subscriptionAgeIdentity
+            if (!keepUserInfo) entity.subscription?.apply {
+                bytesUsed = -1L
+                bytesRemaining = -1L
+                expiryDate = -1L
+            }
+            entity.loadFromUiState(state)
+            GroupManager.updateGroup(entity)
         }
-        if (!isDirty.value) return@runOnIoDispatcher
-        val entity =
-            SagerDatabase.groupDao.getById(editingID).firstOrNull() ?: return@runOnIoDispatcher
-        val state = uiState.value
-        val keepUserInfo = entity.type == GroupType.SUBSCRIPTION
-                && initialState.value?.type == GroupType.SUBSCRIPTION
-                && entity.subscription?.link == state.subscriptionLink
-                && entity.subscription?.ageIdentity == state.subscriptionAgeIdentity
-        if (!keepUserInfo) entity.subscription?.apply {
-            bytesUsed = -1L
-            bytesRemaining = -1L
-            expiryDate = -1L
-        }
-        entity.loadFromUiState(state)
-        GroupManager.updateGroup(entity)
     }
 
     private fun ProxyGroup.loadFromUiState(state: GroupSettingsUiState) {
@@ -164,94 +170,123 @@ internal class GroupSettingsViewModel(
         }
     }
 
-    fun setName(name: String) = viewModelScope.launch {
-        uiState.update {
-            it.copy(name = name)
+    fun setName(name: String) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(name = name)
+            }
         }
     }
 
-    fun setType(type: Int) = viewModelScope.launch {
-        uiState.update {
-            it.copy(type = type)
+    fun setType(type: Int) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(type = type)
+            }
         }
     }
 
-    fun setOrder(order: Int) = viewModelScope.launch {
-        uiState.update {
-            it.copy(order = order)
+    fun setOrder(order: Int) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(order = order)
+            }
         }
     }
 
-    fun setOutboundDns(outboundDns: String) = viewModelScope.launch {
-        uiState.update {
-            it.copy(outboundDns = outboundDns)
+    fun setOutboundDns(outboundDns: String) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(outboundDns = outboundDns)
+            }
         }
     }
 
-    fun setSubscriptionType(subscriptionType: Int) = viewModelScope.launch {
-        uiState.update {
-            it.copy(subscriptionType = subscriptionType)
+    fun setSubscriptionType(subscriptionType: Int) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(subscriptionType = subscriptionType)
+            }
         }
     }
 
-    fun setSubscriptionToken(subscriptionToken: String) = viewModelScope.launch {
-        uiState.update {
-            it.copy(subscriptionToken = subscriptionToken)
+    fun setSubscriptionToken(subscriptionToken: String) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(subscriptionToken = subscriptionToken)
+            }
         }
     }
 
-    fun setSubscriptionLink(subscriptionLink: String) = viewModelScope.launch {
-        uiState.update {
-            it.copy(subscriptionLink = subscriptionLink)
+    fun setSubscriptionLink(subscriptionLink: String) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(subscriptionLink = subscriptionLink)
+            }
         }
     }
 
-    fun setSubscriptionForceResolve(subscriptionForceResolve: Boolean) = viewModelScope.launch {
-        uiState.update {
-            it.copy(subscriptionForceResolve = subscriptionForceResolve)
+    fun setSubscriptionForceResolve(subscriptionForceResolve: Boolean) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(subscriptionForceResolve = subscriptionForceResolve)
+            }
         }
     }
 
-    fun setSubscriptionDeduplication(subscriptionDeduplication: Boolean) = viewModelScope.launch {
-        uiState.update {
-            it.copy(subscriptionDeduplication = subscriptionDeduplication)
+    fun setSubscriptionDeduplication(subscriptionDeduplication: Boolean) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(subscriptionDeduplication = subscriptionDeduplication)
+            }
         }
     }
 
-    fun setSubscriptionFilterNotRegex(subscriptionFilterNotRegex: String) = viewModelScope.launch {
-        uiState.update {
-            it.copy(subscriptionFilterNotRegex = subscriptionFilterNotRegex)
+    fun setSubscriptionFilterNotRegex(subscriptionFilterNotRegex: String) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(subscriptionFilterNotRegex = subscriptionFilterNotRegex)
+            }
         }
     }
 
-    fun setSubscriptionUpdateWhenConnectedOnly(subscriptionUpdateWhenConnectedOnly: Boolean) =
+    fun setSubscriptionUpdateWhenConnectedOnly(subscriptionUpdateWhenConnectedOnly: Boolean) {
         viewModelScope.launch {
             uiState.update {
                 it.copy(subscriptionUpdateWhenConnectedOnly = subscriptionUpdateWhenConnectedOnly)
             }
         }
+    }
 
-    fun setSubscriptionUserAgent(subscriptionUserAgent: String) = viewModelScope.launch {
-        uiState.update {
-            it.copy(subscriptionUserAgent = subscriptionUserAgent)
+    fun setSubscriptionUserAgent(subscriptionUserAgent: String) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(subscriptionUserAgent = subscriptionUserAgent)
+            }
         }
     }
 
-    fun setSubscriptionAutoUpdate(subscriptionAutoUpdate: Boolean) = viewModelScope.launch {
-        uiState.update {
-            it.copy(subscriptionAutoUpdate = subscriptionAutoUpdate)
+    fun setSubscriptionAutoUpdate(subscriptionAutoUpdate: Boolean) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(subscriptionAutoUpdate = subscriptionAutoUpdate)
+            }
         }
     }
 
-    fun setSubscriptionUpdateDelay(subscriptionUpdateDelay: Int) = viewModelScope.launch {
-        uiState.update {
-            it.copy(subscriptionUpdateDelay = subscriptionUpdateDelay)
+    fun setSubscriptionUpdateDelay(subscriptionUpdateDelay: Int) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(subscriptionUpdateDelay = subscriptionUpdateDelay)
+            }
         }
     }
 
-    fun setSubscriptionAgeIdentity(subscriptionAgeIdentity: String) = viewModelScope.launch {
-        uiState.update {
-            it.copy(subscriptionAgeIdentity = subscriptionAgeIdentity)
+    fun setSubscriptionAgeIdentity(subscriptionAgeIdentity: String) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(subscriptionAgeIdentity = subscriptionAgeIdentity)
+            }
         }
     }
 

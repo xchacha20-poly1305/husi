@@ -6,13 +6,16 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Card as MaterialCard
+import androidx.compose.material3.CardColors as MaterialCardColors
 import androidx.compose.material3.CardDefaults as MaterialCardDefaults
 import androidx.compose.material3.Button as MaterialButton
 import androidx.compose.material3.ButtonDefaults as MaterialButtonDefaults
 import androidx.compose.material3.Checkbox as MaterialCheckbox
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.Icon as MaterialIcon
+import androidx.compose.material3.IconButton as MaterialIconButton
 import androidx.compose.material3.IconButtonColors as MaterialIconButtonColors
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle as MaterialLocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow as MaterialPrimaryScrollableTabRow
@@ -387,7 +390,7 @@ private object MaterialPlatformMaterialApi : PlatformMaterialApi {
             imageVector = imageVector,
             contentDescription = contentDescription,
             modifier = modifier,
-            tint = tint ?: androidx.compose.material3.LocalContentColor.current,
+            tint = tint ?: LocalContentColor.current,
         )
     }
 
@@ -402,7 +405,7 @@ private object MaterialPlatformMaterialApi : PlatformMaterialApi {
             bitmap = bitmap,
             contentDescription = contentDescription,
             modifier = modifier,
-            tint = tint ?: androidx.compose.material3.LocalContentColor.current,
+            tint = tint ?: LocalContentColor.current,
         )
     }
 
@@ -417,7 +420,7 @@ private object MaterialPlatformMaterialApi : PlatformMaterialApi {
             painter = painter,
             contentDescription = contentDescription,
             modifier = modifier,
-            tint = tint ?: androidx.compose.material3.LocalContentColor.current,
+            tint = tint ?: LocalContentColor.current,
         )
     }
 
@@ -501,7 +504,7 @@ private object MaterialPlatformMaterialApi : PlatformMaterialApi {
         contentColor: Color,
         content: @Composable () -> Unit,
     ) {
-        androidx.compose.material3.IconButton(
+        MaterialIconButton(
             onClick = onClick,
             modifier = modifier,
             enabled = enabled,
@@ -671,7 +674,7 @@ private object MaterialPlatformMaterialApi : PlatformMaterialApi {
         color: Color,
         contentColor: Color,
         elevated: Boolean,
-    ): androidx.compose.material3.CardColors {
+    ): MaterialCardColors {
         val resolvedContentColor = if (color != Color.Unspecified && contentColor == Color.Unspecified) {
             contentColorFor(color)
         } else {

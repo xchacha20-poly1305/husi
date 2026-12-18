@@ -268,7 +268,7 @@ internal class RemoteState(
         currentSession = null
         connected = false
         tailscaleEndpoints.value = emptyList()
-        vpnActions.update(VPNStatusUpdate())
+        val _ = vpnActions.update(VPNStatusUpdate())
     }
 
     private fun resetServerContext() {

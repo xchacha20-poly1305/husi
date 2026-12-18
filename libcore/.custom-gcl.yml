@@ -1,0 +1,7 @@
+version: v2.16.0
+name: custom-gcl
+destination: ./build
+
+plugins:
+  - module: github.com/xchacha20-poly1305/husi/libcore/tools/husilint
+    path: ./tools/husilint

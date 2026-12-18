@@ -269,6 +269,7 @@ suspend fun parseProxies(text: String, allowHusiLinks: Boolean = true): List<Abs
     return if (entities.size > entitiesByLine.size) entities else entitiesByLine
 }
 
+@IgnorableReturnValue
 fun <T : Serializable> T.applyDefaultValues(): T {
     initializeDefaultValues()
     return this

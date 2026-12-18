@@ -228,7 +228,7 @@ abstract class GroupUpdater {
                 when {
                     existsBean != bean -> {
                         changed++
-                        entity.putBean(bean)
+                        val _ = entity.putBean(bean)
                         toUpdate.add(entity)
                         updated[entity.displayName()] = name
 
@@ -236,7 +236,7 @@ abstract class GroupUpdater {
                     }
 
                     entity.userOrder != userOrder -> {
-                        entity.putBean(bean)
+                        val _ = entity.putBean(bean)
                         toUpdate.add(entity)
                         entity.userOrder = userOrder
 
@@ -253,7 +253,7 @@ abstract class GroupUpdater {
                     ProxyEntity(
                         groupId = proxyGroup.id, userOrder = userOrder,
                     ).apply {
-                        putBean(bean)
+                        val _ = putBean(bean)
                     },
                 )
                 Logs.d("Inserted profile: $name")

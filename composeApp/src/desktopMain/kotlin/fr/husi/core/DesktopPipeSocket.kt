@@ -123,7 +123,7 @@ internal class DesktopPipeSocket(private val path: String) : Socket() {
                 }
             }
         } finally {
-            kernel.CloseHandle(event)
+            val _ = kernel.CloseHandle(event)
         }
     }
 
@@ -143,7 +143,7 @@ internal class DesktopPipeSocket(private val path: String) : Socket() {
             super.close()
             // Cancel the I/O before releasing its event, structure and memory in transfer().
             pipe?.let {
-                kernel.CancelIoEx(it, null)
+                val _ = kernel.CancelIoEx(it, null)
             }
             closeHandleIfIdle()
         }
@@ -152,7 +152,7 @@ internal class DesktopPipeSocket(private val path: String) : Socket() {
     private fun closeHandleIfIdle() {
         if (isClosed && pending == 0) {
             pipe?.let {
-                kernel.CloseHandle(it)
+                val _ = kernel.CloseHandle(it)
             }
             pipe = null
         }

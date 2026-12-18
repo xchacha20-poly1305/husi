@@ -87,7 +87,7 @@ abstract class BoxInstance(
         }
 
         cacheFiles.removeAll {
-            it.deleteBlocking()
+            val _ = it.deleteBlocking()
             true
         }
 

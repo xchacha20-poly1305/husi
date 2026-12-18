@@ -165,7 +165,7 @@ class ServiceNotification(
     }
 
     init {
-        service as Context
+        check(service is Context)
 
         builder.color = service.getPrimaryColor()
 
@@ -190,7 +190,7 @@ class ServiceNotification(
     }
 
     private suspend fun updateActions() {
-        service as Context
+        check(service is Context)
         val repo = resolveRepository()
         val stopLabel = repo.getString(Res.string.stop)
         val switchLabel = repo.getString(Res.string.action_switch)

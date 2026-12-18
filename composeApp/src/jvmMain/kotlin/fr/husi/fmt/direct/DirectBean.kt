@@ -29,7 +29,7 @@ class DirectBean : AbstractBean() {
     }
 
     override fun deserialize(input: BinaryInput) {
-        input.readInt()
+        val _ = input.readInt()
         super.deserialize(input)
     }
 

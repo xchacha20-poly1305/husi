@@ -168,31 +168,39 @@ internal class NetworkQualityScreenViewModel(
         super.onCleared()
     }
 
-    fun setConfigUrl(url: String?) = viewModelScope.launch {
-        uiState.update { state ->
-            if (url?.blankAsNull() == null) {
-                state.copy(urlError = StringOrRes.Res(Res.string.can_not_be_empty))
-            } else {
-                state.copy(configUrl = url, urlError = null)
+    fun setConfigUrl(url: String?) {
+        viewModelScope.launch {
+            uiState.update { state ->
+                if (url?.blankAsNull() == null) {
+                    state.copy(urlError = StringOrRes.Res(Res.string.can_not_be_empty))
+                } else {
+                    state.copy(configUrl = url, urlError = null)
+                }
             }
         }
     }
 
-    fun setSerial(serial: Boolean) = viewModelScope.launch {
-        uiState.update { it.copy(serial = serial) }
+    fun setSerial(serial: Boolean) {
+        viewModelScope.launch {
+            uiState.update { it.copy(serial = serial) }
+        }
     }
 
-    fun setHttp3(http3: Boolean) = viewModelScope.launch {
-        uiState.update { it.copy(http3 = http3) }
+    fun setHttp3(http3: Boolean) {
+        viewModelScope.launch {
+            uiState.update { it.copy(http3 = http3) }
+        }
     }
 
-    fun setMaxRuntimeSeconds(raw: String?) = viewModelScope.launch {
-        uiState.update { state ->
-            val seconds = raw?.blankAsNull()?.toIntOrNull()
-            if (seconds == null) {
-                state.copy(maxRuntimeError = StringOrRes.Res(Res.string.can_not_be_empty))
-            } else {
-                state.copy(maxRuntimeSeconds = seconds, maxRuntimeError = null)
+    fun setMaxRuntimeSeconds(raw: String?) {
+        viewModelScope.launch {
+            uiState.update { state ->
+                val seconds = raw?.blankAsNull()?.toIntOrNull()
+                if (seconds == null) {
+                    state.copy(maxRuntimeError = StringOrRes.Res(Res.string.can_not_be_empty))
+                } else {
+                    state.copy(maxRuntimeSeconds = seconds, maxRuntimeError = null)
+                }
             }
         }
     }

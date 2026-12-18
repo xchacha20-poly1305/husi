@@ -90,17 +90,19 @@ internal class AssetEditViewModel(
 
     var shouldUpdateFromInternet = false
 
-    fun save() = runOnIoDispatcher {
-        if (isNew) {
-            val entity = AssetEntity()
-            entity.loadFromUiState(uiState.value)
-            SagerDatabase.assetDao.create(entity)
-        } else if (isDirty.value) {
-            val entity = SagerDatabase.assetDao.get(editingName) ?: return@runOnIoDispatcher
-            entity.loadFromUiState(uiState.value)
-            SagerDatabase.assetDao.update(entity)
+    fun save() {
+        runOnIoDispatcher {
+            if (isNew) {
+                val entity = AssetEntity()
+                entity.loadFromUiState(uiState.value)
+                SagerDatabase.assetDao.create(entity)
+            } else if (isDirty.value) {
+                val entity = SagerDatabase.assetDao.get(editingName) ?: return@runOnIoDispatcher
+                entity.loadFromUiState(uiState.value)
+                SagerDatabase.assetDao.update(entity)
+            }
+            RouteAssetUpdater.reconfigureUpdater()
         }
-        RouteAssetUpdater.reconfigureUpdater()
     }
 
     private fun AssetEntity.loadFromUiState(state: AssetEditUiState) {
@@ -109,26 +111,32 @@ internal class AssetEditViewModel(
         autoUpdateDelay = state.autoUpdateDelay
     }
 
-    fun setName(name: String) = viewModelScope.launch {
-        uiState.update {
-            it.copy(name = name)
+    fun setName(name: String) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(name = name)
+            }
         }
     }
 
-    fun setLink(link: String) = viewModelScope.launch {
-        uiState.update {
-            val name = it.name.blankAsNull() ?: link.substringAfterLast("/")
-            it.copy(
-                name = name,
-                link = link,
-            )
+    fun setLink(link: String) {
+        viewModelScope.launch {
+            uiState.update {
+                val name = it.name.blankAsNull() ?: link.substringAfterLast("/")
+                it.copy(
+                    name = name,
+                    link = link,
+                )
+            }
+            shouldUpdateFromInternet = true
         }
-        shouldUpdateFromInternet = true
     }
 
-    fun setAutoUpdateDelay(autoUpdateDelay: Int) = viewModelScope.launch {
-        uiState.update {
-            it.copy(autoUpdateDelay = autoUpdateDelay)
+    fun setAutoUpdateDelay(autoUpdateDelay: Int) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(autoUpdateDelay = autoUpdateDelay)
+            }
         }
     }
 

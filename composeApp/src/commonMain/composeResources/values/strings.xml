@@ -127,6 +127,7 @@
     <string name="elapsed_time">Elapsed</string>
     <string name="responsiveness_rpm">%1$s RPM</string>
     <string name="outbound_default">Default</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="tools_network">Network</string>
     <string name="mtu" translatable="false">MTU</string>
     <string name="backup">Backup</string>
@@ -298,6 +299,7 @@
     <string name="tailscale_ssh_summary">Open a shell on this peer through Tailscale SSH</string>
     <string name="tailscale_ssh_terminal_type">Terminal Type</string>
     <string name="tailscale_ssh_terminal_type_hint">Sent to the peer as TERM; it must have a matching terminfo entry.</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="tailscale_ssh_connecting">Connecting…</string>
     <string name="tailscale_ssh_new_session">New Session</string>
     <string name="tailscale_ssh_close_session">Close Session</string>
@@ -340,5 +342,6 @@
     <string name="terminal_copied_by_program">Copied by remote program</string>
     <string name="terminal_paste_unsafe_title">Paste text?</string>
     <string name="terminal_paste_unsafe_message">Contains line breaks or escape sequences that may execute commands.</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="ikev2_transport">Transport</string>
 </resources>

@@ -84,7 +84,7 @@ fun TailscaleEndpointScreen(
         onSelect = { selected, peer ->
             val files = dropped.orEmpty()
             if (files.isNotEmpty()) {
-                sendManager.send(
+                val _ = sendManager.send(
                     tag = selected.endpointTag,
                     peerStableId = peer.stableId,
                     peerName = peer.displayName,

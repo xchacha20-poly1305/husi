@@ -123,22 +123,24 @@ class GroupScreenViewModel : ViewModel() {
         )
     }
 
-    fun undoableRemove(id: Long) = viewModelScope.launch {
-        hiddenGroupAccess.withLock {
-            uiState.update { state ->
-                val groups = state.groups.toMutableList()
-                val groupIndex = groups.indexOfFirst { it.group.id == id }
-                if (groupIndex >= 0) {
-                    groups.removeAt(groupIndex)
-                    hiddenGroup.add(id)
+    fun undoableRemove(id: Long) {
+        viewModelScope.launch {
+            hiddenGroupAccess.withLock {
+                uiState.update { state ->
+                    val groups = state.groups.toMutableList()
+                    val groupIndex = groups.indexOfFirst { it.group.id == id }
+                    if (groupIndex >= 0) {
+                        groups.removeAt(groupIndex)
+                        hiddenGroup.add(id)
+                    }
+                    state.copy(
+                        groups = groups,
+                        hiddenGroups = hiddenGroup.size,
+                    )
                 }
-                state.copy(
-                    groups = groups,
-                    hiddenGroups = hiddenGroup.size,
-                )
             }
+            startDeleteTimer()
         }
-        startDeleteTimer()
     }
 
     private fun startDeleteTimer() {
@@ -149,79 +151,89 @@ class GroupScreenViewModel : ViewModel() {
         }
     }
 
-    fun submitReorder(changes: List<OrderedItem<GroupItemUiState>>) = runOnDefaultDispatcher {
-        if (changes.isEmpty()) return@runOnDefaultDispatcher
+    fun submitReorder(changes: List<OrderedItem<GroupItemUiState>>) {
+        runOnDefaultDispatcher {
+            if (changes.isEmpty()) return@runOnDefaultDispatcher
 
-        val reordered = uiState.value.groups.toMutableList()
-        for (change in changes) {
-            if (change.newIndex !in reordered.indices) {
-                return@runOnDefaultDispatcher
+            val reordered = uiState.value.groups.toMutableList()
+            for (change in changes) {
+                if (change.newIndex !in reordered.indices) {
+                    return@runOnDefaultDispatcher
+                }
+                reordered[change.newIndex] = change.value
             }
-            reordered[change.newIndex] = change.value
-        }
 
-        val toUpdate = reordered.mapIndexedNotNull { index, groupState ->
-            val newUserOrder = (index + 1).toLong()
-            val group = groupState.group
-            if (group.userOrder != newUserOrder) {
-                group.copy(userOrder = newUserOrder)
-            } else {
-                null
+            val toUpdate = reordered.mapIndexedNotNull { index, groupState ->
+                val newUserOrder = (index + 1).toLong()
+                val group = groupState.group
+                if (group.userOrder != newUserOrder) {
+                    group.copy(userOrder = newUserOrder)
+                } else {
+                    null
+                }
             }
-        }
-        if (toUpdate.isNotEmpty()) withContext(Dispatchers.IO) {
-            SagerDatabase.groupDao.updateGroups(toUpdate)
+            if (toUpdate.isNotEmpty()) withContext(Dispatchers.IO) {
+                SagerDatabase.groupDao.updateGroups(toUpdate)
+            }
         }
     }
 
-    fun undo() = viewModelScope.launch {
-        deleteTimer?.cancel()
-        deleteTimer = null
-        hiddenGroupAccess.withLock {
-            hiddenGroup.clear()
+    fun undo() {
+        viewModelScope.launch {
+            deleteTimer?.cancel()
+            deleteTimer = null
+            hiddenGroupAccess.withLock {
+                hiddenGroup.clear()
+            }
+            val groupsWithCounts = withContext(Dispatchers.IO) {
+                val groups = SagerDatabase.groupDao.allGroups().first()
+                groups.map { group ->
+                    group to SagerDatabase.proxyDao.countByGroup(group.id).first()
+                }
+            }
+            reloadGroups(groupsWithCounts)
         }
-        val groupsWithCounts = withContext(Dispatchers.IO) {
-            val groups = SagerDatabase.groupDao.allGroups().first()
-            groups.map { group ->
-                group to SagerDatabase.proxyDao.countByGroup(group.id).first()
+    }
+
+    fun commit() {
+        runOnDefaultDispatcher {
+            deleteTimer?.cancel()
+            deleteTimer = null
+            val toDelete = hiddenGroupAccess.withLock {
+                val toDelete = hiddenGroup.toList()
+                hiddenGroup.clear()
+                toDelete
+            }
+            withContext(Dispatchers.IO) {
+                GroupManager.deleteGroup(toDelete)
             }
         }
-        reloadGroups(groupsWithCounts)
     }
 
-    fun commit() = runOnDefaultDispatcher {
-        deleteTimer?.cancel()
-        deleteTimer = null
-        val toDelete = hiddenGroupAccess.withLock {
-            val toDelete = hiddenGroup.toList()
-            hiddenGroup.clear()
-            toDelete
+    fun clearGroup(id: Long) {
+        runOnIoDispatcher {
+            GroupManager.clearGroup(id)
         }
-        withContext(Dispatchers.IO) {
-            GroupManager.deleteGroup(toDelete)
-        }
-    }
-
-    fun clearGroup(id: Long) = runOnIoDispatcher {
-        GroupManager.clearGroup(id)
     }
 
     fun exportToFile(
         group: Long,
         writeContent: suspend (content: String) -> Unit,
         showSnackbar: (message: StringOrRes) -> Unit,
-    ) = viewModelScope.launch {
-        val links = withContext(Dispatchers.IO) {
-            SagerDatabase.proxyDao
-                .getByGroup(group)
-                .first()
-        }.joinToString("\n") { it.toStdLink() }
-        try {
-            writeContent(links)
-            showSnackbar(StringOrRes.Res(Res.string.action_export_msg))
-        } catch (e: Exception) {
-            Logs.e(e)
-            showSnackbar(StringOrRes.Direct(e.readableMessage))
+    ) {
+        viewModelScope.launch {
+            val links = withContext(Dispatchers.IO) {
+                SagerDatabase.proxyDao
+                    .getByGroup(group)
+                    .first()
+            }.joinToString("\n") { it.toStdLink() }
+            try {
+                writeContent(links)
+                showSnackbar(StringOrRes.Res(Res.string.action_export_msg))
+            } catch (e: Exception) {
+                Logs.e(e)
+                showSnackbar(StringOrRes.Direct(e.readableMessage))
+            }
         }
     }
 

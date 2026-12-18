@@ -1,5 +1,6 @@
 package fr.husi.database
 
+import androidx.room3.Dao as RoomDao
 import androidx.room3.Entity
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
@@ -26,7 +27,7 @@ class RemoteServerEntity(
         secret = secret,
     )
 
-    @androidx.room3.Dao
+    @RoomDao
     interface Dao {
 
         @Query("SELECT * FROM remote_servers ORDER BY userOrder, id")

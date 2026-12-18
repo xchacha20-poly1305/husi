@@ -282,11 +282,13 @@ class DashboardViewModel(
         clashModeJob = null
     }
 
-    private fun autoDetectIP() = viewModelScope.launch {
-        if (!dashboardActive || !initialized || isRemote || !DataStore.autoDetectIP.get()) return@launch
-        val widgets = decodeDashboardWidgets(DataStore.dashboardWidgets.get())
-        if (dashboardActive && initialized && widgets.any { it.widget == DashboardWidget.ExitIP && it.visible }) {
-            detectIP()
+    private fun autoDetectIP() {
+        viewModelScope.launch {
+            if (!dashboardActive || !initialized || isRemote || !DataStore.autoDetectIP.get()) return@launch
+            val widgets = decodeDashboardWidgets(DataStore.dashboardWidgets.get())
+            if (dashboardActive && initialized && widgets.any { it.widget == DashboardWidget.ExitIP && it.visible }) {
+                detectIP()
+            }
         }
     }
 
@@ -475,12 +477,16 @@ class DashboardViewModel(
         closeProxyGroupSearch()
     }
 
-    fun setSortDescending(descending: Boolean) = runOnIoDispatcher {
-        DataStore.trafficDescending.set(descending)
+    fun setSortDescending(descending: Boolean) {
+        runOnIoDispatcher {
+            DataStore.trafficDescending.set(descending)
+        }
     }
 
-    fun setSortMode(mode: Int) = runOnIoDispatcher {
-        DataStore.trafficSortMode.set(mode)
+    fun setSortMode(mode: Int) {
+        runOnIoDispatcher {
+            DataStore.trafficSortMode.set(mode)
+        }
     }
 
     private fun buildComparator(mode: Int, descending: Boolean): Comparator<ConnectionDetailState> {
@@ -504,37 +510,44 @@ class DashboardViewModel(
         }
     }
 
-    fun setProxySetOrder(order: Int) = viewModelScope.launch(Dispatchers.Default) {
-        DataStore.proxySetOrder.set(order)
+    fun setProxySetOrder(order: Int) {
+        viewModelScope.launch(Dispatchers.Default) {
+            DataStore.proxySetOrder.set(order)
+        }
     }
 
-    fun setDashboardWidgets(entries: List<DashboardWidgetEntry>) =
+    fun setDashboardWidgets(entries: List<DashboardWidgetEntry>) {
         viewModelScope.launch(Dispatchers.IO) {
             DataStore.dashboardWidgets.set(encodeDashboardWidgets(entries))
         }
+    }
 
     fun resetDashboardWidgets() = setDashboardWidgets(defaultDashboardWidgets())
 
-    fun setQueryActivate(queryActivate: Boolean) = runOnIoDispatcher {
-        val old = uiState.value.queryOptions
-        DataStore.trafficConnectionQuery.set(
-            if (queryActivate) {
-                old or DashboardState.SHOW_TRACKER_ACTIVELY
-            } else {
-                old and DashboardState.SHOW_TRACKER_ACTIVELY.inv()
-            }.toInt(),
-        )
+    fun setQueryActivate(queryActivate: Boolean) {
+        runOnIoDispatcher {
+            val old = uiState.value.queryOptions
+            DataStore.trafficConnectionQuery.set(
+                if (queryActivate) {
+                    old or DashboardState.SHOW_TRACKER_ACTIVELY
+                } else {
+                    old and DashboardState.SHOW_TRACKER_ACTIVELY.inv()
+                }.toInt(),
+            )
+        }
     }
 
-    fun setQueryClosed(queryClosed: Boolean) = runOnIoDispatcher {
-        val old = uiState.value.queryOptions
-        DataStore.trafficConnectionQuery.set(
-            if (queryClosed) {
-                old or DashboardState.SHOW_TRACKER_CLOSED
-            } else {
-                old and DashboardState.SHOW_TRACKER_CLOSED.inv()
-            }.toInt(),
-        )
+    fun setQueryClosed(queryClosed: Boolean) {
+        runOnIoDispatcher {
+            val old = uiState.value.queryOptions
+            DataStore.trafficConnectionQuery.set(
+                if (queryClosed) {
+                    old or DashboardState.SHOW_TRACKER_CLOSED
+                } else {
+                    old and DashboardState.SHOW_TRACKER_CLOSED.inv()
+                }.toInt(),
+            )
+        }
     }
 
     private fun setUrlTestProgress(group: String, progress: GroupUrlTestProgress?) {
@@ -563,10 +576,10 @@ class DashboardViewModel(
         }
     }
 
-    private suspend fun <T> withUrlTesting(tag: String, block: suspend () -> T): T {
+    private suspend fun withUrlTesting(tag: String, block: suspend () -> Unit) {
         markUrlTesting(tag, true)
         try {
-            return block()
+            block()
         } finally {
             markUrlTesting(tag, false)
         }
@@ -838,19 +851,23 @@ class DashboardViewModel(
         }
     }
 
-    fun closeConnection(uuid: String) = viewModelScope.launch(Dispatchers.IO) {
-        try {
-            coreClient.closeConnection(uuid)
-        } catch (e: Exception) {
-            Logs.w(e)
+    fun closeConnection(uuid: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                coreClient.closeConnection(uuid)
+            } catch (e: Exception) {
+                Logs.w(e)
+            }
         }
     }
 
-    fun selectOutbound(groupName: String, tag: String) = viewModelScope.launch(Dispatchers.IO) {
-        try {
-            coreClient.selectOutbound(groupName, tag)
-        } catch (e: Exception) {
-            Logs.w(e)
+    fun selectOutbound(groupName: String, tag: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                coreClient.selectOutbound(groupName, tag)
+            } catch (e: Exception) {
+                Logs.w(e)
+            }
         }
     }
 
@@ -876,69 +893,73 @@ class DashboardViewModel(
                     coreClient.daemonUrlTest(tag)
                 }
             } else {
-                coreClient.urlTest(tag, link, timeoutMs, options)
+                val _ = coreClient.urlTest(tag, link, timeoutMs, options)
             }
         }
     }
 
-    fun urlTestForSingle(tag: String) = viewModelScope.launch(Dispatchers.IO) {
-        try {
-            urlTestOne(
-                tag,
-                DataStore.connectionTestURL.get(),
-                DataStore.connectionTestTimeout.get(),
-                testOptions(),
-            )
-        } catch (e: Exception) {
-            Logs.w(e)
+    fun urlTestForSingle(tag: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                urlTestOne(
+                    tag,
+                    DataStore.connectionTestURL.get(),
+                    DataStore.connectionTestTimeout.get(),
+                    testOptions(),
+                )
+            } catch (e: Exception) {
+                Logs.w(e)
+            }
         }
     }
 
-    fun urlTestForGroup(id: String) = viewModelScope.launch(Dispatchers.IO) {
-        val proxySets = latestProxySets.value
-        val proxySet = proxySets.firstOrNull { it.id == id } ?: return@launch
-        if (proxySet.isTesting) return@launch
-        val items = expandUrlTestTargets(
-            proxySet.items,
-            proxySets.filterNot { it.isAll }.associate { it.tag to it.items },
-        )
-        if (items.isEmpty()) return@launch
-        val testURL = DataStore.connectionTestURL.get()
-        val testTimeout = DataStore.connectionTestTimeout.get()
-        val options = testOptions()
-        try {
-            val nextItemIndex = AtomicInt(0)
-            val finishedCount = AtomicInt(0)
-            setUrlTestProgress(id, GroupUrlTestProgress(current = 0, total = items.size))
-            coroutineScope {
-                repeat(items.size.fastCoerceAtMost(GROUP_URL_TEST_CONCURRENCY)) {
-                    launch {
-                        while (true) {
-                            val index = nextItemIndex.fetchAndAdd(1)
-                            if (index >= items.size) break
-                            val tag = items[index].tag
-                            try {
-                                urlTestOne(tag, testURL, testTimeout, options)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                Logs.w(e)
+    fun urlTestForGroup(id: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val proxySets = latestProxySets.value
+            val proxySet = proxySets.firstOrNull { it.id == id } ?: return@launch
+            if (proxySet.isTesting) return@launch
+            val items = expandUrlTestTargets(
+                proxySet.items,
+                proxySets.filterNot { it.isAll }.associate { it.tag to it.items },
+            )
+            if (items.isEmpty()) return@launch
+            val testURL = DataStore.connectionTestURL.get()
+            val testTimeout = DataStore.connectionTestTimeout.get()
+            val options = testOptions()
+            try {
+                val nextItemIndex = AtomicInt(0)
+                val finishedCount = AtomicInt(0)
+                setUrlTestProgress(id, GroupUrlTestProgress(current = 0, total = items.size))
+                coroutineScope {
+                    repeat(items.size.fastCoerceAtMost(GROUP_URL_TEST_CONCURRENCY)) {
+                        launch {
+                            while (true) {
+                                val index = nextItemIndex.fetchAndAdd(1)
+                                if (index >= items.size) break
+                                val tag = items[index].tag
+                                try {
+                                    urlTestOne(tag, testURL, testTimeout, options)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    Logs.w(e)
+                                }
+                                setUrlTestProgress(
+                                    id,
+                                    GroupUrlTestProgress(
+                                        current = finishedCount.addAndFetch(1),
+                                        total = items.size,
+                                    ),
+                                )
                             }
-                            setUrlTestProgress(
-                                id,
-                                GroupUrlTestProgress(
-                                    current = finishedCount.addAndFetch(1),
-                                    total = items.size,
-                                ),
-                            )
                         }
                     }
                 }
+            } catch (e: Exception) {
+                Logs.w(e)
+            } finally {
+                setUrlTestProgress(id, null)
             }
-        } catch (e: Exception) {
-            Logs.w(e)
-        } finally {
-            setUrlTestProgress(id, null)
         }
     }
 
@@ -979,25 +1000,31 @@ class DashboardViewModel(
         }
     }
 
-    fun resetNetwork() = viewModelScope.launch(Dispatchers.IO) {
-        if (isRemote) return@launch
-        try {
-            coreClient.resetNetwork()
-        } catch (e: Exception) {
-            Logs.w(e)
+    fun resetNetwork() {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (isRemote) return@launch
+            try {
+                coreClient.resetNetwork()
+            } catch (e: Exception) {
+                Logs.w(e)
+            }
         }
     }
 
-    fun setClashMode(mode: String) = viewModelScope.launch(Dispatchers.IO) {
-        try {
-            coreClient.setClashMode(mode)
-        } catch (e: Exception) {
-            Logs.w(e)
+    fun setClashMode(mode: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                coreClient.setClashMode(mode)
+            } catch (e: Exception) {
+                Logs.w(e)
+            }
         }
     }
 
-    fun setSystemProxyEnabled(enabled: Boolean) = runOnIoDispatcher {
-        DataStore.systemProxy.set(enabled)
+    fun setSystemProxyEnabled(enabled: Boolean) {
+        runOnIoDispatcher {
+            DataStore.systemProxy.set(enabled)
+        }
     }
 }
 

@@ -1,5 +1,8 @@
 package fr.husi
 
-actual typealias CommonParcelable = android.os.Parcelable
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
 
-actual typealias CommonParcelize = kotlinx.parcelize.Parcelize
+actual typealias CommonParcelable = Parcelable
+
+actual typealias CommonParcelize = Parcelize

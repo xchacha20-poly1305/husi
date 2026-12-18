@@ -39,7 +39,7 @@ internal fun installBundledRuleSets() {
     val repository = resolveRepository()
     val externalAssetsDir = repository.externalAssetsDir
     val geoDir = routeGeoDir(externalAssetsDir)
-    repository.filesDir.resolve(LEGACY_STAGING_DIR_NAME).deleteRecursivelyBlocking()
+    val _ = repository.filesDir.resolve(LEGACY_STAGING_DIR_NAME).deleteRecursivelyBlocking()
 
     for (name in RULE_SET_NAMES) {
         try {
@@ -66,7 +66,7 @@ private fun installBundledRuleSet(name: String, externalAssetsDir: PlatformFile,
     geoDir.listFilesOrNull { file ->
         file.name.startsWith("$name-")
     }?.forEach {
-        it.deleteBlocking()
+        val _ = it.deleteBlocking()
     }
     archive.use {
         unpackArchive(it, geoDir)

@@ -182,7 +182,7 @@ private fun MainScreenContent(
         }
 
         if (!permission.hasPermission(AppPermission.PostNotifications)) {
-            permission.awaitPermission(AppPermission.PostNotifications)
+            val _ = permission.awaitPermission(AppPermission.PostNotifications)
         }
 
         if (!permission.canRequestPermission(AppPermission.LocalNetwork)) return@LaunchedEffect

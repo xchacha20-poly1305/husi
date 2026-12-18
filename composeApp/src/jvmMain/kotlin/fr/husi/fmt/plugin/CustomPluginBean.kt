@@ -87,7 +87,7 @@ class CustomPluginBean : AbstractBean() {
     }
 
     override fun deserialize(input: BinaryInput) {
-        input.readInt()
+        val _ = input.readInt()
         super.deserialize(input)
         pluginId = input.readString()
         executablePath = input.readString()

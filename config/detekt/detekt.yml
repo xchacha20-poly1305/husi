@@ -1,0 +1,35 @@
+config:
+  validation: true
+
+# Disable all built-in detekt rule sets; only enforce Husi's code-style.md rules.
+comments:
+  active: false
+complexity:
+  active: false
+coroutines:
+  active: false
+empty-blocks:
+  active: false
+exceptions:
+  active: false
+naming:
+  active: false
+performance:
+  active: false
+potential-bugs:
+  active: false
+standard-library:
+  active: false
+style:
+  active: false
+
+husi:
+  active: true
+  NoFullyQualifiedName:
+    active: true
+  PreferExplicitBackingField:
+    active: true
+  PreferDurationOverload:
+    active: true
+  NoPathStringConcatenation:
+    active: true

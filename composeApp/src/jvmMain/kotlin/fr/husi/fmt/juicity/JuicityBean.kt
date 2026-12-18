@@ -57,7 +57,7 @@ class JuicityBean : AbstractBean() {
     }
 
     override fun deserialize(input: BinaryInput) {
-        input.readInt()
+        val _ = input.readInt()
         super.deserialize(input)
         uuid = input.readString()
         password = input.readString()

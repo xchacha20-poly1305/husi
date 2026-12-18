@@ -87,7 +87,7 @@ internal object MacOsSystemConfiguration : MacOsProxyReader {
             return buildMap {
                 fun addService(id: String, service: Pointer, inCurrentSet: Boolean) {
                     val protocol = configuration.SCNetworkServiceCopyProtocol(service, proxyType) ?: return
-                    own(protocol)
+                    val _ = own(protocol)
                     val name = configuration.SCNetworkServiceGetName(service)?.let(::readString)
                     val device = configuration.SCNetworkServiceGetInterface(service)
                         ?.let(configuration::SCNetworkInterfaceGetBSDName)

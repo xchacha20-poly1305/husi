@@ -27,6 +27,7 @@ linters:
     - makezero
     - misspell
     - modernize
+    - prefer_set
     - staticcheck
     - unconvert
 
@@ -41,6 +42,10 @@ linters:
   #                `linkFlags`, ...) as dead code.
 
   settings:
+    custom:
+      prefer_set:
+        type: module
+        description: Prefer set.Set[T] from golang.org/x/exp/collection/set over map[T]bool and map[T]struct{}.
     staticcheck:
       checks:
         - all

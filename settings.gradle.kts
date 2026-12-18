@@ -46,6 +46,7 @@ when {
 
 include(":androidApp")
 include(":composeApp")
+include(":lint-rules")
 include(":proto")
 include(":library:DragDropSwipeLazyColumn")
 include(":library:ComposePreference")

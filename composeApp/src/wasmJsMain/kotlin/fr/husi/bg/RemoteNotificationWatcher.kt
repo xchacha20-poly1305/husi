@@ -100,7 +100,7 @@ internal class RemoteNotificationWatcher(
         }
         watcherScope.launch {
             remote.activeNativeServer.collect {
-                syncServerContext()
+                val _ = syncServerContext()
             }
         }
         watcherScope.launch {

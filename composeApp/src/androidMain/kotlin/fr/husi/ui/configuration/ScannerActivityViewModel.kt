@@ -129,40 +129,44 @@ internal class ScannerActivityViewModel(
         }
     }
 
-    private fun parseAndImport(value: String) = runOnDefaultDispatcher {
-        try {
-            when (val preview = importLinkInteractor.parseUri(value)) {
-                ImportLinkPreview.Ignore -> {
-                    isProcessing = false
-                    viewModelScope.launch {
-                        uiEvent.emit(ScannerUiEvent.Snakebar(StringOrRes.Res(Res.string.action_import_err)))
+    private fun parseAndImport(value: String) {
+        runOnDefaultDispatcher {
+            try {
+                when (val preview = importLinkInteractor.parseUri(value)) {
+                    ImportLinkPreview.Ignore -> {
+                        isProcessing = false
+                        viewModelScope.launch {
+                            uiEvent.emit(ScannerUiEvent.Snakebar(StringOrRes.Res(Res.string.action_import_err)))
+                        }
                     }
-                }
 
-                is ImportLinkPreview.Subscription -> importSubscription(preview.group)
-                is ImportLinkPreview.Profiles -> importProfiles(preview.proxies)
+                    is ImportLinkPreview.Subscription -> importSubscription(preview.group)
+                    is ImportLinkPreview.Profiles -> importProfiles(preview.proxies)
+                }
+            } catch (e: Exception) {
+                isProcessing = false
+                onFailure(e)
             }
-        } catch (e: Exception) {
-            isProcessing = false
-            onFailure(e)
         }
     }
 
-    fun parseAndImportProfile(text: String) = runOnDefaultDispatcher {
-        try {
-            val results = RawUpdater.parseRaw(text)
-            if (results.isNullOrEmpty()) {
+    fun parseAndImportProfile(text: String) {
+        runOnDefaultDispatcher {
+            try {
+                val results = RawUpdater.parseRaw(text)
+                if (results.isNullOrEmpty()) {
+                    isProcessing = false
+                    onFailure(null)
+                } else {
+                    importProfiles(results)
+                }
+            } catch (e: SubscriptionFoundException) {
+                uiEvent.emit(ScannerUiEvent.ImportSubscription(e.link.toUri()))
+                uiEvent.emit(ScannerUiEvent.Finish)
+            } catch (e: Exception) {
                 isProcessing = false
-                onFailure(null)
-            } else {
-                importProfiles(results)
+                onFailure(e)
             }
-        } catch (e: SubscriptionFoundException) {
-            uiEvent.emit(ScannerUiEvent.ImportSubscription(e.link.toUri()))
-            uiEvent.emit(ScannerUiEvent.Finish)
-        } catch (e: Exception) {
-            isProcessing = false
-            onFailure(e)
         }
     }
 
@@ -180,21 +184,23 @@ internal class ScannerActivityViewModel(
         }
     }
 
-    fun importSubscription(url: String) = runOnDefaultDispatcher {
-        try {
-            val group = importLinkInteractor.parseSubscription(url)
-            if (group == null) {
-                isProcessing = false
-                viewModelScope.launch {
-                    uiEvent.emit(ScannerUiEvent.Snakebar(StringOrRes.Res(Res.string.action_import_err)))
+    fun importSubscription(url: String) {
+        runOnDefaultDispatcher {
+            try {
+                val group = importLinkInteractor.parseSubscription(url)
+                if (group == null) {
+                    isProcessing = false
+                    viewModelScope.launch {
+                        uiEvent.emit(ScannerUiEvent.Snakebar(StringOrRes.Res(Res.string.action_import_err)))
+                    }
+                    return@runOnDefaultDispatcher
                 }
-                return@runOnDefaultDispatcher
-            }
 
-            importSubscription(group)
-        } catch (e: Exception) {
-            isProcessing = false
-            onFailure(e)
+                importSubscription(group)
+            } catch (e: Exception) {
+                isProcessing = false
+                onFailure(e)
+            }
         }
     }
 

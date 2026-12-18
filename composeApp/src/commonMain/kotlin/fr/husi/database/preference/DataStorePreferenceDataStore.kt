@@ -45,7 +45,7 @@ class DataStorePreferenceDataStore private constructor(
         }
 
         fun validateBackupJson(json: JsonObject) {
-            parseBackupEntries(json)
+            val _ = parseBackupEntries(json)
         }
 
         private fun parseBackupEntries(

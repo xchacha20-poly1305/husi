@@ -1,6 +1,7 @@
 package fr.husi.database
 
 import androidx.room3.ColumnInfo
+import androidx.room3.Dao as RoomDao
 import androidx.room3.Entity
 import androidx.room3.Insert
 import androidx.room3.PrimaryKey
@@ -20,7 +21,7 @@ class AssetEntity(
     @ColumnInfo(defaultValue = "0") var lastUpdated: Long = 0L,
 ) {
 
-    @androidx.room3.Dao
+    @RoomDao
     interface Dao {
 
         @Query("SELECT * FROM assets")
@@ -49,7 +50,7 @@ class AssetEntity(
 
         suspend fun create(asset: AssetEntity) {
             if (getAllByName(asset.name).isNotEmpty()) {
-                delete(asset.name)
+                val _ = delete(asset.name)
             }
             create0(asset)
         }

@@ -245,7 +245,7 @@ internal class SingBoxSession(
                     ensureActive()
                     startedAt = remoteStartedAt
                     delay(HEARTBEAT_INTERVAL)
-                    service.GetVersion().execute()
+                    val _ = service.GetVersion().execute()
                 }
             } finally {
                 coroutineContext.cancelChildren()

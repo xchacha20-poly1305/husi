@@ -471,7 +471,7 @@ suspend fun buildConfig(
                         },
                         connect = true,
                     )
-                    resolved.root ?: error("Proxy chain $id has no members")
+                    if (resolved.root == null) error("Proxy chain $id has no members")
                     // The chain emits no outbound of its own, but it earns the traffic
                     // its hops carry, so keep it as a container of this occurrence.
                     resolved.copy(
@@ -1340,7 +1340,7 @@ suspend fun buildConfig(
                         if (terminalRule.checkEmpty()) return null
                         if (group?.races == true && terminalAction == SingBoxOptions.ACTION_ROUTE) {
                             return group.routeRules {
-                                applyDnsBase(useFakeQueryScope)
+                                val _ = applyDnsBase(useFakeQueryScope)
                             }.toMutableList()
                         }
                         return mutableListOf(terminalRule.asKxsMap())

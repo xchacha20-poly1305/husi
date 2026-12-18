@@ -55,15 +55,19 @@ internal class GetCertScreenViewModel(
         initialize()
     }
 
-    private fun initialize() = viewModelScope.launch {
-        uiState.update { state ->
-            state.copy(proxy = currentSocks5()?.toString().orEmpty())
+    private fun initialize() {
+        viewModelScope.launch {
+            uiState.update { state ->
+                state.copy(proxy = currentSocks5()?.toString().orEmpty())
+            }
         }
     }
 
-    fun launch() = viewModelScope.launch(Dispatchers.IO) {
-        val state = uiState.value
-        getCert(state.server, state.serverName, state.protocol, state.format, state.proxy)
+    fun launch() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val state = uiState.value
+            getCert(state.server, state.serverName, state.protocol, state.format, state.proxy)
+        }
     }
 
     private suspend fun getCert(
@@ -110,12 +114,14 @@ internal class GetCertScreenViewModel(
         uiState.update { it.copy(protocol = protocol) }
     }
 
-    fun setFormat(format: Format) = viewModelScope.launch {
-        uiState.update { state ->
-            state.copy(
-                format = format,
-                formatted = formatCert(state.cert, format),
-            )
+    fun setFormat(format: Format) {
+        viewModelScope.launch {
+            uiState.update { state ->
+                state.copy(
+                    format = format,
+                    formatted = formatCert(state.cert, format),
+                )
+            }
         }
     }
 

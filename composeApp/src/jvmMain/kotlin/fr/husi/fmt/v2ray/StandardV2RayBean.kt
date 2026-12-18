@@ -244,7 +244,7 @@ abstract class StandardV2RayBean : AbstractBean() {
         }
 
         if (version < 3) {
-            input.readInt()
+            val _ = input.readInt()
             return
         }
     }

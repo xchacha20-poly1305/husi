@@ -1,5 +1,6 @@
 package fr.husi.database
 
+import androidx.room3.Dao as RoomDao
 import androidx.room3.Delete
 import androidx.room3.Entity
 import androidx.room3.Ignore
@@ -225,7 +226,7 @@ data class ProxyEntity(
         ping = input.readInt()
         if (version < 1) {
             // useless uuid
-            input.readString()
+            val _ = input.readString()
         }
         error = input.readNullableString()
         putByteArray(input.readBytes(input.readVarInt(true)))
@@ -697,7 +698,7 @@ data class ProxyEntity(
         return this
     }
 
-    @androidx.room3.Dao
+    @RoomDao
     interface Dao {
 
         @Query("select * from proxy_entities")
@@ -785,10 +786,10 @@ data class ProxyEntity(
                 insert(toInsert)
             }
             if (toUpdate.isNotEmpty()) {
-                updateProxy(toUpdate)
+                val _ = updateProxy(toUpdate)
             }
             if (toDelete.isNotEmpty()) {
-                deleteProxy(toDelete)
+                val _ = deleteProxy(toDelete)
             }
         }
     }

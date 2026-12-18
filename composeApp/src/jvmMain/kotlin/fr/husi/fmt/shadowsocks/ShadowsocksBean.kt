@@ -67,7 +67,7 @@ class ShadowsocksBean : AbstractBean() {
         plugin = input.readString()
         udpOverTcp = input.readBoolean()
         if (version < 2) {
-            input.readInt() // old mux
+            val _ = input.readInt() // old mux
             return
         }
     }

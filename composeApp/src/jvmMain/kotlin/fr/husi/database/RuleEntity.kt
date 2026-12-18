@@ -2,6 +2,7 @@ package fr.husi.database
 
 import androidx.room3.ColumnInfo
 import androidx.room3.ColumnTypeConverters
+import androidx.room3.Dao as RoomDao
 import androidx.room3.Delete
 import androidx.room3.Entity
 import androidx.room3.Insert
@@ -86,7 +87,7 @@ data class RuleEntity(
         return name.takeIf { it.isNotBlank() } ?: "Rule $id"
     }
 
-    @androidx.room3.Dao
+    @RoomDao
     interface Dao {
 
         /**

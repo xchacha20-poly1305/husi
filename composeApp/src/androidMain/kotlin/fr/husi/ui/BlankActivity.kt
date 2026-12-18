@@ -28,7 +28,7 @@ class BlankActivity : PrivacyModeActivity() {
             sharedUri?.let { uri ->
                 revokeUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            sharedFile?.deleteBlocking()
+            val _ = sharedFile?.deleteBlocking()
             finish()
         }
 

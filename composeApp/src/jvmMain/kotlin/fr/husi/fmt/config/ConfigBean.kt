@@ -5,6 +5,7 @@ import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.internal.InternalBean
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
+import kotlin.math.abs
 
 /**
  * Custom config
@@ -39,7 +40,7 @@ class ConfigBean : InternalBean() {
     }
 
     override fun deserialize(input: BinaryInput) {
-        input.readInt()
+        val _ = input.readInt()
         super.deserialize(input)
         type = input.readInt()
         config = input.readString()
@@ -47,7 +48,7 @@ class ConfigBean : InternalBean() {
 
     override fun displayName(): String {
         if (name.isEmpty()) {
-            return "Custom ${kotlin.math.abs(hashCode())}"
+            return "Custom ${abs(hashCode())}"
         }
         return name
     }

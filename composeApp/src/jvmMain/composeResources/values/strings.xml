@@ -133,6 +133,7 @@
     <string name="action_ssh" translatable="false">SSH</string>
     <string name="action_wireguard" translatable="false">WireGuard</string>
     <string name="action_masque" translatable="false">MASQUE</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="openconnect_flavor">Flavor</string>
     <string name="openconnect_auth_group">Authentication Group</string>
     <string name="openconnect_reported_os">Reported OS</string>
@@ -478,6 +479,7 @@
     <string name="route_direct_icmp">Direct ICMP</string>
     <string name="route_clash_mode">Clash mode: %1$s</string>
     <string name="juicity_provider">Juicity Provider</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="action_format">Format</string>
     <string name="action_test_config">Test config</string>
     <string name="mutual_tls">Mutual TLS</string>
@@ -607,12 +609,14 @@
     <string name="custom_plugin_placeholder_cache_dir">Application cache directory path</string>
     <string name="ikev2_local_id">Local ID</string>
     <string name="ikev2_remote_id">Remote ID</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="ikev2_authentication">Authentication</string>
     <string name="ikev2_auth_type">Authentication type</string>
     <string name="ikev2_auth_psk">Pre-shared key</string>
     <string name="ikev2_auth_password">Username &amp; password</string>
     <string name="ikev2_auth_cert">Client certificate</string>
     <string name="ikev2_auth_eap_tls" translatable="false">EAP-TLS</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="ikev2_pre_shared_key">Pre-shared key</string>
     <string name="ikev2_eap_tls_identity">EAP-TLS identity</string>
     <string name="ikev2_eap_tls_server_name">EAP-TLS server name</string>

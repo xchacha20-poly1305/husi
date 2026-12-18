@@ -41,7 +41,7 @@ object ProfileManager {
 
         val profile = ProxyEntity(groupId = groupId).apply {
             id = 0
-            putBean(bean)
+            val _ = putBean(bean)
             userOrder = SagerDatabase.proxyDao.nextOrder(groupId) ?: 1
         }
         profile.id = SagerDatabase.proxyDao.addProxy(profile)
@@ -49,15 +49,15 @@ object ProfileManager {
     }
 
     suspend fun updateProfile(profile: ProxyEntity) {
-        SagerDatabase.proxyDao.updateProxy(profile)
+        val _ = SagerDatabase.proxyDao.updateProxy(profile)
     }
 
     suspend fun updateProfile(profiles: List<ProxyEntity>) {
-        SagerDatabase.proxyDao.updateProxy(profiles)
+        val _ = SagerDatabase.proxyDao.updateProxy(profiles)
     }
 
     suspend fun updateTraffic(profile: ProxyEntity, tx: Long?, rx: Long?) {
-        SagerDatabase.proxyDao.updateTraffic(profile.id, tx, rx)
+        val _ = SagerDatabase.proxyDao.updateTraffic(profile.id, tx, rx)
     }
 
     suspend fun deleteProfile(groupId: Long, profileId: Long) {
@@ -72,7 +72,7 @@ object ProfileManager {
 
     suspend fun deleteProfiles(groupId: Long, profileIDs: List<Long>) {
         if (profileIDs.isEmpty()) return
-        SagerDatabase.proxyDao.deleteProxies(profileIDs)
+        val _ = SagerDatabase.proxyDao.deleteProxies(profileIDs)
         if (profileIDs.contains(DataStore.selectedProxy.get())) {
             DataStore.selectedProxy.set(0L)
         }
@@ -99,10 +99,9 @@ object ProfileManager {
         }
     }
 
-    suspend fun createRule(rule: RuleEntity, post: Boolean = true): RuleEntity {
+    suspend fun createRule(rule: RuleEntity, post: Boolean = true) {
         rule.userOrder = SagerDatabase.rulesDao.nextOrder() ?: 1
         rule.id = SagerDatabase.rulesDao.createRule(rule)
-        return rule
     }
 
     suspend fun updateRule(rule: RuleEntity) {
@@ -110,7 +109,7 @@ object ProfileManager {
     }
 
     suspend fun deleteRule(ruleId: Long) {
-        SagerDatabase.rulesDao.deleteById(ruleId)
+        val _ = SagerDatabase.rulesDao.deleteById(ruleId)
     }
 
     suspend fun deleteRules(rules: List<RuleEntity>) {
@@ -118,7 +117,7 @@ object ProfileManager {
     }
 
     suspend fun deleteRulesByIds(ruleIds: List<Long>) {
-        SagerDatabase.rulesDao.deleteByIds(ruleIds)
+        val _ = SagerDatabase.rulesDao.deleteByIds(ruleIds)
     }
 
     /**
@@ -256,7 +255,7 @@ object ProfileManager {
      */
     fun getGroups(): Flow<List<ProxyGroup>> {
         return SagerDatabase.groupDao.allGroups().onStart {
-            ensureDefaultGroupId()
+            val _ = ensureDefaultGroupId()
         }
     }
 

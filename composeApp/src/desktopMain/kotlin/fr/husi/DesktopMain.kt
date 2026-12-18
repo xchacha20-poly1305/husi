@@ -380,7 +380,7 @@ class DesktopMain(
      * @return Exit code
      */
     private fun runTaskMode(taskId: String): Int {
-        DesktopTaskRegistry.require(taskId)
+        val _ = DesktopTaskRegistry.require(taskId)
         val repository = createDesktopRepository()
 
         val configuration = singleInstanceConfiguration(repository)
@@ -535,7 +535,7 @@ internal fun sendTaskRequest(
             // Nucleus watches for a created file, so the payload has to appear complete.
             payload.moveReplacing(PlatformFile(configuration.restoreRequestFilePath.toString()))
         } finally {
-            payload.deleteBlocking()
+            val _ = payload.deleteBlocking()
         }
         true
     } catch (e: Exception) {

@@ -94,6 +94,7 @@
     <string name="web_auth_later_hint">You can finish authentication later from Status.</string>
     <string name="web_browser_notifications">Browser notifications</string>
     <string name="web_browser_notifications_enabled">Notify for VPN authentication and Taildrop files</string>
+    <!-- husi-lint:allow-duplicate -->
     <string name="web_browser_notifications_disabled">Off</string>
     <string name="web_browser_notifications_denied">Blocked in browser site settings</string>
     <string name="web_browser_notifications_unsupported">Unavailable in this browser or insecure HTTP context</string>

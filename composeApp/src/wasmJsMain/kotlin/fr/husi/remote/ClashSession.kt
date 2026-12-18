@@ -146,7 +146,7 @@ internal class ClashSession(
             try {
                 while (isActive) {
                     delay(5000.milliseconds)
-                    api.request(ClashRequests.version)
+                    val _ = api.request(ClashRequests.version)
                 }
             } finally {
                 coroutineContext.cancelChildren()
@@ -157,20 +157,22 @@ internal class ClashSession(
         scope: CoroutineScope,
         operation: String,
         read: suspend () -> Unit,
-    ) = scope.launch {
-        var wait = 1000L
+    ) {
+        scope.launch {
+            var wait = 1000L
 
-        while (isActive) {
-            try {
-                read()
-                wait = 1000L
-                delay(5000.milliseconds)
-            } catch (failure: Exception) {
-                if (failure is CancellationException) throw failure
-                Logs.w("Clash polling $operation failed; retry delay=${wait}ms", failure)
-                if (failure is ClashApiException && failure.unsupported) return@launch
-                delay(wait.milliseconds)
-                wait = (wait * 2).fastCoerceAtMost(30000)
+            while (isActive) {
+                try {
+                    read()
+                    wait = 1000L
+                    delay(5000.milliseconds)
+                } catch (failure: Exception) {
+                    if (failure is CancellationException) throw failure
+                    Logs.w("Clash polling $operation failed; retry delay=${wait}ms", failure)
+                    if (failure is ClashApiException && failure.unsupported) return@launch
+                    delay(wait.milliseconds)
+                    wait = (wait * 2).fastCoerceAtMost(30000)
+                }
             }
         }
     }
@@ -180,25 +182,27 @@ internal class ClashSession(
         stream: ClashStream<T>,
         interval: Int = 1000,
         receive: (T) -> Unit,
-    ) = scope.launch {
-        var wait = 1000.milliseconds
+    ) {
+        scope.launch {
+            var wait = 1000.milliseconds
 
-        while (isActive) {
-            try {
-                api.watch(stream, interval).collect {
-                    this@launch.ensureActive()
-                    if (!closed) {
-                        receive(it)
+            while (isActive) {
+                try {
+                    api.watch(stream, interval).collect {
+                        this@launch.ensureActive()
+                        if (!closed) {
+                            receive(it)
+                        }
+                        wait = 1000.milliseconds
                     }
-                    wait = 1000.milliseconds
+                } catch (failure: Exception) {
+                    if (failure is CancellationException) throw failure
+                    Logs.w("Clash stream ${stream.kind} failed; retry delay=$wait", failure)
+                    if (failure is ClashApiException && failure.unsupported) return@launch
                 }
-            } catch (failure: Exception) {
-                if (failure is CancellationException) throw failure
-                Logs.w("Clash stream ${stream.kind} failed; retry delay=$wait", failure)
-                if (failure is ClashApiException && failure.unsupported) return@launch
+                delay(wait)
+                wait = (wait * 2).coerceAtMost(30000.milliseconds)
             }
-            delay(wait)
-            wait = (wait * 2).coerceAtMost(30000.milliseconds)
         }
     }
 

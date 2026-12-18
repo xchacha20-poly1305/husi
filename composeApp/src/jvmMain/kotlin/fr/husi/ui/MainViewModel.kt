@@ -132,37 +132,43 @@ class MainViewModel(
         appUpdate.value = null
     }
 
-    fun skipAppUpdate() = scope.launch {
-        appUpdate.value?.let { DataStore.appUpdateSkippedVersion.set(it.version) }
-        appUpdate.value = null
+    fun skipAppUpdate() {
+        scope.launch {
+            appUpdate.value?.let { DataStore.appUpdateSkippedVersion.set(it.version) }
+            appUpdate.value = null
+        }
     }
 
     fun resetUrlTestStatus() {
         urlTestStatus.value = URLTestStatus.Initial
     }
 
-    fun importFromUri(uri: String) = scope.launch {
-        val preview = try {
-            importLinkInteractor.parseUri(uri)
-        } catch (e: Exception) {
-            dialogEvent.emit(alertDialog(StringOrRes.Direct(e.readableMessage)))
-            return@launch
-        }
-        when (preview) {
-            ImportLinkPreview.Ignore -> Unit
-            is ImportLinkPreview.Subscription -> showImportSubscriptionDialog(preview.group)
-            is ImportLinkPreview.Profiles -> showImportProfileDialog(preview.proxies)
+    fun importFromUri(uri: String) {
+        scope.launch {
+            val preview = try {
+                importLinkInteractor.parseUri(uri)
+            } catch (e: Exception) {
+                dialogEvent.emit(alertDialog(StringOrRes.Direct(e.readableMessage)))
+                return@launch
+            }
+            when (preview) {
+                ImportLinkPreview.Ignore -> Unit
+                is ImportLinkPreview.Subscription -> showImportSubscriptionDialog(preview.group)
+                is ImportLinkPreview.Profiles -> showImportProfileDialog(preview.proxies)
+            }
         }
     }
 
-    fun importSubscription(uri: String) = scope.launch {
-        val group = try {
-            importLinkInteractor.parseSubscription(uri)
-        } catch (e: Exception) {
-            dialogEvent.emit(alertDialog(StringOrRes.Direct(e.readableMessage)))
-            return@launch
-        } ?: return@launch
-        showImportSubscriptionDialog(group)
+    fun importSubscription(uri: String) {
+        scope.launch {
+            val group = try {
+                importLinkInteractor.parseSubscription(uri)
+            } catch (e: Exception) {
+                dialogEvent.emit(alertDialog(StringOrRes.Direct(e.readableMessage)))
+                return@launch
+            } ?: return@launch
+            showImportSubscriptionDialog(group)
+        }
     }
 
     private suspend fun showImportSubscriptionDialog(group: ProxyGroup) {
@@ -207,28 +213,30 @@ class MainViewModel(
         )
     }
 
-    fun parseProxy(text: String?) = scope.launch {
-        if (text.isNullOrBlank()) {
-            snackbar.show(StringOrRes.Res(Res.string.clipboard_empty))
-            return@launch
-        }
-        when (text.substringBefore("://", "").lowercase()) {
-            "http", "https" -> dialogEvent.emit(
-                MainAlertDialogEvent(
-                    title = StringOrRes.Res(Res.string.import_url),
-                    message = StringOrRes.Res(Res.string.import_http_url),
-                    confirmButton = AlertButton(StringOrRes.Res(Res.string.subscription_import)) {
-                        importSubscription(text)
-                    },
-                    dismissButton = AlertButton(StringOrRes.Res(Res.string.profile_import)) {
-                        scope.launch {
-                            parseSubscription(text)
-                        }
-                    },
-                ),
-            )
+    fun parseProxy(text: String?) {
+        scope.launch {
+            if (text.isNullOrBlank()) {
+                snackbar.show(StringOrRes.Res(Res.string.clipboard_empty))
+                return@launch
+            }
+            when (text.substringBefore("://", "").lowercase()) {
+                "http", "https" -> dialogEvent.emit(
+                    MainAlertDialogEvent(
+                        title = StringOrRes.Res(Res.string.import_url),
+                        message = StringOrRes.Res(Res.string.import_http_url),
+                        confirmButton = AlertButton(StringOrRes.Res(Res.string.subscription_import)) {
+                            importSubscription(text)
+                        },
+                        dismissButton = AlertButton(StringOrRes.Res(Res.string.profile_import)) {
+                            scope.launch {
+                                parseSubscription(text)
+                            }
+                        },
+                    ),
+                )
 
-            else -> parseSubscription(text)
+                else -> parseSubscription(text)
+            }
         }
     }
 
@@ -259,17 +267,21 @@ class MainViewModel(
         )
     }
 
-    fun updateSubscriptionGroup(group: ProxyGroup) = scope.launch(Dispatchers.Default) {
-        performGroupUpdate(group, true)
+    fun updateSubscriptionGroup(group: ProxyGroup) {
+        scope.launch(Dispatchers.Default) {
+            performGroupUpdate(group, true)
+        }
     }
 
-    fun updateAllSubscriptionGroups() = scope.launch(Dispatchers.Default) {
-        val groups = withContext(Dispatchers.IO) {
-            SagerDatabase.groupDao.allGroups().first()
-                .filter { it.type == GroupType.SUBSCRIPTION }
-        }
-        for (group in groups) {
-            performGroupUpdate(group, true)
+    fun updateAllSubscriptionGroups() {
+        scope.launch(Dispatchers.Default) {
+            val groups = withContext(Dispatchers.IO) {
+                SagerDatabase.groupDao.allGroups().first()
+                    .filter { it.type == GroupType.SUBSCRIPTION }
+            }
+            for (group in groups) {
+                performGroupUpdate(group, true)
+            }
         }
     }
 

@@ -51,7 +51,7 @@ class ShadowTLSBean : StandardV2RayBean() {
     }
 
     override fun deserialize(input: BinaryInput) {
-        input.readInt()
+        val _ = input.readInt()
         super.deserialize(input)
         protocolVersion = input.readInt()
         password = input.readString()

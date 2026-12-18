@@ -20,6 +20,7 @@ class Navigator(
     val isCurrentTopLevel: Boolean
         get() = currentRoute in topLevelRoutes
 
+    @IgnorableReturnValue
     fun popBackStack(): Boolean {
         if (backStack.size <= 1) {
             return false

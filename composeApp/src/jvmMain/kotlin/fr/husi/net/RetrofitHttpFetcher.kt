@@ -63,7 +63,7 @@ internal class RetrofitHttpFetcher(
             ensureActive()
             partial.atomicReplace(destination)
         } finally {
-            partial.deleteBlocking()
+            val _ = partial.deleteBlocking()
         }
     }
 

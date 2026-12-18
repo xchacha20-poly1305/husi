@@ -610,7 +610,7 @@ class WireCoreClient internal constructor(
     }
 
     override suspend fun checkConfig(config: String) {
-        unary({ application.CheckConfig() }, CheckConfigRequest(config = config), 30.seconds)
+        val _ = unary({ application.CheckConfig() }, CheckConfigRequest(config = config), 30.seconds)
     }
 
     override suspend fun formatConfig(config: String): String =
@@ -728,30 +728,30 @@ class WireCoreClient internal constructor(
     }
 
     override suspend fun resetNetwork() {
-        unary({ core.ResetNetwork() }, ResetNetworkRequest())
+        val _ = unary({ core.ResetNetwork() }, ResetNetworkRequest())
     }
 
     override suspend fun runTask(taskId: String) {
-        unary({ app.RunTask() }, RunTaskRequest(task_id = taskId))
+        val _ = unary({ app.RunTask() }, RunTaskRequest(task_id = taskId))
     }
 
     override suspend fun getDaemonInfo(): GetDaemonInfoResponse =
         unary({ daemon.GetDaemonInfo() }, GetDaemonInfoRequest())
 
     override suspend fun claimService() {
-        unary({ daemon.ClaimService() }, ClaimServiceRequest())
+        val _ = unary({ daemon.ClaimService() }, ClaimServiceRequest())
     }
 
     override suspend fun takeOverService() {
-        unary({ daemon.TakeOverService() }, TakeOverServiceRequest(), TAKE_OVER_TIMEOUT)
+        val _ = unary({ daemon.TakeOverService() }, TakeOverServiceRequest(), TAKE_OVER_TIMEOUT)
     }
 
     override suspend fun startService(request: StartServiceRequest) {
-        unary({ daemon.StartService() }, request, 60.seconds)
+        val _ = unary({ daemon.StartService() }, request, 60.seconds)
     }
 
     override suspend fun stopService() {
-        unary({ daemon.StopService() }, StopServiceRequest(), 30.seconds)
+        val _ = unary({ daemon.StopService() }, StopServiceRequest(), 30.seconds)
     }
 
     override suspend fun getClientMetadata(): GetClientMetadataResponse =
@@ -761,11 +761,11 @@ class WireCoreClient internal constructor(
         stream({ daemon.AttachClient() }, AttachClientRequest()).map { }
 
     override suspend fun setStartAtBoot(enabled: Boolean) {
-        unary({ daemon.SetStartAtBoot() }, SetStartAtBootRequest(enabled = enabled))
+        val _ = unary({ daemon.SetStartAtBoot() }, SetStartAtBootRequest(enabled = enabled))
     }
 
     override suspend fun setSystemProxy(request: SetSystemProxyRequest) {
-        unary({ daemon.SetSystemProxy() }, request)
+        val _ = unary({ daemon.SetSystemProxy() }, request)
     }
 
     override suspend fun probe() {

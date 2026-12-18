@@ -117,29 +117,31 @@ class GroupProfilesHolderViewModel(
         observeJob = null
     }
 
-    fun submitReordered(changes: List<OrderedItem<ProfileItem>>) = runOnDefaultDispatcher {
-        val state = uiState.value
-        if (changes.isEmpty() || !state.canReorder) return@runOnDefaultDispatcher
+    fun submitReordered(changes: List<OrderedItem<ProfileItem>>) {
+        runOnDefaultDispatcher {
+            val state = uiState.value
+            if (changes.isEmpty() || !state.canReorder) return@runOnDefaultDispatcher
 
-        val reordered = state.profiles.toMutableList()
-        for (change in changes) {
-            if (change.newIndex !in reordered.indices) {
-                return@runOnDefaultDispatcher
+            val reordered = state.profiles.toMutableList()
+            for (change in changes) {
+                if (change.newIndex !in reordered.indices) {
+                    return@runOnDefaultDispatcher
+                }
+                reordered[change.newIndex] = change.value
             }
-            reordered[change.newIndex] = change.value
-        }
 
-        val toChange = reordered.mapIndexedNotNull { index, item ->
-            val newOrder = (index + 1).toLong()
-            val profile = item.profile
-            if (profile.userOrder != newOrder) {
-                profile.copy(userOrder = newOrder)
-            } else {
-                null
+            val toChange = reordered.mapIndexedNotNull { index, item ->
+                val newOrder = (index + 1).toLong()
+                val profile = item.profile
+                if (profile.userOrder != newOrder) {
+                    profile.copy(userOrder = newOrder)
+                } else {
+                    null
+                }
             }
-        }
-        if (toChange.isNotEmpty()) withContext(Dispatchers.IO) {
-            ProfileManager.updateProfile(toChange)
+            if (toChange.isNotEmpty()) withContext(Dispatchers.IO) {
+                ProfileManager.updateProfile(toChange)
+            }
         }
     }
 
@@ -268,22 +270,24 @@ class GroupProfilesHolderViewModel(
         }
     }
 
-    fun undoableRemove(id: Long) = viewModelScope.launch {
-        hiddenProfileAccess.withLock {
-            uiState.update { state ->
-                val profiles = state.profiles.toMutableList()
-                val index = profiles.indexOfFirst { it.profile.id == id }
-                if (index >= 0) {
-                    profiles.removeAt(index)
-                    hiddenProfileIds.add(id)
+    fun undoableRemove(id: Long) {
+        viewModelScope.launch {
+            hiddenProfileAccess.withLock {
+                uiState.update { state ->
+                    val profiles = state.profiles.toMutableList()
+                    val index = profiles.indexOfFirst { it.profile.id == id }
+                    if (index >= 0) {
+                        profiles.removeAt(index)
+                        hiddenProfileIds.add(id)
+                    }
+                    state.copy(
+                        profiles = profiles,
+                        hiddenProfiles = hiddenProfileIds.size,
+                    )
                 }
-                state.copy(
-                    profiles = profiles,
-                    hiddenProfiles = hiddenProfileIds.size,
-                )
             }
+            startDeleteTimer()
         }
-        startDeleteTimer()
     }
 
     private fun startDeleteTimer() {
@@ -294,26 +298,30 @@ class GroupProfilesHolderViewModel(
         }
     }
 
-    fun undo() = viewModelScope.launch {
-        deleteTimer?.cancel()
-        deleteTimer = null
-        hiddenProfileAccess.withLock {
-            hiddenProfileIds.clear()
+    fun undo() {
+        viewModelScope.launch {
+            deleteTimer?.cancel()
+            deleteTimer = null
+            hiddenProfileAccess.withLock {
+                hiddenProfileIds.clear()
+            }
+            val profiles = withContext(Dispatchers.IO) { SagerDatabase.proxyDao.getByGroup(group.id).first() }
+            reloadProfiles(profiles, false)
         }
-        val profiles = withContext(Dispatchers.IO) { SagerDatabase.proxyDao.getByGroup(group.id).first() }
-        reloadProfiles(profiles, false)
     }
 
-    fun commit() = runOnDefaultDispatcher {
-        deleteTimer?.cancel()
-        deleteTimer = null
-        val toDelete = hiddenProfileAccess.withLock {
-            val toDelete = hiddenProfileIds.toList()
-            hiddenProfileIds.clear()
-            toDelete
-        }
-        withContext(Dispatchers.IO) {
-            ProfileManager.deleteProfiles(group.id, toDelete)
+    fun commit() {
+        runOnDefaultDispatcher {
+            deleteTimer?.cancel()
+            deleteTimer = null
+            val toDelete = hiddenProfileAccess.withLock {
+                val toDelete = hiddenProfileIds.toList()
+                hiddenProfileIds.clear()
+                toDelete
+            }
+            withContext(Dispatchers.IO) {
+                ProfileManager.deleteProfiles(group.id, toDelete)
+            }
         }
     }
 }
