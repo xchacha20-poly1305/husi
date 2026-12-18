@@ -42,7 +42,8 @@ internal class MieruSettingsViewModel : ProfileEditorViewModel<MieruBean>() {
                 username = username,
                 password = password,
                 mtu = mtu,
-                muxNumber = serverMuxNumber,
+                // A new profile inherits a base class default that is not a mieru level.
+                muxNumber = serverMuxNumber.takeIf { it in 0..4 } ?: 0,
                 trafficPattern = trafficPattern,
             )
         }

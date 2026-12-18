@@ -17,6 +17,24 @@ class MieruFmtTest {
     private fun Map<String, Any?>.firstProfile(): Map<String, Any?> =
         this["profiles"].asJsonList().first().asJsonMap()
 
+    private fun mieruUriOf(serverMuxNumber: Int): String = MieruBean().apply {
+        serverAddress = "example.com"
+        serverPort = 8080
+        username = "user"
+        password = "pass"
+        this.serverMuxNumber = serverMuxNumber
+    }.toUri()
+
+    private fun mieruProfileOf(serverMuxNumber: Int): Map<String, Any?> = MieruBean().apply {
+        serverAddress = "example.com"
+        serverPort = 8080
+        username = "user"
+        password = "secret"
+        protocol = MieruBean.PROTOCOL_TCP
+        this.serverMuxNumber = serverMuxNumber
+    }.also { it.initializeDefaultValues() }
+        .buildMieruConfig(port = 2080, logLevel = 0).toJsonMapKxs().firstProfile()
+
     @Test
     fun `parseMieru should parse url with all fields`() {
         val bean = parseMieru(FmtTestConstant.MIERU_URL)
@@ -44,6 +62,17 @@ class MieruFmtTest {
         val bean = parseMieru(FmtTestConstant.MIERU_TRAFFIC_PATTERN_URL)
 
         assertEquals(FmtTestConstant.MIERU_TRAFFIC_PATTERN_BASE64, bean.trafficPattern)
+    }
+
+    @Test
+    fun `parseMieru should read the mieru enum names of all multiplexing levels`() {
+        fun levelOf(link: String): Int = parseMieru(link).serverMuxNumber
+
+        assertEquals(4, levelOf("mierus://user:pass@example.com?multiplexing=MULTIPLEXING_OFF"))
+        assertEquals(0, levelOf("mierus://user:pass@example.com?multiplexing=MULTIPLEXING_DEFAULT"))
+        assertEquals(1, levelOf("mierus://user:pass@example.com?multiplexing=MULTIPLEXING_LOW"))
+        assertEquals(2, levelOf("mierus://user:pass@example.com?multiplexing=MULTIPLEXING_MIDDLE"))
+        assertEquals(3, levelOf("mierus://user:pass@example.com?multiplexing=MULTIPLEXING_HIGH"))
     }
 
     @Test
@@ -91,6 +120,14 @@ class MieruFmtTest {
     }
 
     @Test
+    fun `toUri should export every multiplexing level with the mieru enum name`() {
+        assertEquals(true, mieruUriOf(1).contains("multiplexing=MULTIPLEXING_LOW"))
+        assertEquals(true, mieruUriOf(2).contains("multiplexing=MULTIPLEXING_MIDDLE"))
+        assertEquals(true, mieruUriOf(3).contains("multiplexing=MULTIPLEXING_HIGH"))
+        assertEquals(true, mieruUriOf(4).contains("multiplexing=MULTIPLEXING_OFF"))
+    }
+
+    @Test
     fun `buildMieruConfig should map key fields to structured json`() {
         val bean = MieruBean().apply {
             serverAddress = "example.com"
@@ -132,6 +169,18 @@ class MieruFmtTest {
 
         val multiplexing = profile["multiplexing"].asJsonMap()
         assertEquals("MULTIPLEXING_HIGH", multiplexing["level"])
+    }
+
+    @Test
+    fun `buildMieruConfig should write the mieru enum name of every multiplexing level`() {
+        fun levelOf(serverMuxNumber: Int): Any? =
+            mieruProfileOf(serverMuxNumber)["multiplexing"].asJsonMap()["level"]
+
+        assertEquals("MULTIPLEXING_LOW", levelOf(1))
+        assertEquals("MULTIPLEXING_MIDDLE", levelOf(2))
+        assertEquals("MULTIPLEXING_HIGH", levelOf(3))
+        assertEquals("MULTIPLEXING_OFF", levelOf(4))
+        assertNull(mieruProfileOf(0)["multiplexing"])
     }
 
     @Test
