@@ -1,9 +1,13 @@
 package fr.husi.ui.remote
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import fr.husi.compose.safeDrawingInsets
 import fr.husi.core.remote.RemoteSessionState
 import fr.husi.remote.RemoteState
@@ -29,6 +33,9 @@ internal fun RemoteMenu(groupCount: Int, dismiss: () -> Unit) {
         },
         onDismiss = dismiss,
     )
+    if (groupCount > 1) {
+        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+    }
 }
 
 @Composable

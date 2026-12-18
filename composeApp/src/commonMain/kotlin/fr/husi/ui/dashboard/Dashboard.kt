@@ -668,7 +668,6 @@ private fun CapsuleActionsScope.DashboardPageOverflowMenu(
                 onDismissRequest = dismiss,
             ) {
                 targetMenu(2, dismiss)
-                Spacer(modifier = Modifier.height(MenuDefaults.GroupSpacing))
                 DropdownMenuGroup(
                     shapes = MenuDefaults.groupShape(1, 2),
                 ) {

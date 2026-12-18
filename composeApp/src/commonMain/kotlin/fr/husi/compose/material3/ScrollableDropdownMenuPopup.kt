@@ -2,6 +2,7 @@ package fr.husi.compose.material3
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuPopup
@@ -33,7 +34,8 @@ fun ScrollableDropdownMenuPopup(
         onDismissRequest = onDismissRequest,
         modifier = modifier
             .heightIn(max = maxHeight)
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(rememberScrollState())
+            .padding(top = 4.dp, bottom = 8.dp),
         content = content,
     )
 }
