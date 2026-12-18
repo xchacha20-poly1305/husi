@@ -78,6 +78,9 @@ object SingBoxOptions {
     const val ACTION_HIJACK_DNS = "hijack-dns"
     const val ACTION_SNIFF = "sniff"
     const val ACTION_RESOLVE = "resolve"
+    const val ACTION_PREDEFINED = "predefined"
+
+    const val RCODE_NOERROR = "NOERROR"
 
     const val LOGICAL_OR = "or"
     const val LOGICAL_AND = "and"

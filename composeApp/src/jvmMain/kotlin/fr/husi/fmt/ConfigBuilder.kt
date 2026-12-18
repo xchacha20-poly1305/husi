@@ -1677,6 +1677,14 @@ suspend fun buildConfig(
                         inet6_range = fakeDNSRange6
                     },
                 )
+                // HTTPS/SVCB answers carry real IP hints that bypass FakeIP.
+                dns!!.rules!!.add(
+                    DNSRule_Default().apply {
+                        query_type = mutableListOf("HTTPS", "SVCB")
+                        action = SingBoxOptions.ACTION_PREDEFINED
+                        rcode = SingBoxOptions.RCODE_NOERROR
+                    }.asKxsMap(),
+                )
                 dns!!.rules!!.add(
                     DNSRule_Default().apply {
                         inbound = mutableListOf(TAG_TUN)

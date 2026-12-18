@@ -2536,6 +2536,33 @@ class ConfigBuilderTest : HusiKoinTest() {
         }
 
     @Test
+    fun `buildConfig should answer HTTPS and SVCB queries empty only with fake DNS`() =
+        runBlocking {
+            val group = ProxyGroup(name = "group").applyDefaultValues()
+            group.id = SagerDatabase.groupDao.createGroup(group)
+            val proxy = createSocksProxy(
+                groupId = group.id,
+                order = 1,
+                name = "main",
+                host = "1.1.1.1",
+                port = 1080,
+            )
+
+            suspend fun svcbRule() = parseDnsRules(buildConfig(proxy)).firstOrNull {
+                it["query_type"]?.jsonArray?.map { item -> item.jsonPrimitive.content } ==
+                    listOf("HTTPS", "SVCB")
+            }
+
+            DataStore.enableFakeDns.set(false)
+            assertEquals(null, svcbRule())
+
+            DataStore.enableFakeDns.set(true)
+            val rule = svcbRule()!!
+            assertEquals(SingBoxOptions.ACTION_PREDEFINED, rule["action"]?.jsonPrimitive?.content)
+            assertEquals(SingBoxOptions.RCODE_NOERROR, rule["rcode"]?.jsonPrimitive?.content)
+        }
+
+    @Test
     fun `buildConfig should keep response-based DNS rules un-raced with two remotes`() =
         runBlocking {
             disableFakeDns()
