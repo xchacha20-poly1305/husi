@@ -24,7 +24,6 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
 import fr.husi.bg.BackendState
 import fr.husi.bg.Executable
 import fr.husi.bg.ServiceAlert
@@ -311,7 +310,7 @@ private fun MainScreenContent(
             LocalNavigator provides navigator,
             LocalSnackbarEmitter provides snackbarEmitter,
         ) {
-            NavDisplay(
+            AppNavDisplay(
                 backStack = backStack,
                 onBack = navigator::popBackStack,
                 entryDecorators = listOf(
