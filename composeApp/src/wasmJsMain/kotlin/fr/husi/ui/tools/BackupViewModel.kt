@@ -209,7 +209,7 @@ internal class BackupViewModel(
                     storageKeyState.setTextAndPlaceCursorAtEnd(storageKeyPreference.get())
                 }
                 if (willImportServers) {
-                    remote.replaceServers(content.servers)
+                    val _ = remote.replaceServers(content.servers)
                 }
                 onSuccess()
             } catch (failure: Exception) {

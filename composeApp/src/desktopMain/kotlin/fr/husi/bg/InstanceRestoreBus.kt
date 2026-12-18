@@ -9,10 +9,10 @@ import kotlinx.coroutines.flow.SharedFlow
  */
 object InstanceRestoreBus {
 
-    private val restoreEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val restores: SharedFlow<Unit> = restoreEvents
+    val restores: SharedFlow<Unit>
+        field = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     fun fire() {
-        restoreEvents.tryEmit(Unit)
+        restores.tryEmit(Unit)
     }
 }

@@ -61,6 +61,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -247,7 +248,7 @@ private fun ScannerScreen(
             throw e
         } catch (e: Exception) {
             Logs.w("Failed to start the QR scanner camera", e)
-            snackbarHostState.showAndDismissOld(
+            val _ = snackbarHostState.showAndDismissOld(
                 message = e.readableMessage,
                 withDismissAction = true,
             )
@@ -266,7 +267,7 @@ private fun ScannerScreen(
                 }
 
                 is ScannerUiEvent.Snakebar -> {
-                    snackbarHostState.showAndDismissOld(
+                    val _ = snackbarHostState.showAndDismissOld(
                         message = repository.getStringOrRes(event.message),
                         withDismissAction = true,
                     )
@@ -560,7 +561,7 @@ private fun QrFinderOverlay(
         val startX = box.left + 8f
         val endX = box.right - 8f
 
-        val brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+        val brush = Brush.horizontalGradient(
             0f to lineColor.copy(alpha = 0f),
             0.3f to lineColor.copy(alpha = 0.6f),
             0.5f to lineColor,

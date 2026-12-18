@@ -70,7 +70,7 @@ class RemoteServerEditViewModel(
         }
         val name = state.name.ifBlank { normalized }
         viewModelScope.launch {
-            remoteControl.upsertServer(
+            val _ = remoteControl.upsertServer(
                 RemoteServer(
                     id = if (state.isNew) 0L else serverId,
                     name = name,

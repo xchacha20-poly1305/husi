@@ -1,3 +1,4 @@
+import dev.detekt.gradle.Detekt
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.INT
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
@@ -5,6 +6,7 @@ import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.gradle.jvm.tasks.Jar
 import org.jetbrains.kotlin.gradle.ExperimentalJsTestDsl
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
@@ -17,6 +19,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.aboutlibraries)
     alias(libs.plugins.buildkonfig)
+    alias(libs.plugins.detekt)
 }
 
 val packageNameProvider = requireMetadata("PACKAGE_NAME")
@@ -361,6 +364,20 @@ dependencies {
         ghosttyWasm.name,
         "io.github.xchacha20-poly1305:libghostty:${libs.versions.libghostty.get()}:ghostty-vt@wasm",
     )
+    add("detektPlugins", project(":lint-rules"))
+}
+
+detekt {
+    config.from(rootProject.layout.projectDirectory.file("config/detekt/detekt.yml"))
+    buildUponDefaultConfig = false
+}
+
+val detektGeneratedDir = layout.buildDirectory.dir("generated")
+tasks.withType<Detekt>().configureEach {
+    val generatedPath = detektGeneratedDir.get().asFile.toPath()
+    exclude { element ->
+        element.file.toPath().startsWith(generatedPath)
+    }
 }
 
 val prepareWebResources = tasks.register<Sync>("prepareWebResources") {
@@ -373,9 +390,16 @@ val prepareWebResources = tasks.register<Sync>("prepareWebResources") {
 }
 
 kotlin {
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    returnValueCheckerMode = ReturnValueCheckerMode.Full
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    returnValueCheckerModeForTests = ReturnValueCheckerMode.Disabled
+
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
         freeCompilerArgs.add("-Xname-based-destructuring=complete")
+        freeCompilerArgs.add("-Xwarning-level=RETURN_VALUE_NOT_USED:error")
+        freeCompilerArgs.add("-Xwarning-level=RETURN_VALUE_NOT_USED_COERCION:error")
         optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
         optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
     }
@@ -799,6 +823,16 @@ tasks.withType<AbstractCopyTask>().matching {
     it.name.startsWith("wasmJsBrowser") && it.name.endsWith("Distribution")
 }.configureEach {
     exclude("browser.js", "index.template.html", "loading-indicator.js", "loading-indicator.css")
+}
+
+val checkDuplicateStrings = tasks.register<CheckDuplicateStringsTask>("checkDuplicateStrings") {
+    group = "verification"
+    description = "Checks for duplicate English string resources across Compose Resources."
+    stringResourceFiles.from(
+        fileTree(layout.projectDirectory.dir("src")) {
+            include("*/composeResources/values/strings.xml")
+        },
+    )
 }
 
 val webZip = tasks.register<Zip>("webZip") {

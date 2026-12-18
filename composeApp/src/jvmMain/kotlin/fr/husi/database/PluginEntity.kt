@@ -1,5 +1,6 @@
 package fr.husi.database
 
+import androidx.room3.Dao as RoomDao
 import androidx.room3.Entity
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
@@ -13,7 +14,7 @@ class PluginEntity(
     var path: String = "",
 ) {
 
-    @androidx.room3.Dao
+    @RoomDao
     interface Dao {
 
         @Query("SELECT * FROM plugins")

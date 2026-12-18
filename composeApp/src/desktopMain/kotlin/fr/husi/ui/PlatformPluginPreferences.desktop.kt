@@ -231,7 +231,7 @@ private fun PluginPathDialog(
 
 private suspend fun upsertPlugin(pluginId: String, plugin: PluginEntity?) {
     if (plugin == null) {
-        SagerDatabase.pluginDao.delete(pluginId)
+        val _ = SagerDatabase.pluginDao.delete(pluginId)
     } else {
         SagerDatabase.pluginDao.upsert(plugin)
     }

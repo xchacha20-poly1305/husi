@@ -179,25 +179,29 @@ internal class AppManagerViewModel(
         }
     }
 
-    fun setProxyMode(mode: ProxyMode) = viewModelScope.launch {
-        when (mode) {
-            ProxyMode.DISABLED -> {
-                DataStore.proxyApps.set(false)
-                uiState.update { it.copy(mode = mode) }
-                uiEvent.emit(AppManagerUiEvent.Finish)
-                return@launch
-            }
+    fun setProxyMode(mode: ProxyMode) {
+        viewModelScope.launch {
+            when (mode) {
+                ProxyMode.DISABLED -> {
+                    DataStore.proxyApps.set(false)
+                    uiState.update {
+                        it.copy(mode = mode)
+                    }
+                    uiEvent.emit(AppManagerUiEvent.Finish)
+                    return@launch
+                }
 
-            ProxyMode.BYPASS -> {
-                DataStore.proxyApps.set(true)
-                DataStore.bypassMode.set(true)
-            }
+                ProxyMode.BYPASS -> {
+                    DataStore.proxyApps.set(true)
+                    DataStore.bypassMode.set(true)
+                }
 
-            ProxyMode.PROXY -> {
-                DataStore.proxyApps.set(true)
-                DataStore.bypassMode.set(false)
+                ProxyMode.PROXY -> {
+                    DataStore.proxyApps.set(true)
+                    DataStore.bypassMode.set(false)
+                }
             }
+            uiState.update { it.copy(mode = mode) }
         }
-        uiState.update { it.copy(mode = mode) }
     }
 }

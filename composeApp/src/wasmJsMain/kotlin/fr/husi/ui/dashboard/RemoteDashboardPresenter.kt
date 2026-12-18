@@ -196,7 +196,7 @@ internal class RemoteDashboardPresenter(
     override suspend fun initialize(isConnected: Boolean) {
         if (!isConnected) selected = null
         paused = null
-        prepareTests()
+        val _ = prepareTests()
     }
 
     private fun prepareTests(): CoroutineScope? {
@@ -322,9 +322,11 @@ internal class RemoteDashboardPresenter(
         urlTestingTags[tag] = (urlTestingTags[tag] ?: 0) + 1
         try {
             if (session.backend == RemoteBackend.CLASH) {
-                session.testDelay(tag)
+                val _ = session.testDelay(tag)
             } else {
-                remoteUrlTest.test(tag) { session.testDelay(tag) }
+                remoteUrlTest.test(tag) {
+                    val _ = session.testDelay(tag)
+                }
             }
         } catch (failure: CancellationException) {
             throw failure

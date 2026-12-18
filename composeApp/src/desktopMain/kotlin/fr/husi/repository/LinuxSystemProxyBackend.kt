@@ -15,11 +15,15 @@ internal class LinuxSystemProxyBackend(
     private val findExecutable: (String) -> PlatformFile? = ::resolveOnPath,
 ) : SystemProxyBackend {
     override suspend fun enable(host: String, port: Int) {
-        linuxProxyEnableCommands(detectTools(), host, port).forEach(runner::run)
+        linuxProxyEnableCommands(detectTools(), host, port).forEach {
+            val _ = runner.run(it)
+        }
     }
 
     override suspend fun disable() {
-        linuxProxyDisableCommands(detectTools()).forEach(runner::run)
+        linuxProxyDisableCommands(detectTools()).forEach {
+            val _ = runner.run(it)
+        }
     }
 
     private fun detectTools(): LinuxProxyTools {

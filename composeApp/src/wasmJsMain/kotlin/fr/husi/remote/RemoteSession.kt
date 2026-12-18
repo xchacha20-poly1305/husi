@@ -62,10 +62,12 @@ internal abstract class RemoteSession {
 internal fun CoroutineScope.observeWhile(
     enabled: Flow<Boolean>,
     block: suspend CoroutineScope.() -> Unit,
-) = launch {
-    enabled.distinctUntilChanged().collectLatest { active ->
-        if (active) {
-            supervisorScope(block)
+) {
+    launch {
+        enabled.distinctUntilChanged().collectLatest { active ->
+            if (active) {
+                supervisorScope(block)
+            }
         }
     }
 }

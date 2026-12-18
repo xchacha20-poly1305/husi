@@ -107,21 +107,24 @@ internal abstract class ProfileEditorViewModel<T : AbstractBean> : ViewModel() {
         }
     }
 
-    fun delete() = runOnIoDispatcher {
-        ProfileManager.deleteProfile(proxyEntity.groupId, editingId)
+    fun delete() {
+        runOnIoDispatcher {
+            ProfileManager.deleteProfile(proxyEntity.groupId, editingId)
+        }
     }
 
+    @IgnorableReturnValue
     fun save() = runOnIoDispatcher {
         if (isNew) {
             val editingGroup = DataStore.selectedGroupForImport()
             DataStore.selectedGroup.set(editingGroup)
             val bean = createBean()
             bean.loadFromUiState()
-            ProfileManager.createProfile(editingGroup, bean)
+            val _ = ProfileManager.createProfile(editingGroup, bean)
             return@runOnIoDispatcher
         }
         bean.loadFromUiState()
-        proxyEntity.putBean(bean)
+        val _ = proxyEntity.putBean(bean)
         ProfileManager.updateProfile(proxyEntity)
     }
 
@@ -133,11 +136,13 @@ internal abstract class ProfileEditorViewModel<T : AbstractBean> : ViewModel() {
             }
     }
 
-    fun move(to: Long) = runOnIoDispatcher {
-        val from = proxyEntity.groupId
-        proxyEntity.groupId = to
-        ProfileManager.updateProfile(proxyEntity)
-        DataStore.selectedGroup.set(to)
+    fun move(to: Long) {
+        runOnIoDispatcher {
+            val from = proxyEntity.groupId
+            proxyEntity.groupId = to
+            ProfileManager.updateProfile(proxyEntity)
+            DataStore.selectedGroup.set(to)
+        }
     }
 
     abstract fun setCustomConfig(config: String)

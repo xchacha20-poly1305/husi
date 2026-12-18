@@ -56,7 +56,7 @@ class TaildropShareActivity : ComposeActivity() {
                     onDismiss = ::finish,
                     onSelect = { endpoint, peer ->
                         val sources = shared.mapNotNull { item -> item.open(contentResolver) }
-                        sendManager.send(endpoint.endpointTag, peer.stableId, peer.displayName, sources)
+                        val _ = sendManager.send(endpoint.endpointTag, peer.stableId, peer.displayName, sources)
                     },
                     onCancelSession = sendManager::cancel,
                     onDismissSession = sendManager::dismiss,

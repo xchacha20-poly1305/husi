@@ -69,7 +69,7 @@ fun TailscalePeerScreen(
     val filePicker = rememberFilePickerLauncher(mode = FileKitMode.Multiple()) { files ->
         val currentPeer = viewModel.uiState.value.peer ?: return@rememberFilePickerLauncher
         if (files.isNullOrEmpty()) return@rememberFilePickerLauncher
-        sendManager.send(
+        val _ = sendManager.send(
             tag = endpointTag,
             peerStableId = currentPeer.stableId,
             peerName = currentPeer.displayName,
@@ -81,7 +81,7 @@ fun TailscalePeerScreen(
         onDragStateChange = { dragging = it },
         onDrop = { sources ->
             val currentPeer = viewModel.uiState.value.peer ?: return@taildropDropTarget
-            sendManager.send(
+            val _ = sendManager.send(
                 tag = endpointTag,
                 peerStableId = currentPeer.stableId,
                 peerName = currentPeer.displayName,
@@ -104,7 +104,7 @@ fun TailscalePeerScreen(
             onConnect = { login ->
                 showSSHLogin = false
                 scope.launch { TailscaleSSHLogins.put(peer.stableId, login) }
-                sshManager.open(
+                val _ = sshManager.open(
                     TailscaleSSHTarget(
                         endpointTag = endpointTag,
                         peerStableId = peer.stableId,

@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable as KxsSerializable
 import fr.husi.fmt.BeanConverters
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
+import kotlin.math.abs
 
 @KxsSerializable
 class ChainBean : InternalBean() {
@@ -26,7 +27,7 @@ class ChainBean : InternalBean() {
 
     override fun displayName(): String {
         if (name.isEmpty()) {
-            return "Chain ${kotlin.math.abs(hashCode())}"
+            return "Chain ${abs(hashCode())}"
         }
         return name
     }
@@ -42,8 +43,8 @@ class ChainBean : InternalBean() {
     override fun deserialize(input: BinaryInput) {
         val version = input.readInt()
         if (version < 1) {
-            input.readString()
-            input.readInt()
+            val _ = input.readString()
+            val _ = input.readInt()
         }
         val length = input.readInt()
         val proxies = ArrayList<Long>(length)

@@ -2,6 +2,7 @@ package fr.husi.database.preference
 
 import android.os.Parcel
 import android.os.Parcelable
+import androidx.room3.Dao as RoomDao
 import androidx.room3.Entity
 import androidx.room3.Ignore
 import androidx.room3.Insert
@@ -36,7 +37,7 @@ class KeyValuePair() : Parcelable {
         }
     }
 
-    @androidx.room3.Dao
+    @RoomDao
     interface Dao {
 
         @Query("SELECT * FROM `KeyValuePair`")

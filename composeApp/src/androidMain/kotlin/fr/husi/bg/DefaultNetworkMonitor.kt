@@ -137,7 +137,7 @@ object DefaultNetworkMonitor {
     ): Boolean {
         if (lease.isClosed) return true
         if (newNetwork == null) {
-            lease.use {
+            val _ = lease.use {
                 val _ = runCatching {
                     it.updateDefaultInterface("", -1)
                 }
@@ -152,7 +152,7 @@ object DefaultNetworkMonitor {
         } catch (_: Exception) {
             return false
         }
-        lease.use {
+        val _ = lease.use {
             val _ = runCatching {
                 it.updateDefaultInterface(interfaceName, interfaceIndex)
             }

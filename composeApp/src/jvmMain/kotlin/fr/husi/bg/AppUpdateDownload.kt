@@ -39,7 +39,7 @@ suspend fun downloadAppUpdate(
         it.createDirectories()
     }
     targetDir.listFilesOrNull()?.forEach {
-        it.deleteBlocking()
+        val _ = it.deleteBlocking()
     }
     val targetFile = targetDir.resolve(assetName)
 
@@ -60,14 +60,14 @@ suspend fun downloadAppUpdate(
     val downloadedSize = targetFile.size().fastCoerceAtLeast(0)
     val expectedSize = info.sizeBytes
     if (downloadedSize == 0L || (expectedSize > 0L && downloadedSize != expectedSize)) {
-        targetFile.deleteBlocking()
+        val _ = targetFile.deleteBlocking()
         throw AppUpdateSizeMismatch(expectedSize, downloadedSize)
     }
 
     info.sha256?.let { expectedHash ->
         val downloadedHash = targetFile.sha256Hex()
         if (!downloadedHash.equals(expectedHash, ignoreCase = true)) {
-            targetFile.deleteBlocking()
+            val _ = targetFile.deleteBlocking()
             throw AppUpdateChecksumMismatch(expectedHash, downloadedHash)
         }
     }

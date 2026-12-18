@@ -62,7 +62,7 @@ fun initPlugins(
         chain.entries.forEach { [port, profile] ->
             val shouldProtect = port in metadata.protectedPluginPorts
             val bean = profile.requireBean()
-            resolvePluginExecutable(bean)
+            val _ = resolvePluginExecutable(bean)
             when (bean) {
                 is MieruBean -> {
                     pluginConfigs[port] = PluginConfig(profile.type, bean.buildMieruConfig(port, logLevel))

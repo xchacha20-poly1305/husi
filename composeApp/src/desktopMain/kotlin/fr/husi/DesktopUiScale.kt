@@ -103,6 +103,6 @@ private fun X11Library.readResourceDatabase(): String? {
     return try {
         XResourceManagerString(display).orEmpty()
     } finally {
-        XCloseDisplay(display)
+        val _ = XCloseDisplay(display)
     }
 }

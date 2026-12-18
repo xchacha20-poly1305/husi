@@ -725,7 +725,7 @@ private class ApiTailscaleTaildropGetCommand : ApiTailscaleCommandBase("get") {
                 val _ = runCatching {
                     outputStream.close()
                 }
-                PlatformFile(outputPath).deleteBlocking()
+                val _ = PlatformFile(outputPath).deleteBlocking()
             }
             throw e
         }

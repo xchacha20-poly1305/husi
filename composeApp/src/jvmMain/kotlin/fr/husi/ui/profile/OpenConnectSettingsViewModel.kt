@@ -38,12 +38,11 @@ internal data class OpenConnectUiState(
 internal class OpenConnectSettingsViewModel : ProfileEditorViewModel<OpenConnectBean>() {
 
     override fun createBean() = OpenConnectBean().applyDefaultValues()
-    private val mutableUiState = MutableStateFlow(OpenConnectUiState())
-
-    override val uiState: StateFlow<OpenConnectUiState> = mutableUiState
+    override val uiState: StateFlow<OpenConnectUiState>
+        field = MutableStateFlow(OpenConnectUiState())
 
     override suspend fun OpenConnectBean.writeToUiState() {
-        mutableUiState.update {
+        uiState.update {
             it.copy(
                 customConfig = customConfigJson,
                 customOutbound = customOutboundJson,
@@ -99,94 +98,94 @@ internal class OpenConnectSettingsViewModel : ProfileEditorViewModel<OpenConnect
     }
 
     override fun setCustomConfig(config: String) {
-        mutableUiState.update { it.copy(customConfig = config) }
+        uiState.update { it.copy(customConfig = config) }
     }
 
     override fun setCustomOutbound(outbound: String) {
-        mutableUiState.update { it.copy(customOutbound = outbound) }
+        uiState.update { it.copy(customOutbound = outbound) }
     }
 
     fun setName(value: String) {
-        mutableUiState.update { it.copy(name = value) }
+        uiState.update { it.copy(name = value) }
     }
 
     fun setServer(value: String) {
-        mutableUiState.update { it.copy(server = value) }
+        uiState.update { it.copy(server = value) }
     }
 
     fun setFlavor(value: String) {
-        mutableUiState.update { it.copy(flavor = value) }
+        uiState.update { it.copy(flavor = value) }
     }
 
     fun setUsername(value: String) {
-        mutableUiState.update { it.copy(username = value) }
+        uiState.update { it.copy(username = value) }
     }
 
     fun setPassword(value: String) {
-        mutableUiState.update { it.copy(password = value) }
+        uiState.update { it.copy(password = value) }
     }
 
     fun setAuthGroup(value: String) {
-        mutableUiState.update { it.copy(authGroup = value) }
+        uiState.update { it.copy(authGroup = value) }
     }
 
     fun clearFormEntries() {
-        mutableUiState.update { it.copy(formEntries = emptyList()) }
+        uiState.update { it.copy(formEntries = emptyList()) }
     }
 
     fun setReportedOS(value: String) {
-        mutableUiState.update { it.copy(reportedOS = value) }
+        uiState.update { it.copy(reportedOS = value) }
     }
 
     fun setUserAgent(value: String) {
-        mutableUiState.update { it.copy(userAgent = value) }
+        uiState.update { it.copy(userAgent = value) }
     }
 
     fun setLocalHostname(value: String) {
-        mutableUiState.update { it.copy(localHostname = value) }
+        uiState.update { it.copy(localHostname = value) }
     }
 
     fun setAllowInsecureCrypto(allow: Boolean) {
-        mutableUiState.update { it.copy(allowInsecureCrypto = allow) }
+        uiState.update { it.copy(allowInsecureCrypto = allow) }
     }
 
     fun setTlsInsecure(value: Boolean) {
-        mutableUiState.update { it.copy(tlsInsecure = value) }
+        uiState.update { it.copy(tlsInsecure = value) }
     }
 
     fun setTlsServerName(value: String) {
-        mutableUiState.update { it.copy(tlsServerName = value) }
+        uiState.update { it.copy(tlsServerName = value) }
     }
 
     fun setTlsPeerFingerprint(value: String) {
-        mutableUiState.update { it.copy(tlsPeerFingerprint = value) }
+        uiState.update { it.copy(tlsPeerFingerprint = value) }
     }
 
     fun setCertificateAuthority(value: String) {
-        mutableUiState.update { it.copy(certificateAuthority = value) }
+        uiState.update { it.copy(certificateAuthority = value) }
     }
 
     fun setClientCertificate(value: String) {
-        mutableUiState.update { it.copy(clientCertificate = value) }
+        uiState.update { it.copy(clientCertificate = value) }
     }
 
     fun setClientKey(value: String) {
-        mutableUiState.update { it.copy(clientKey = value) }
+        uiState.update { it.copy(clientKey = value) }
     }
 
     fun setClientKeyPassword(value: String) {
-        mutableUiState.update { it.copy(clientKeyPassword = value) }
+        uiState.update { it.copy(clientKeyPassword = value) }
     }
 
     fun setMcaCertificate(value: String) {
-        mutableUiState.update { it.copy(mcaCertificate = value) }
+        uiState.update { it.copy(mcaCertificate = value) }
     }
 
     fun setMcaKey(value: String) {
-        mutableUiState.update { it.copy(mcaKey = value) }
+        uiState.update { it.copy(mcaKey = value) }
     }
 
     fun setMcaKeyPassword(value: String) {
-        mutableUiState.update { it.copy(mcaKeyPassword = value) }
+        uiState.update { it.copy(mcaKeyPassword = value) }
     }
 }

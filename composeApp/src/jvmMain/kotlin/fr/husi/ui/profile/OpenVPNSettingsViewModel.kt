@@ -38,12 +38,11 @@ internal data class OpenVPNUiState(
 
 internal class OpenVPNSettingsViewModel : ProfileEditorViewModel<OpenVPNBean>() {
     override fun createBean() = OpenVPNBean().applyDefaultValues()
-    private val mutableUiState = MutableStateFlow(OpenVPNUiState())
-
-    override val uiState: StateFlow<OpenVPNUiState> = mutableUiState
+    override val uiState: StateFlow<OpenVPNUiState>
+        field = MutableStateFlow(OpenVPNUiState())
 
     override suspend fun OpenVPNBean.writeToUiState() {
-        mutableUiState.update {
+        uiState.update {
             it.copy(
                 customConfig = customConfigJson,
                 customOutbound = customOutboundJson,
@@ -103,75 +102,75 @@ internal class OpenVPNSettingsViewModel : ProfileEditorViewModel<OpenVPNBean>() 
     }
 
     override fun setCustomConfig(config: String) {
-        mutableUiState.update { it.copy(customConfig = config) }
+        uiState.update { it.copy(customConfig = config) }
     }
 
     override fun setCustomOutbound(outbound: String) {
-        mutableUiState.update { it.copy(customOutbound = outbound) }
+        uiState.update { it.copy(customOutbound = outbound) }
     }
 
     fun setName(value: String) {
-        mutableUiState.update { it.copy(name = value) }
+        uiState.update { it.copy(name = value) }
     }
 
     fun setAddress(value: String) {
-        mutableUiState.update { it.copy(address = value) }
+        uiState.update { it.copy(address = value) }
     }
 
     fun setPort(value: Int) {
-        mutableUiState.update { it.copy(port = value) }
+        uiState.update { it.copy(port = value) }
     }
 
     fun setNetwork(value: String) {
-        mutableUiState.update { it.copy(network = value) }
+        uiState.update { it.copy(network = value) }
     }
 
     fun setUsername(value: String) {
-        mutableUiState.update { it.copy(username = value) }
+        uiState.update { it.copy(username = value) }
     }
 
     fun setPassword(value: String) {
-        mutableUiState.update { it.copy(password = value) }
+        uiState.update { it.copy(password = value) }
     }
 
     fun setCipher(value: String) {
-        mutableUiState.update { it.copy(cipher = value) }
+        uiState.update { it.copy(cipher = value) }
     }
 
     fun setCertificate(value: String) {
-        mutableUiState.update { it.copy(certificate = value) }
+        uiState.update { it.copy(certificate = value) }
     }
 
     fun setClientCertificate(value: String) {
-        mutableUiState.update { it.copy(clientCertificate = value) }
+        uiState.update { it.copy(clientCertificate = value) }
     }
 
     fun setClientKey(value: String) {
-        mutableUiState.update { it.copy(clientKey = value) }
+        uiState.update { it.copy(clientKey = value) }
     }
 
     fun setServerName(value: String) {
-        mutableUiState.update { it.copy(serverName = value) }
+        uiState.update { it.copy(serverName = value) }
     }
 
     fun setServerNameType(value: String) {
-        mutableUiState.update { it.copy(serverNameType = value) }
+        uiState.update { it.copy(serverNameType = value) }
     }
 
     fun setPeerFingerprint(value: String) {
-        mutableUiState.update { it.copy(peerFingerprint = value) }
+        uiState.update { it.copy(peerFingerprint = value) }
     }
 
     fun setRemoteCertificateKU(value: String) {
-        mutableUiState.update { it.copy(remoteCertificateKU = value) }
+        uiState.update { it.copy(remoteCertificateKU = value) }
     }
 
     fun setRemoteCertificateEKU(value: String) {
-        mutableUiState.update { it.copy(remoteCertificateEKU = value) }
+        uiState.update { it.copy(remoteCertificateEKU = value) }
     }
 
     fun setControlWrapType(value: String) {
-        mutableUiState.update {
+        uiState.update {
             it.copy(
                 controlWrapType = value,
                 controlWrapDirection = it.controlWrapDirection.takeIf { value == "tls_auth" }.orEmpty(),
@@ -180,30 +179,30 @@ internal class OpenVPNSettingsViewModel : ProfileEditorViewModel<OpenVPNBean>() 
     }
 
     fun setControlWrapKey(value: String) {
-        mutableUiState.update { it.copy(controlWrapKey = value) }
+        uiState.update { it.copy(controlWrapKey = value) }
     }
 
     fun setControlWrapDirection(value: String) {
-        mutableUiState.update { it.copy(controlWrapDirection = value) }
+        uiState.update { it.copy(controlWrapDirection = value) }
     }
 
     fun setDataCiphers(value: String) {
-        mutableUiState.update { it.copy(dataCiphers = value) }
+        uiState.update { it.copy(dataCiphers = value) }
     }
 
     fun setAuth(value: String) {
-        mutableUiState.update { it.copy(auth = value) }
+        uiState.update { it.copy(auth = value) }
     }
 
     fun setCompression(value: String) {
-        mutableUiState.update { it.copy(compression = value) }
+        uiState.update { it.copy(compression = value) }
     }
 
     fun setRedirectGateway(enabled: Boolean) {
-        mutableUiState.update { it.copy(redirectGateway = enabled) }
+        uiState.update { it.copy(redirectGateway = enabled) }
     }
 
     fun setMtu(value: Int) {
-        mutableUiState.update { it.copy(mtu = value) }
+        uiState.update { it.copy(mtu = value) }
     }
 }

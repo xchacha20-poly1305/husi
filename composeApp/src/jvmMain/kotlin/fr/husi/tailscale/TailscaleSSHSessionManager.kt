@@ -175,7 +175,7 @@ class TailscaleSSHSessionManager(
     /** Opens another session to the peer and with the login of [sessionId]. */
     fun duplicate(sessionId: Long) {
         val session = state.value.sessions.firstOrNull { it.id == sessionId } ?: return
-        open(session.target)
+        val _ = open(session.target)
     }
 
     private suspend fun runSession(session: TailscaleSSHSession, coreTarget: CoreTarget?) {

@@ -194,7 +194,7 @@ internal fun AssetsScreen(
                     archive.write(file)
                     unpackArchive(archive, geoDir)
                 } finally {
-                    archive.deleteBlocking()
+                    val _ = archive.deleteBlocking()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -206,7 +206,7 @@ internal fun AssetsScreen(
             for (name in listOf("geosite", "geoip")) {
                 val versionFile = assetsDir.resolve("$name.version.txt")
                 if (versionFile.isRegularFile()) {
-                    versionFile.deleteBlocking()
+                    val _ = versionFile.deleteBlocking()
                 }
                 versionFile.writeString("Custom")
             }

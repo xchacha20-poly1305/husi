@@ -67,7 +67,7 @@ object SubscriptionAutoUpdateRunner {
         for (profile in dueSubscriptions(subscriptions, nowSeconds)) {
             Logs.d("auto update: updating ${profile.displayName()}")
             onBeforeUpdate(profile)
-            GroupUpdater.executeUpdate(profile, false)
+            val _ = GroupUpdater.executeUpdate(profile, false)
         }
     }
 

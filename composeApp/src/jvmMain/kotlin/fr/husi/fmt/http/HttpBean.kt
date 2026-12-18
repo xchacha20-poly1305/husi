@@ -73,7 +73,7 @@ class HttpBean : StandardV2RayBean() {
             headers = input.readString()
         }
         if (version == 2) {
-            input.readBoolean() // removed udpOverTcp
+            val _ = input.readBoolean() // removed udpOverTcp
         }
         if (version >= 3) {
             httpVersion = input.readInt()

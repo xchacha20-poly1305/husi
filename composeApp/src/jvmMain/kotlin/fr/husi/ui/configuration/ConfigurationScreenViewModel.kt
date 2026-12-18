@@ -249,11 +249,13 @@ class ConfigurationScreenViewModel(
         ProfileManager.getProfile(proxyId)?.groupId
     }
 
-    fun scrollToProxy(proxyId: Long) = viewModelScope.launch {
-        val group = withContext(Dispatchers.IO) {
-            ProfileManager.getProfile(proxyId)?.groupId
-        } ?: return@launch
-        childViewModels[group]?.scrollToProxy(proxyId, true)
+    fun scrollToProxy(proxyId: Long) {
+        viewModelScope.launch {
+            val group = withContext(Dispatchers.IO) {
+                ProfileManager.getProfile(proxyId)?.groupId
+            } ?: return@launch
+            childViewModels[group]?.scrollToProxy(proxyId, true)
+        }
     }
 
     private var testJob: Job? = null
@@ -502,28 +504,30 @@ class ConfigurationScreenViewModel(
     private val profileAccess = Mutex()
     private val reloadAccess = Mutex()
 
-    fun onProfileSelect(new: Long) = viewModelScope.launch {
-        var lastSelected: Long
-        var updated: Boolean
-        profileAccess.withLock {
-            lastSelected = DataStore.selectedProxy.get()
-            updated = new != lastSelected
-            DataStore.selectedProxy.set(new)
-        }
-        if (updated) {
-            if (DataStore.serviceState.canStop && reloadAccess.tryLock()) {
-                resolveRepository().reloadService()
-                reloadAccess.unlock()
+    fun onProfileSelect(new: Long) {
+        viewModelScope.launch {
+            var lastSelected: Long
+            var updated: Boolean
+            profileAccess.withLock {
+                lastSelected = DataStore.selectedProxy.get()
+                updated = new != lastSelected
+                DataStore.selectedProxy.set(new)
             }
-        } else if (resolveRepository().isTv) {
-            if (DataStore.serviceState.started) {
-                resolveRepository().stopService()
-            } else {
-                resolveRepository().startService()
+            if (updated) {
+                if (DataStore.serviceState.canStop && reloadAccess.tryLock()) {
+                    resolveRepository().reloadService()
+                    reloadAccess.unlock()
+                }
+            } else if (resolveRepository().isTv) {
+                if (DataStore.serviceState.started) {
+                    resolveRepository().stopService()
+                } else {
+                    resolveRepository().startService()
+                }
             }
+            val groupId = DataStore.currentGroupId()
+            childViewModels[groupId]?.onProfileSelected(new)
         }
-        val groupId = DataStore.currentGroupId()
-        childViewModels[groupId]?.onProfileSelected(new)
     }
 
     init {
@@ -547,8 +551,10 @@ class ConfigurationScreenViewModel(
         val groups = (all ?: withContext(Dispatchers.IO) {
             ProfileManager.getGroups().first()
         }).toMutableList()
-        if (groups.size > 1) groups.removeFirstMatched {
-            it.ungrouped && SagerDatabase.proxyDao.countByGroup(it.id).first() == 0L
+        if (groups.size > 1) {
+            val _ = groups.removeFirstMatched {
+                it.ungrouped && SagerDatabase.proxyDao.countByGroup(it.id).first() == 0L
+            }
         }
 
         if (groups.isNotEmpty()) {
@@ -565,109 +571,119 @@ class ConfigurationScreenViewModel(
         )
     }
 
-    fun updateOrder(groupId: Long, order: Int) = viewModelScope.launch {
-        val group = uiState.value.groups.find { it.id == groupId } ?: return@launch
-        if (group.order == order) return@launch
-        withContext(Dispatchers.IO) {
-            GroupManager.updateGroup(
-                group.copy(
-                    order = order,
-                ),
-            )
-        }
-    }
-
-    fun clearTrafficStatistics(groupId: Long) = viewModelScope.launch {
-        val profiles = withContext(Dispatchers.IO) { SagerDatabase.proxyDao.getByGroup(groupId).first() }
-        val toClear = profiles.mapNotNull {
-            if (it.tx != 0L || it.rx != 0L) {
-                it.tx = 0L
-                it.rx = 0L
-                it
-            } else {
-                null
+    fun updateOrder(groupId: Long, order: Int) {
+        viewModelScope.launch {
+            val group = uiState.value.groups.find { it.id == groupId } ?: return@launch
+            if (group.order == order) return@launch
+            withContext(Dispatchers.IO) {
+                GroupManager.updateGroup(
+                    group.copy(
+                        order = order,
+                    ),
+                )
             }
         }
-        if (toClear.isNotEmpty()) withContext(Dispatchers.IO) {
-            SagerDatabase.proxyDao.updateProxy(toClear)
-        }
     }
 
-    fun clearResults(groupId: Long) = viewModelScope.launch {
-        val profiles = withContext(Dispatchers.IO) { SagerDatabase.proxyDao.getByGroup(groupId).first() }
-        val toClear = profiles.mapNotNull {
-            if (it.status != ProxyEntity.STATUS_INITIAL) {
-                it.status = ProxyEntity.STATUS_INITIAL
-                it.ping = 0
-                it.error = null
-                it
-            } else {
-                null
-            }
-        }
-        if (toClear.isNotEmpty()) withContext(Dispatchers.IO) {
-            SagerDatabase.proxyDao.updateProxy(toClear)
-        }
-    }
-
-    fun deleteUnavailable(groupId: Long) = viewModelScope.launch {
-        val toDelete = withContext(Dispatchers.IO) {
-            SagerDatabase.proxyDao.getByGroup(groupId).first().mapNotNull {
-                when (it.status) {
-                    ProxyEntity.STATUS_INITIAL, ProxyEntity.STATUS_AVAILABLE -> null
-                    else -> it
+    fun clearTrafficStatistics(groupId: Long) {
+        viewModelScope.launch {
+            val profiles = withContext(Dispatchers.IO) { SagerDatabase.proxyDao.getByGroup(groupId).first() }
+            val toClear = profiles.mapNotNull {
+                if (it.tx != 0L || it.rx != 0L) {
+                    it.tx = 0L
+                    it.rx = 0L
+                    it
+                } else {
+                    null
                 }
             }
-        }
-        if (toDelete.isEmpty()) return@launch
-
-        val ids = toDelete.map { it.id }
-        uiState.update { state ->
-            state.copy(
-                alertForDelete = AlertForDelete(
-                    size = toDelete.size,
-                    summary = nameSummary(toDelete),
-                    confirm = {
-                        dismissAlert()
-                        runOnIoDispatcher {
-                            ProfileManager.deleteProfiles(groupId, ids)
-                        }
-                    },
-                ),
-            )
+            if (toClear.isNotEmpty()) withContext(Dispatchers.IO) {
+                val _ = SagerDatabase.proxyDao.updateProxy(toClear)
+            }
         }
     }
 
-    fun removeDuplicate(groupId: Long) = viewModelScope.launch {
-        val profiles = withContext(Dispatchers.IO) {
-            SagerDatabase.proxyDao.getByGroup(groupId).first()
-        }
-        val uniqueProxies = LinkedHashSet<Deduplication>()
-        val toDelete = profiles.mapNotNull {
-            val bean = it.requireBean()
-            val deduplication = Deduplication(bean, bean.javaClass.name)
-            if (uniqueProxies.add(deduplication)) {
-                null
-            } else {
-                it
+    fun clearResults(groupId: Long) {
+        viewModelScope.launch {
+            val profiles = withContext(Dispatchers.IO) { SagerDatabase.proxyDao.getByGroup(groupId).first() }
+            val toClear = profiles.mapNotNull {
+                if (it.status != ProxyEntity.STATUS_INITIAL) {
+                    it.status = ProxyEntity.STATUS_INITIAL
+                    it.ping = 0
+                    it.error = null
+                    it
+                } else {
+                    null
+                }
+            }
+            if (toClear.isNotEmpty()) withContext(Dispatchers.IO) {
+                val _ = SagerDatabase.proxyDao.updateProxy(toClear)
             }
         }
-        if (toDelete.isEmpty()) return@launch
+    }
 
-        val ids = toDelete.map { it.id }
-        uiState.update { state ->
-            state.copy(
-                alertForDelete = AlertForDelete(
-                    size = toDelete.size,
-                    summary = nameSummary(toDelete),
-                    confirm = {
-                        dismissAlert()
-                        runOnIoDispatcher {
-                            ProfileManager.deleteProfiles(groupId, ids)
-                        }
-                    },
-                ),
-            )
+    fun deleteUnavailable(groupId: Long) {
+        viewModelScope.launch {
+            val toDelete = withContext(Dispatchers.IO) {
+                SagerDatabase.proxyDao.getByGroup(groupId).first().mapNotNull {
+                    when (it.status) {
+                        ProxyEntity.STATUS_INITIAL, ProxyEntity.STATUS_AVAILABLE -> null
+                        else -> it
+                    }
+                }
+            }
+            if (toDelete.isEmpty()) return@launch
+
+            val ids = toDelete.map { it.id }
+            uiState.update { state ->
+                state.copy(
+                    alertForDelete = AlertForDelete(
+                        size = toDelete.size,
+                        summary = nameSummary(toDelete),
+                        confirm = {
+                            dismissAlert()
+                            runOnIoDispatcher {
+                                ProfileManager.deleteProfiles(groupId, ids)
+                            }
+                        },
+                    ),
+                )
+            }
+        }
+    }
+
+    fun removeDuplicate(groupId: Long) {
+        viewModelScope.launch {
+            val profiles = withContext(Dispatchers.IO) {
+                SagerDatabase.proxyDao.getByGroup(groupId).first()
+            }
+            val uniqueProxies = LinkedHashSet<Deduplication>()
+            val toDelete = profiles.mapNotNull {
+                val bean = it.requireBean()
+                val deduplication = Deduplication(bean, bean.javaClass.name)
+                if (uniqueProxies.add(deduplication)) {
+                    null
+                } else {
+                    it
+                }
+            }
+            if (toDelete.isEmpty()) return@launch
+
+            val ids = toDelete.map { it.id }
+            uiState.update { state ->
+                state.copy(
+                    alertForDelete = AlertForDelete(
+                        size = toDelete.size,
+                        summary = nameSummary(toDelete),
+                        confirm = {
+                            dismissAlert()
+                            runOnIoDispatcher {
+                                ProfileManager.deleteProfiles(groupId, ids)
+                            }
+                        },
+                    ),
+                )
+            }
         }
     }
 
@@ -685,40 +701,42 @@ class ConfigurationScreenViewModel(
         onSubscriptionFound: (String) -> Unit,
         onNoProxies: () -> Unit,
         onError: (String) -> Unit,
-    ) = runOnIoDispatcher {
-        try {
-            val fileName = file.name
-            val bytes = file.readBytes()
-            val proxies = mutableListOf<AbstractBean>()
-            if (fileName.endsWith(".zip")) {
-                ZipInputStream(bytes.inputStream()).use { zip ->
-                    while (true) {
-                        val entry = zip.nextEntry ?: break
-                        if (entry.isDirectory) continue
-                        val fileText = zip.bufferedReader().readText()
-                        RawUpdater.parseRaw(fileText, entry.name)?.let { beans ->
-                            proxies.addAll(beans)
+    ) {
+        runOnIoDispatcher {
+            try {
+                val fileName = file.name
+                val bytes = file.readBytes()
+                val proxies = mutableListOf<AbstractBean>()
+                if (fileName.endsWith(".zip")) {
+                    ZipInputStream(bytes.inputStream()).use { zip ->
+                        while (true) {
+                            val entry = zip.nextEntry ?: break
+                            if (entry.isDirectory) continue
+                            val fileText = zip.bufferedReader().readText()
+                            RawUpdater.parseRaw(fileText, entry.name)?.let { beans ->
+                                proxies.addAll(beans)
+                            }
+                            zip.closeEntry()
                         }
-                        zip.closeEntry()
+                    }
+                } else {
+                    val fileText = bytes.decodeToString()
+                    RawUpdater.parseRaw(fileText, fileName)?.let { beans ->
+                        proxies.addAll(beans)
                     }
                 }
-            } else {
-                val fileText = bytes.decodeToString()
-                RawUpdater.parseRaw(fileText, fileName)?.let { beans ->
-                    proxies.addAll(beans)
+                if (proxies.isEmpty()) {
+                    onNoProxies()
+                } else {
+                    onProxiesFound(proxies)
                 }
-            }
-            if (proxies.isEmpty()) {
-                onNoProxies()
-            } else {
-                onProxiesFound(proxies)
-            }
 
-        } catch (e: SubscriptionFoundException) {
-            onSubscriptionFound(e.link)
-        } catch (e: Exception) {
-            Logs.w(e)
-            onError(e.readableMessage)
+            } catch (e: SubscriptionFoundException) {
+                onSubscriptionFound(e.link)
+            } catch (e: Exception) {
+                Logs.w(e)
+                onError(e.readableMessage)
+            }
         }
     }
 

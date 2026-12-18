@@ -293,16 +293,18 @@ class LogcatScreenViewModel(
         pausedLogs.update { snapshot -> if (snapshot == null) liveLogs.value else null }
     }
 
-    fun clearLog() = viewModelScope.launch(Dispatchers.IO) {
-        try {
-            coreClient.clearLogs()
-            if (!isRemote) {
-                Logs.clearFile()
+    fun clearLog() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                coreClient.clearLogs()
+                if (!isRemote) {
+                    Logs.clearFile()
+                }
+            } catch (e: Exception) {
+                Logs.w("clear log", e)
             }
-        } catch (e: Exception) {
-            Logs.w("clear log", e)
+            clearLogBuffers()
         }
-        clearLogBuffers()
     }
 
     fun setLogLevel(level: LogLevel) {

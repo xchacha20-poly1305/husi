@@ -131,7 +131,7 @@ internal fun HusiTray(
                 icon = painterResource(Res.drawable.content_copy),
             ) {
                 scope.launch(Dispatchers.Default) {
-                    setSystemClipboardPlainText(currentProxyEnvCommand())
+                    val _ = setSystemClipboardPlainText(currentProxyEnvCommand())
                 }
             }
             Item(

@@ -46,15 +46,19 @@ internal class TaskerActivityViewModel : ViewModel() {
         }
     }
 
-    fun setAction(action: Int) = viewModelScope.launch {
-        uiState.update {
-            it.copy(action = action)
+    fun setAction(action: Int) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(action = action)
+            }
         }
     }
 
-    fun setProfileID(profileID: Long) = viewModelScope.launch {
-        uiState.update {
-            it.copy(profileID = profileID)
+    fun setProfileID(profileID: Long) {
+        viewModelScope.launch {
+            uiState.update {
+                it.copy(profileID = profileID)
+            }
         }
     }
 }

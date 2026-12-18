@@ -168,7 +168,7 @@ fun TailscaleSSHTerminalContent(
                 }
                 copySnackbarJob?.cancel()
                 copySnackbarJob = scope.launch {
-                    snackbarHostState.showAndDismissOld(
+                    val _ = snackbarHostState.showAndDismissOld(
                         message = message,
                         withDismissAction = true,
                         duration = SnackbarDuration.Short,

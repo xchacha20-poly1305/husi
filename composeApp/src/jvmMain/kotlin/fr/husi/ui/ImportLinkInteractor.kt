@@ -104,13 +104,13 @@ class ImportLinkInteractor {
 
     suspend fun importSubscription(group: ProxyGroup) {
         val createdGroup = createSubscriptionGroup(group)
-        GroupUpdater.executeUpdate(createdGroup, true)
+        val _ = GroupUpdater.executeUpdate(createdGroup, true)
     }
 
     suspend fun importProfiles(proxies: List<AbstractBean>): Int {
         val targetId = DataStore.selectedGroupForImport()
         for (proxy in proxies) {
-            ProfileManager.createProfile(targetId, proxy)
+            val _ = ProfileManager.createProfile(targetId, proxy)
         }
         DataStore.selectedGroup.set(targetId)
         return proxies.size

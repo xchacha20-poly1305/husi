@@ -70,5 +70,5 @@ actual suspend fun Clipboard.setImage(bitmap: ImageBitmap) {
 }
 
 internal fun clearClipboardImageCache(cacheDir: PlatformFile) {
-    cacheDir.resolve(CLIPBOARD_IMAGE_CACHE_DIRECTORY).deleteRecursivelyBlocking()
+    val _ = cacheDir.resolve(CLIPBOARD_IMAGE_CACHE_DIRECTORY).deleteRecursivelyBlocking()
 }

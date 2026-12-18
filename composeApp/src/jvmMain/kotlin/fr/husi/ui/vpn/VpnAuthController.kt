@@ -185,7 +185,7 @@ class VpnAuthController(
             bean.formEntries = (bean.formEntries.filterNot {
                 (it.formId to it.submissionKey) in replacedKeys
             } + newEntries).toList()
-            profile.putBean(bean)
+            val _ = profile.putBean(bean)
             ProfileManager.updateProfile(profile)
         } catch (e: CancellationException) {
             throw e

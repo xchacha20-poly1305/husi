@@ -39,7 +39,7 @@ class TrojanBean : StandardV2RayBean() {
     }
 
     override fun deserialize(input: BinaryInput) {
-        input.readInt()
+        val _ = input.readInt()
         super.deserialize(input) // StandardV2RayBean
         password = input.readString()
     }

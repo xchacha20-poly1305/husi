@@ -122,9 +122,11 @@ internal class AssetsScreenViewModel(
         return asset.lastUpdated == 0L && !customGeoDir.resolve(asset.name).isRegularFile()
     }
 
-    fun refreshAssets() = viewModelScope.launch {
-        val assets = SagerDatabase.assetDao.getAll().first()
-        refreshAssets0(assets)
+    fun refreshAssets() {
+        viewModelScope.launch {
+            val assets = SagerDatabase.assetDao.getAll().first()
+            refreshAssets0(assets)
+        }
     }
 
     private suspend fun refreshAssets0(dbAssets: List<AssetEntity>) {
@@ -175,12 +177,12 @@ internal class AssetsScreenViewModel(
 
     suspend fun deleteAssets(files: List<PlatformFile>) {
         for (file in files) {
-            file.deleteBlocking()
+            val _ = file.deleteBlocking()
             val versionFile = routeAssetVersionFile(assetsDir, file.name)
             if (versionFile.isRegularFile()) {
-                versionFile.deleteBlocking()
+                val _ = versionFile.deleteBlocking()
             }
-            SagerDatabase.assetDao.delete(file.name)
+            val _ = SagerDatabase.assetDao.delete(file.name)
         }
         RouteAssetUpdater.reconfigureUpdater()
     }
@@ -214,33 +216,37 @@ internal class AssetsScreenViewModel(
         }
     }
 
-    fun resetRuleSet() = viewModelScope.launch(Dispatchers.IO) {
-        if (DataStore.rulesProvider.get() != RuleProvider.OFFICIAL) return@launch
-        uiState.update { it.copy(process = 0f) }
-        try {
-            assetsDir.resolve("geoip.version.txt").deleteBlocking()
-            assetsDir.resolve("geosite.version.txt").deleteBlocking()
-            installBundledRuleSets()
-            DataStore.routeAssetsLastUpdated.set(currentEpochSeconds())
-            RouteAssetUpdater.reconfigureUpdater()
-        } catch (e: Exception) {
-            Logs.e(e)
-            uiEvent.emit(AssetsScreenUiEvent.Snackbar(StringOrRes.Direct(e.readableMessage)))
+    fun resetRuleSet() {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (DataStore.rulesProvider.get() != RuleProvider.OFFICIAL) return@launch
+            uiState.update { it.copy(process = 0f) }
+            try {
+                val _ = assetsDir.resolve("geoip.version.txt").deleteBlocking()
+                val _ = assetsDir.resolve("geosite.version.txt").deleteBlocking()
+                installBundledRuleSets()
+                DataStore.routeAssetsLastUpdated.set(currentEpochSeconds())
+                RouteAssetUpdater.reconfigureUpdater()
+            } catch (e: Exception) {
+                Logs.e(e)
+                uiEvent.emit(AssetsScreenUiEvent.Snackbar(StringOrRes.Direct(e.readableMessage)))
+            }
+            val assets = SagerDatabase.assetDao.getAll().first()
+            refreshAssets0(assets)
         }
-        val assets = SagerDatabase.assetDao.getAll().first()
-        refreshAssets0(assets)
     }
 
-    fun updateSingleAsset(asset: PlatformFile) = viewModelScope.launch(Dispatchers.IO) {
-        try {
-            updateSingleAsset0(asset)
-        } catch (e: Exception) {
-            Logs.e(e)
-            uiEvent.emit(AssetsScreenUiEvent.Snackbar(StringOrRes.Direct(e.readableMessage)))
+    fun updateSingleAsset(asset: PlatformFile) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                updateSingleAsset0(asset)
+            } catch (e: Exception) {
+                Logs.e(e)
+                uiEvent.emit(AssetsScreenUiEvent.Snackbar(StringOrRes.Direct(e.readableMessage)))
+            }
+            RouteAssetUpdater.reconfigureUpdater()
+            val assets = SagerDatabase.assetDao.getAll().first()
+            refreshAssets0(assets)
         }
-        RouteAssetUpdater.reconfigureUpdater()
-        val assets = SagerDatabase.assetDao.getAll().first()
-        refreshAssets0(assets)
     }
 
     private suspend fun updateSingleAsset0(asset: PlatformFile) {
@@ -270,22 +276,24 @@ internal class AssetsScreenViewModel(
         }
     }
 
-    fun undoableRemove(fileName: String) = viewModelScope.launch {
-        hiddenAssetsAccess.withLock {
-            uiState.update { state ->
-                val assets = state.assets.toMutableList()
-                val assetIndex = assets.indexOfFirst { it.file.name == fileName }
-                if (assetIndex >= 0) {
-                    val asset = assets.removeAt(assetIndex)
-                    hiddenAssets.add(asset.file.name)
+    fun undoableRemove(fileName: String) {
+        viewModelScope.launch {
+            hiddenAssetsAccess.withLock {
+                uiState.update { state ->
+                    val assets = state.assets.toMutableList()
+                    val assetIndex = assets.indexOfFirst { it.file.name == fileName }
+                    if (assetIndex >= 0) {
+                        val asset = assets.removeAt(assetIndex)
+                        hiddenAssets.add(asset.file.name)
+                    }
+                    state.copy(
+                        assets = assets,
+                        pendingDeleteCount = hiddenAssets.size,
+                    )
                 }
-                state.copy(
-                    assets = assets,
-                    pendingDeleteCount = hiddenAssets.size,
-                )
             }
+            startDeleteTimer()
         }
-        startDeleteTimer()
     }
 
     private fun startDeleteTimer() {
@@ -296,40 +304,44 @@ internal class AssetsScreenViewModel(
         }
     }
 
-    fun undo() = viewModelScope.launch {
-        deleteTimer?.cancel()
-        deleteTimer = null
-        hiddenAssetsAccess.withLock {
-            hiddenAssets.clear()
+    fun undo() {
+        viewModelScope.launch {
+            deleteTimer?.cancel()
+            deleteTimer = null
+            hiddenAssetsAccess.withLock {
+                hiddenAssets.clear()
+            }
+            refreshAssets()
         }
-        refreshAssets()
     }
 
-    fun commit() = runOnDefaultDispatcher {
-        deleteTimer?.cancel()
-        deleteTimer = null
-        val toDelete = hiddenAssetsAccess.withLock {
-            val pending = hiddenAssets.toList()
-            hiddenAssets.clear()
-            pending
-        }
-        withContext(Dispatchers.IO) {
-            for (fileName in toDelete) {
-                val file = if (fileName.endsWith(".version.txt")) {
-                    assetsDir.resolve(fileName)
-                } else {
-                    customGeoDir.resolve(fileName)
-                }
-                file.deleteBlocking()
-                if (!fileName.endsWith(".version.txt")) {
-                    val versionFile = routeAssetVersionFile(assetsDir, fileName)
-                    if (versionFile.isRegularFile()) {
-                        versionFile.delete()
-                    }
-                    SagerDatabase.assetDao.delete(fileName)
-                }
+    fun commit() {
+        runOnDefaultDispatcher {
+            deleteTimer?.cancel()
+            deleteTimer = null
+            val toDelete = hiddenAssetsAccess.withLock {
+                val pending = hiddenAssets.toList()
+                hiddenAssets.clear()
+                pending
             }
-            RouteAssetUpdater.reconfigureUpdater()
+            withContext(Dispatchers.IO) {
+                for (fileName in toDelete) {
+                    val file = if (fileName.endsWith(".version.txt")) {
+                        assetsDir.resolve(fileName)
+                    } else {
+                        customGeoDir.resolve(fileName)
+                    }
+                    val _ = file.deleteBlocking()
+                    if (!fileName.endsWith(".version.txt")) {
+                        val versionFile = routeAssetVersionFile(assetsDir, fileName)
+                        if (versionFile.isRegularFile()) {
+                            versionFile.delete()
+                        }
+                        val _ = SagerDatabase.assetDao.delete(fileName)
+                    }
+                }
+                RouteAssetUpdater.reconfigureUpdater()
+            }
         }
     }
 }

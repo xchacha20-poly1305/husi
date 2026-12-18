@@ -56,7 +56,7 @@ object PackageCache {
         packageManager = applicationContext.packageManager
         selfPackageName = applicationContext.packageName
         reload()
-        applicationContext.listenForPackageChanges(false) {
+        val _ = applicationContext.listenForPackageChanges(false) {
             reload()
             labelMap.clear()
         }

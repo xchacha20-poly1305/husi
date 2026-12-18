@@ -757,7 +757,7 @@ private fun HopIntervalTextField(
                             "Duration range is incomplete"
                         } else try {
                             for (part in parts) {
-                                parseGoDuration(part)
+                                val _ = parseGoDuration(part)
                             }
                             null
                         } catch (e: Exception) {

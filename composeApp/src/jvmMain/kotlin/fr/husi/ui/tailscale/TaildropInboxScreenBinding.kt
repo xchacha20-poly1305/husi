@@ -92,7 +92,7 @@ fun TaildropInboxScreen(
         scope.launch {
             try {
                 val file = viewModel.materialize(name)
-                TaildropPlatform.openReceivedFile(file)
+                val _ = TaildropPlatform.openReceivedFile(file)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -105,7 +105,7 @@ fun TaildropInboxScreen(
         scope.launch {
             try {
                 val file = viewModel.materialize(name)
-                TaildropPlatform.shareReceivedFile(file)
+                val _ = TaildropPlatform.shareReceivedFile(file)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -169,7 +169,7 @@ fun TaildropInboxScreen(
         onSelect = { selected, peer ->
             val files = dropped.orEmpty()
             if (files.isNotEmpty()) {
-                sendManager.send(
+                val _ = sendManager.send(
                     tag = selected.endpointTag,
                     peerStableId = peer.stableId,
                     peerName = peer.displayName,

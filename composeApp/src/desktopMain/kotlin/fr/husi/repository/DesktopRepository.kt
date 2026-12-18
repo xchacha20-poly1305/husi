@@ -58,7 +58,7 @@ open class DesktopRepository(
 
     fun releaseCoreRunDir() {
         if (instanceId == null) return
-        coreRunDir.deleteRecursivelyBlocking()
+        val _ = coreRunDir.deleteRecursivelyBlocking()
     }
 
     fun pruneStaleCoreRunDirs() {
@@ -68,7 +68,7 @@ open class DesktopRepository(
             if (dir == coreRunDir) continue
             val pid = dir.name.toLongOrNull() ?: continue
             if (ProcessHandle.of(pid).map { it.isAlive }.orElse(false)) continue
-            dir.deleteRecursivelyBlocking()
+            val _ = dir.deleteRecursivelyBlocking()
         }
     }
 
@@ -131,7 +131,7 @@ open class DesktopRepository(
     }
 
     override fun stopService() {
-        coreHostController.stop()
+        val _ = coreHostController.stop()
     }
 
     companion object {

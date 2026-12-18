@@ -11,7 +11,7 @@ object GroupManager {
 
     suspend fun clearGroup(groupId: Long) {
         DataStore.selectedProxy.set(0L)
-        SagerDatabase.proxyDao.deleteAll(groupId)
+        val _ = SagerDatabase.proxyDao.deleteAll(groupId)
     }
 
     suspend fun rearrange(groupId: Long) {
@@ -43,13 +43,13 @@ object GroupManager {
     }
 
     suspend fun deleteGroup(groupId: Long) {
-        SagerDatabase.groupDao.deleteById(groupId)
+        val _ = SagerDatabase.groupDao.deleteById(groupId)
         SagerDatabase.proxyDao.deleteByGroup(groupId)
         SubscriptionUpdater.reconfigureUpdater()
     }
 
     suspend fun deleteGroup(group: List<Long>) {
-        SagerDatabase.groupDao.deleteByIds(group)
+        val _ = SagerDatabase.groupDao.deleteByIds(group)
         SagerDatabase.proxyDao.deleteByGroup(group.toLongArray())
         SubscriptionUpdater.reconfigureUpdater()
     }

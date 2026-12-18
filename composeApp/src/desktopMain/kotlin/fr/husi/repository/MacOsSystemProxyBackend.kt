@@ -190,7 +190,7 @@ internal class MacOsSystemProxyBackend(
             val serviceName = service.name?.takeIf { it.isNotBlank() } ?: continue
             val commands = networksetupEnableCommands(serviceName, update)
             for (command in commands) {
-                runner.run(command)
+                val _ = runner.run(command)
                 if (tracked.add(id)) {
                     appliedServices = tracked.toSet()
                 }
@@ -238,7 +238,7 @@ internal class MacOsSystemProxyBackend(
         var firstError: Exception? = null
         for (command in networksetupDisableCommands(serviceName, update)) {
             try {
-                runner.run(command)
+                val _ = runner.run(command)
             } catch (e: Exception) {
                 if (firstError == null) {
                     firstError = e

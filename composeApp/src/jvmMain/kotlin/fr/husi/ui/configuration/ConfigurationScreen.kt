@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -743,7 +744,7 @@ fun ConfigurationScreen(
 fun ConfigurationContent(
     modifier: Modifier = Modifier,
     vm: ConfigurationScreenViewModel,
-    pagerState: androidx.compose.foundation.pager.PagerState,
+    pagerState: PagerState,
     preSelected: Long?,
     showActions: Boolean,
     onProfileSelect: (Long) -> Unit,

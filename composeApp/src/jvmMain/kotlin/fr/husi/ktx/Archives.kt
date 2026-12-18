@@ -112,7 +112,7 @@ private class TarReader(private val input: InputStream) {
                 }
 
                 TYPE_PAX_GLOBAL, TYPE_GNU_LONG_LINK -> {
-                    readEntry()
+                    val _ = readEntry()
                 }
 
                 else -> {

@@ -1,5 +1,6 @@
 package fr.husi.database
 
+import androidx.room3.Dao as RoomDao
 import androidx.room3.Delete
 import androidx.room3.Entity
 import androidx.room3.Insert
@@ -113,7 +114,7 @@ data class ProxyGroup(
         }
     }
 
-    @androidx.room3.Dao
+    @RoomDao
     interface Dao {
 
         @Query("SELECT * FROM proxy_groups ORDER BY userOrder, id")

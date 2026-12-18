@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.net.NetworkInterface
+import kotlin.time.Duration.Companion.milliseconds
 
 actual object DefaultNetworkListener {
     private val listeners = mutableMapOf<Any, suspend () -> Unit>()
@@ -48,7 +49,7 @@ actual object DefaultNetworkListener {
             }
         }
         while (currentCoroutineContext().isActive) {
-            delay(1000)
+            delay(1000.milliseconds)
             val currentSnapshot = snapshotInterfaces()
             val callbacks = access.withLock {
                 if (listeners.isEmpty() || currentSnapshot == interfaceSnapshot) {

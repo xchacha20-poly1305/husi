@@ -63,65 +63,73 @@ class RouteScreenViewModel : ViewModel() {
         }
     }
 
-    fun reset() = runOnIoDispatcher {
-        deleteTimer?.cancel()
-        deleteTimer = null
-        hiddenRulesAccess.withLock {
-            hiddenRules.clear()
-        }
-        SagerDatabase.rulesDao.reset()
-        DataStore.rulesFirstCreate.set(false)
-        reloadRules(null)
-    }
-
-    fun toggleEnabled(rule: RuleEntity) = runOnIoDispatcher {
-        ProfileManager.updateRule(
-            rule.copy(
-                enabled = !rule.enabled,
-            ),
-        )
-    }
-
-    fun submitReorder(changes: List<OrderedItem<RuleEntity>>) = runOnDefaultDispatcher {
-        if (changes.isEmpty()) return@runOnDefaultDispatcher
-
-        val reordered = uiState.value.rules.toMutableList()
-        for (change in changes) {
-            if (change.newIndex !in reordered.indices) {
-                return@runOnDefaultDispatcher
+    fun reset() {
+        runOnIoDispatcher {
+            deleteTimer?.cancel()
+            deleteTimer = null
+            hiddenRulesAccess.withLock {
+                hiddenRules.clear()
             }
-            reordered[change.newIndex] = change.value
-        }
-
-        val toUpdate = reordered.mapIndexedNotNull { index, rule ->
-            val newUserOrder = (index + 1).toLong()
-            if (rule.userOrder != newUserOrder) {
-                rule.copy(userOrder = newUserOrder)
-            } else {
-                null
-            }
-        }
-        if (toUpdate.isNotEmpty()) withContext(Dispatchers.IO) {
-            SagerDatabase.rulesDao.updateRules(toUpdate)
+            SagerDatabase.rulesDao.reset()
+            DataStore.rulesFirstCreate.set(false)
+            reloadRules(null)
         }
     }
 
-    fun undoableRemove(id: Long) = viewModelScope.launch {
-        hiddenRulesAccess.withLock {
-            uiState.update { state ->
-                val rules = state.rules.toMutableList()
-                val ruleIndex = rules.indexOfFirst { it.id == id }
-                if (ruleIndex >= 0) {
-                    val rule = rules.removeAt(ruleIndex)
-                    hiddenRules.add(rule.id)
+    fun toggleEnabled(rule: RuleEntity) {
+        runOnIoDispatcher {
+            ProfileManager.updateRule(
+                rule.copy(
+                    enabled = !rule.enabled,
+                ),
+            )
+        }
+    }
+
+    fun submitReorder(changes: List<OrderedItem<RuleEntity>>) {
+        runOnDefaultDispatcher {
+            if (changes.isEmpty()) return@runOnDefaultDispatcher
+
+            val reordered = uiState.value.rules.toMutableList()
+            for (change in changes) {
+                if (change.newIndex !in reordered.indices) {
+                    return@runOnDefaultDispatcher
                 }
-                state.copy(
-                    rules = rules,
-                    pendingDeleteCount = hiddenRules.size,
-                )
+                reordered[change.newIndex] = change.value
+            }
+
+            val toUpdate = reordered.mapIndexedNotNull { index, rule ->
+                val newUserOrder = (index + 1).toLong()
+                if (rule.userOrder != newUserOrder) {
+                    rule.copy(userOrder = newUserOrder)
+                } else {
+                    null
+                }
+            }
+            if (toUpdate.isNotEmpty()) withContext(Dispatchers.IO) {
+                SagerDatabase.rulesDao.updateRules(toUpdate)
             }
         }
-        startDeleteTimer()
+    }
+
+    fun undoableRemove(id: Long) {
+        viewModelScope.launch {
+            hiddenRulesAccess.withLock {
+                uiState.update { state ->
+                    val rules = state.rules.toMutableList()
+                    val ruleIndex = rules.indexOfFirst { it.id == id }
+                    if (ruleIndex >= 0) {
+                        val rule = rules.removeAt(ruleIndex)
+                        hiddenRules.add(rule.id)
+                    }
+                    state.copy(
+                        rules = rules,
+                        pendingDeleteCount = hiddenRules.size,
+                    )
+                }
+            }
+            startDeleteTimer()
+        }
     }
 
     private fun startDeleteTimer() {
@@ -132,25 +140,29 @@ class RouteScreenViewModel : ViewModel() {
         }
     }
 
-    fun undo() = viewModelScope.launch {
-        deleteTimer?.cancel()
-        deleteTimer = null
-        hiddenRulesAccess.withLock {
-            hiddenRules.clear()
+    fun undo() {
+        viewModelScope.launch {
+            deleteTimer?.cancel()
+            deleteTimer = null
+            hiddenRulesAccess.withLock {
+                hiddenRules.clear()
+            }
+            reloadRules(null)
         }
-        reloadRules(null)
     }
 
-    fun commit() = runOnDefaultDispatcher {
-        deleteTimer?.cancel()
-        deleteTimer = null
-        val toDelete = hiddenRulesAccess.withLock {
-            val toDelete = hiddenRules.toList()
-            hiddenRules.clear()
-            toDelete
-        }
-        withContext(Dispatchers.IO) {
-            ProfileManager.deleteRulesByIds(toDelete)
+    fun commit() {
+        runOnDefaultDispatcher {
+            deleteTimer?.cancel()
+            deleteTimer = null
+            val toDelete = hiddenRulesAccess.withLock {
+                val toDelete = hiddenRules.toList()
+                hiddenRules.clear()
+                toDelete
+            }
+            withContext(Dispatchers.IO) {
+                ProfileManager.deleteRulesByIds(toDelete)
+            }
         }
     }
 
