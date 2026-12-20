@@ -722,7 +722,7 @@ private fun RouteSettings(
                     summary = { Text(contentOrUnset(uiState.client)) },
                     valueToText = { it },
                     textField = { state, onOk ->
-                        MultilineTextField(state, onOk)
+                        ClientAutoCompleteTextField(state, onOk)
                     },
                 )
                 val showWifi = uiState.networkType.contains(SingBoxOptions.NETWORK_TYPE_WIFI)
@@ -1142,17 +1142,28 @@ private val networkTypes = listOf(
     SingBoxOptions.NETWORK_TYPE_OTHER,
 )
 
-private val sniffers = listOf(
+internal val sniffers = listOf(
     SingBoxOptions.SNIFF_HTTP,
     SingBoxOptions.SNIFF_TLS,
     SingBoxOptions.SNIFF_QUIC,
     SingBoxOptions.SNIFF_STUN,
     SingBoxOptions.SNIFF_DNS,
+    SingBoxOptions.SNIFF_WIREGUARD,
+    SingBoxOptions.SNIFF_TAILSCALE_DISCO,
     SingBoxOptions.SNIFF_BITTORRENT,
     SingBoxOptions.SNIFF_DTLS,
     SingBoxOptions.SNIFF_SSH,
     SingBoxOptions.SNIFF_RDP,
     SingBoxOptions.SNIFF_NTP,
+)
+
+internal val clients = listOf(
+    SingBoxOptions.CLIENT_CHROMIUM,
+    SingBoxOptions.CLIENT_SAFARI,
+    SingBoxOptions.CLIENT_FIREFOX,
+    SingBoxOptions.CLIENT_QUIC_GO,
+    SingBoxOptions.CLIENT_TAILSCALE,
+    SingBoxOptions.CLIENT_UNKNOWN,
 )
 
 internal data class SelectedLine(
@@ -1193,6 +1204,71 @@ internal fun selectedLine(text: String, selection: TextRange): SelectedLine? {
         cursor = cursor,
         raw = text.substring(start, end),
     )
+}
+
+@Composable
+private fun ClientAutoCompleteTextField(
+    state: TextFieldState,
+    onOk: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val text = state.text.toString()
+    val selection = state.selection
+    val token = remember(text, selection) {
+        if (text.isEmpty()) {
+            null
+        } else {
+            selectedLine(text, selection)?.clientSuggestionToken()
+        }
+    }
+    val suggestions = remember(token) {
+        token?.let { findClientSuggestions(it.prefix) }.orEmpty()
+    }
+
+    AutoCompleteTextField(
+        state = state,
+        onOk = onOk,
+        suggestions = suggestions,
+        onChooseSuggestion = { suggestion ->
+            val currentToken = selectedLine(state.text.toString(), state.selection)
+                ?.clientSuggestionToken()
+                ?: return@AutoCompleteTextField
+            state.edit {
+                replace(currentToken.replaceStart, currentToken.replaceEnd, suggestion)
+                this.selection = TextRange(currentToken.replaceStart + suggestion.length)
+            }
+        },
+        modifier = modifier,
+        displaySuggestion = { it },
+    )
+}
+
+internal data class ClientSuggestionToken(
+    val replaceStart: Int,
+    val replaceEnd: Int,
+    val prefix: String,
+)
+
+internal fun SelectedLine.clientSuggestionToken(): ClientSuggestionToken? {
+    if (cursor < start + text.length) return null
+
+    val delimiterIndex = text.lastIndexOf(',')
+    var prefixStart = if (delimiterIndex >= 0) delimiterIndex + 1 else 0
+    while (prefixStart < text.length && text[prefixStart].isWhitespace()) {
+        prefixStart++
+    }
+
+    return ClientSuggestionToken(
+        replaceStart = start + prefixStart,
+        replaceEnd = start + text.length,
+        prefix = text.substring(prefixStart),
+    )
+}
+
+internal fun findClientSuggestions(prefix: String): List<String> {
+    return clients.filter {
+        it.startsWith(prefix, ignoreCase = true) && !it.equals(prefix, ignoreCase = true)
+    }
 }
 
 @Composable

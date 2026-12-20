@@ -1,9 +1,11 @@
 package fr.husi.ui
 
 import androidx.compose.ui.text.TextRange
+import fr.husi.fmt.SingBoxOptions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class RouteSettingsSelectedLineTest {
 
@@ -260,6 +262,103 @@ class RouteSettingsSelectedLineTest {
             listOf("apple", "banana"),
             ruleSets.findRuleSetSuggestions(prefix = "", limit = 2),
         )
+    }
+
+    @Test
+    fun `sniffers and clients include wireguard and tailscale options`() {
+        assertTrue(SingBoxOptions.SNIFF_WIREGUARD in sniffers)
+        assertTrue(SingBoxOptions.SNIFF_TAILSCALE_DISCO in sniffers)
+        assertTrue(SingBoxOptions.CLIENT_TAILSCALE in clients)
+        assertEquals(
+            listOf(
+                "http",
+                "tls",
+                "quic",
+                "stun",
+                "dns",
+                "wireguard",
+                "tailscale-disco",
+                "bittorrent",
+                "dtls",
+                "ssh",
+                "rdp",
+                "ntp",
+            ),
+            sniffers,
+        )
+        assertEquals(
+            listOf(
+                "chromium",
+                "safari",
+                "firefox",
+                "quic-go",
+                "tailscale",
+                "unknown",
+            ),
+            clients,
+        )
+    }
+
+    @Test
+    fun `clientSuggestionToken returns single line prefix and range`() {
+        val line = "  tail".selectedLine(cursor = 6)
+
+        requireNotNull(line)
+        val token = line.clientSuggestionToken()
+        requireNotNull(token)
+        assertEquals(2, token.replaceStart)
+        assertEquals(6, token.replaceEnd)
+        assertEquals("tail", token.prefix)
+    }
+
+    @Test
+    fun `clientSuggestionToken handles comma separated values`() {
+        val line = "chromium, tail".selectedLine(cursor = 14)
+
+        requireNotNull(line)
+        val token = line.clientSuggestionToken()
+        requireNotNull(token)
+        assertEquals(10, token.replaceStart)
+        assertEquals(14, token.replaceEnd)
+        assertEquals("tail", token.prefix)
+    }
+
+    @Test
+    fun `clientSuggestionToken handles empty token after comma or newline`() {
+        val afterComma = "chromium, ".selectedLine(cursor = 10)
+        val afterNewline = "chromium\n".selectedLine(cursor = 9)
+
+        requireNotNull(afterComma)
+        requireNotNull(afterNewline)
+        assertEquals(ClientSuggestionToken(10, 10, ""), afterComma.clientSuggestionToken())
+        assertEquals(ClientSuggestionToken(9, 9, ""), afterNewline.clientSuggestionToken())
+    }
+
+    @Test
+    fun `clientSuggestionToken returns null when cursor is not at line end`() {
+        val line = "tailscale".selectedLine(cursor = 4)
+
+        requireNotNull(line)
+        assertNull(line.clientSuggestionToken())
+    }
+
+    @Test
+    fun `clientSuggestionToken preserves CRLF suffix`() {
+        val beforeCarriageReturn = "chromium, t\r\nfirefox".selectedLine(cursor = 11)
+        val atLineFeed = "chromium, t\r\nfirefox".selectedLine(cursor = 12)
+
+        requireNotNull(beforeCarriageReturn)
+        requireNotNull(atLineFeed)
+        assertEquals(ClientSuggestionToken(10, 11, "t"), beforeCarriageReturn.clientSuggestionToken())
+        assertEquals(ClientSuggestionToken(10, 11, "t"), atLineFeed.clientSuggestionToken())
+    }
+
+    @Test
+    fun `findClientSuggestions filters by prefix and excludes exact match`() {
+        assertEquals(listOf("tailscale"), findClientSuggestions("t"))
+        assertEquals(listOf("quic-go"), findClientSuggestions("QUIC"))
+        assertEquals(emptyList(), findClientSuggestions("tailscale"))
+        assertEquals(clients, findClientSuggestions(""))
     }
 
     private fun String.selectedLine(cursor: Int): SelectedLine? {
