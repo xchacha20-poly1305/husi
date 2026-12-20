@@ -2,6 +2,7 @@ package fr.husi.ui.profile
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import fr.husi.compose.DurationTextField
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultilineTextField
@@ -15,6 +16,7 @@ import fr.husi.ktx.contentOrUnset
 import fr.husi.resources.Res
 import fr.husi.resources.block
 import fr.husi.resources.code
+import fr.husi.resources.connection_rotation_interval
 import fr.husi.resources.disable_version_fallback
 import fr.husi.resources.http_headers
 import fr.husi.resources.http_host
@@ -25,9 +27,11 @@ import fr.husi.resources.password_opt
 import fr.husi.resources.person
 import fr.husi.resources.profile_config
 import fr.husi.resources.route
+import fr.husi.resources.timelapse
 import fr.husi.resources.username_opt
 import fr.husi.ui.NavRoutes
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration
 
 @Composable
 fun HttpSettingsScreen(
@@ -127,6 +131,23 @@ private fun LazyListScope.httpSettings(
                 title = { Text(stringResource(Res.string.disable_version_fallback)) },
                 icon = {
                     MaskedIcon(Res.drawable.block, IconMaskColors.IconCoral)
+                },
+            )
+            TextFieldPreference(
+                value = uiState.connectionRotationInterval,
+                onValueChange = { viewModel.setConnectionRotationInterval(it) },
+                title = { Text(stringResource(Res.string.connection_rotation_interval)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        resource = Res.drawable.timelapse,
+                        color = IconMaskColors.IconWarmGray,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.connectionRotationInterval)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    DurationTextField(state, onOk, minimum = Duration.ZERO)
                 },
             )
         }

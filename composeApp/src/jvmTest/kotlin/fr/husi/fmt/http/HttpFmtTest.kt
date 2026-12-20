@@ -158,12 +158,14 @@ class HttpFmtTest {
             "server_port" to 443L,
             "version" to 3L,
             "disable_version_fallback" to true,
+            "connection_rotation_interval" to "5m",
         )
 
         val bean = parseHttpOutbound(json)
 
         assertEquals(HttpVersion.HTTP_3, bean.httpVersion)
         assertTrue(bean.disableVersionFallback)
+        assertEquals("5m", bean.connectionRotationInterval)
     }
 
     @Test
@@ -270,6 +272,7 @@ class HttpFmtTest {
             security = "tls"
             httpVersion = HttpVersion.HTTP_2
             disableVersionFallback = true
+            connectionRotationInterval = "5m"
             host = "cdn.example.com"
             path = "/proxy"
         }
@@ -283,8 +286,26 @@ class HttpFmtTest {
         assertEquals("pass", outbound.password)
         assertEquals(HttpVersion.HTTP_2, outbound.version)
         assertEquals(true, outbound.disable_version_fallback)
+        assertEquals("5m", outbound.connection_rotation_interval)
         assertNull(outbound.path)
         assertNull(outbound.headers)
+    }
+
+    @Test
+    fun `buildSingBoxOutboundStandardV2RayBean should omit connection_rotation_interval for HTTP 1`() = runTest {
+        val bean = HttpBean().apply {
+            serverAddress = "example.com"
+            serverPort = 443
+            security = "tls"
+            httpVersion = HttpVersion.HTTP_1
+            connectionRotationInterval = "5m"
+        }
+
+        val outbound = assertIs<SingBoxOptions.Outbound_HTTPOptions>(
+            buildSingBoxOutboundStandardV2RayBean(bean),
+        )
+
+        assertNull(outbound.connection_rotation_interval)
     }
 
     @Test
@@ -292,6 +313,7 @@ class HttpFmtTest {
         val source = HttpBean().apply {
             httpVersion = HttpVersion.HTTP_3
             disableVersionFallback = true
+            connectionRotationInterval = "10m"
             host = "cdn.example.com"
         }
 
@@ -299,6 +321,7 @@ class HttpFmtTest {
 
         assertEquals(HttpVersion.HTTP_3, restored.httpVersion)
         assertTrue(restored.disableVersionFallback)
+        assertEquals("10m", restored.connectionRotationInterval)
         assertEquals("cdn.example.com", restored.host)
     }
 
@@ -321,6 +344,7 @@ class HttpFmtTest {
         assertEquals("legacy", bean.name)
         assertEquals(HttpVersion.HTTP_1, bean.httpVersion)
         assertFalse(bean.disableVersionFallback)
+        assertEquals("", bean.connectionRotationInterval)
     }
 
     @Test

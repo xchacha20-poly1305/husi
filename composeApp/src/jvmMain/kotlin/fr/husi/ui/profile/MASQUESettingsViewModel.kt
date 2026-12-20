@@ -23,6 +23,7 @@ internal data class MASQUEUiState(
     val headers: String = "",
     val httpVersion: Int = HttpVersion.HTTP_3,
     val disableVersionFallback: Boolean = false,
+    val connectionRotationInterval: String = "",
     val warp: Boolean = false,
     val enableTLS: Boolean = true,
     val localAddress: String = "",
@@ -77,6 +78,7 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
                 headers = headers,
                 httpVersion = httpVersion,
                 disableVersionFallback = disableVersionFallback,
+                connectionRotationInterval = connectionRotationInterval,
                 warp = warp,
                 enableTLS = enableTLS,
                 localAddress = localAddress,
@@ -114,6 +116,7 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
         headers = state.headers
         httpVersion = state.httpVersion
         disableVersionFallback = state.disableVersionFallback
+        connectionRotationInterval = state.connectionRotationInterval
         warp = state.warp
         enableTLS = state.enableTLS
         localAddress = state.localAddress
@@ -178,6 +181,10 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
 
     fun setDisableVersionFallback(disable: Boolean) {
         uiState.update { it.copy(disableVersionFallback = disable).withTLSConstraints() }
+    }
+
+    fun setConnectionRotationInterval(interval: String) {
+        uiState.update { it.copy(connectionRotationInterval = interval) }
     }
 
     fun setWarp(warp: Boolean) {

@@ -47,6 +47,9 @@ fun buildSingBoxEndpointMASQUEBean(bean: MASQUEBean): SingBoxOptions.Endpoint_MA
         headers = builtHeaders.takeIf { it.isNotEmpty() }
         version = bean.httpVersion
         disable_version_fallback = bean.disableVersionFallback
+        connection_rotation_interval = bean.connectionRotationInterval
+            .takeIf { bean.httpVersion != HttpVersion.HTTP_1 }
+            ?.blankAsNull()
         address = bean.localAddress.blankAsNull()?.listByLineOrComma()?.toMutableList()
         mtu = bean.mtu
         if (bean.enableTLS) {
@@ -106,6 +109,7 @@ fun parseMASQUEEndpoint(json: JSONMap): MASQUEBean = MASQUEBean().apply {
 
             "version" -> httpVersion = masqueHttpVersion(value)
             "disable_version_fallback" -> disableVersionFallback = value.toString().toBoolean()
+            "connection_rotation_interval" -> connectionRotationInterval = value.toString()
             "http2_connect_mode" -> if (value.toString() == MASQUE_HTTP2_CONNECT_MODE_PLAIN) {
                 warp = true
             }

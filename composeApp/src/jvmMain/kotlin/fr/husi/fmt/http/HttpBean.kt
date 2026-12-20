@@ -29,6 +29,7 @@ class HttpBean : StandardV2RayBean() {
     var password: String = ""
     var httpVersion: Int = HttpVersion.HTTP_1
     var disableVersionFallback: Boolean = false
+    var connectionRotationInterval: String = ""
 
     override fun isInsecure(): ValidateResult {
         val result = super.isInsecure()
@@ -45,7 +46,7 @@ class HttpBean : StandardV2RayBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(3)
+        output.writeInt(4)
 
         // version 0
         super.serialize(output)
@@ -60,6 +61,9 @@ class HttpBean : StandardV2RayBean() {
         // version 3
         output.writeInt(httpVersion)
         output.writeBoolean(disableVersionFallback)
+
+        // version 4
+        output.writeString(connectionRotationInterval)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -78,6 +82,9 @@ class HttpBean : StandardV2RayBean() {
         if (version >= 3) {
             httpVersion = input.readInt()
             disableVersionFallback = input.readBoolean()
+        }
+        if (version >= 4) {
+            connectionRotationInterval = input.readString()
         }
     }
 

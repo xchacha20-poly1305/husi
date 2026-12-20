@@ -49,6 +49,7 @@ fun parseHttpOutbound(json: JSONMap): HttpBean = HttpBean().apply {
                 ?.let { httpVersion = it }
 
             "disable_version_fallback" -> disableVersionFallback = value.toString().toBoolean()
+            "connection_rotation_interval" -> connectionRotationInterval = value.toString()
             "headers" -> (value as? Map<*, *>)?.let {
                 val parsedHeaders = parseHeader(it).toMutableMap()
                 parsedHeaders.removeHostHeader()?.let { hostHeader -> host = hostHeader }

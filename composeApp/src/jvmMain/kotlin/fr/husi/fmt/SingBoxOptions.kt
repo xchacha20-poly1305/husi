@@ -1870,6 +1870,9 @@ object SingBoxOptions {
         @JvmField
         var headers: MutableMap<String, MutableList<String>>? = null
 
+        @JvmField
+        var connection_rotation_interval: String? = null
+
         // Generate note: nested type OutboundTLSOptionsContainer
         @JvmField
         var tls: OutboundTLSOptions? = null
@@ -1984,6 +1987,9 @@ object SingBoxOptions {
 
         @JvmField
         var headers: MutableMap<String, MutableList<String>>? = null
+
+        @JvmField
+        var connection_rotation_interval: String? = null
 
         // Generate note: nested type OutboundTLSOptionsContainer
         @JvmField
@@ -3680,6 +3686,9 @@ object SingBoxOptions {
 
         @JvmField
         var disable_version_fallback: Boolean? = null
+
+        @JvmField
+        var connection_rotation_interval: String? = null
 
     }
 
@@ -5872,6 +5881,9 @@ object SingBoxOptions {
 
         @JvmField
         var on_demand: Boolean? = null
+
+        @JvmField
+        var connection_rotation_interval: String? = null
 
     }
 

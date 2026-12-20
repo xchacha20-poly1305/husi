@@ -79,4 +79,20 @@ class MASQUESettingsViewModelTest : MainDispatcherTest() {
 
         assertEquals("172.16.0.2/32\n2606:4700:110::2/128", viewModel.uiState.value.localAddress)
     }
+
+    @Test
+    fun `setConnectionRotationInterval should preserve value across TLS and HTTP version changes`() = runTest(dispatcher.scheduler) {
+        val viewModel = newViewModel()
+        advanceUntilIdle()
+
+        viewModel.setHttpVersion(HttpVersion.HTTP_3)
+        viewModel.setConnectionRotationInterval("5m")
+        assertEquals("5m", viewModel.uiState.value.connectionRotationInterval)
+
+        viewModel.setEnableTLS(false)
+        assertEquals("5m", viewModel.uiState.value.connectionRotationInterval)
+
+        viewModel.setHttpVersion(HttpVersion.HTTP_1)
+        assertEquals("5m", viewModel.uiState.value.connectionRotationInterval)
+    }
 }

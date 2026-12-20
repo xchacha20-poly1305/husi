@@ -36,6 +36,7 @@ class MASQUEBean : AbstractBean() {
     var headers: String = ""
     var httpVersion: Int = HttpVersion.HTTP_3
     var disableVersionFallback: Boolean = false
+    var connectionRotationInterval: String = ""
     var enableTLS: Boolean = true
     var serverName: String = ""
     var alpn: String = ""
@@ -81,7 +82,7 @@ class MASQUEBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(2)
+        output.writeInt(3)
 
         // version 0
         super.serialize(output)
@@ -113,6 +114,9 @@ class MASQUEBean : AbstractBean() {
         // version 1
         output.writeString(localAddress)
         output.writeBoolean(warp)
+
+        // version 3
+        output.writeString(connectionRotationInterval)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -154,6 +158,9 @@ class MASQUEBean : AbstractBean() {
             localAddress = input.readString()
             warp = input.readBoolean()
         }
+        if (version >= 3) {
+            connectionRotationInterval = input.readString()
+        }
     }
 
     override fun clone(): MASQUEBean {
@@ -165,6 +172,7 @@ class MASQUEBean : AbstractBean() {
         other.enableTLS = enableTLS
         other.httpVersion = httpVersion
         other.disableVersionFallback = disableVersionFallback
+        other.connectionRotationInterval = connectionRotationInterval
         other.warp = warp
         other.mtu = mtu
         other.allowInsecure = allowInsecure

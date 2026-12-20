@@ -2,6 +2,7 @@
 
 package fr.husi.fmt.v2ray
 
+import fr.husi.fmt.HttpVersion
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.SingBoxOptions.Outbound
 import fr.husi.fmt.SingBoxOptions.OutboundECHOptions
@@ -541,6 +542,9 @@ suspend fun buildSingBoxOutboundStandardV2RayBean(bean: StandardV2RayBean): Outb
         password = bean.password
         version = bean.httpVersion
         disable_version_fallback = bean.disableVersionFallback
+        connection_rotation_interval = bean.connectionRotationInterval
+            .takeIf { bean.httpVersion != HttpVersion.HTTP_1 }
+            ?.blankAsNull()
         tls = buildSingBoxOutboundTLS(bean)
 
         val requestTarget = bean.buildRequestTarget()

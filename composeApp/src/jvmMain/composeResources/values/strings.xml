@@ -352,6 +352,7 @@
     <string name="need_restart">Restart APP to apply changes</string>
     <string name="protocol_version">Protocol Version</string>
     <string name="disable_version_fallback">Disable Version Fallback</string>
+    <string name="connection_rotation_interval">Connection Rotation Interval</string>
     <string name="masque_warp_mode">WARP Mode</string>
     <string name="masque_warp_mode_summary">Use Cloudflare WARP protocol and HTTP/2 compatibility settings</string>
     <string name="snell_user_key">User Key</string>

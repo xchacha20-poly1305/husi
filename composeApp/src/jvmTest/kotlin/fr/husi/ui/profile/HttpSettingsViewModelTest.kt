@@ -69,6 +69,23 @@ class HttpSettingsViewModelTest : MainDispatcherTest() {
         )
     }
 
+    @Test
+    fun `setConnectionRotationInterval should preserve value across TLS and HTTP version changes`() = runTest(dispatcher.scheduler) {
+        val viewModel = newViewModel()
+        advanceUntilIdle()
+
+        viewModel.setSecurity(TLS)
+        viewModel.setHttpVersion(HttpVersion.HTTP_3)
+        viewModel.setConnectionRotationInterval("5m")
+        assertEquals("5m", viewModel.uiState.value.connectionRotationInterval)
+
+        viewModel.setSecurity(NO_SECURITY)
+        assertEquals("5m", viewModel.uiState.value.connectionRotationInterval)
+
+        viewModel.setHttpVersion(HttpVersion.HTTP_1)
+        assertEquals("5m", viewModel.uiState.value.connectionRotationInterval)
+    }
+
     private companion object {
         const val TLS = "tls"
         const val NO_SECURITY = ""

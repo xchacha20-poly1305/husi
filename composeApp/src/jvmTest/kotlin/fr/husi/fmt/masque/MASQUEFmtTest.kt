@@ -176,6 +176,7 @@ class MASQUEFmtTest {
         assertEquals("x-token:abc", bean.headers)
         assertEquals(HttpVersion.HTTP_2, bean.httpVersion)
         assertTrue(bean.disableVersionFallback)
+        assertEquals("5m", bean.connectionRotationInterval)
         assertFalse(bean.warp)
         assertEquals("192.0.2.2/32\n2001:db8::2/128", bean.localAddress)
         assertEquals(1400, bean.mtu)
@@ -252,6 +253,7 @@ class MASQUEFmtTest {
             headers = "x-token:abc"
             httpVersion = HttpVersion.HTTP_2
             disableVersionFallback = true
+            connectionRotationInterval = "5m"
             enableTLS = true
             localAddress = "192.0.2.2/32\n2001:db8::2/128"
             mtu = 1400
@@ -286,6 +288,7 @@ class MASQUEFmtTest {
         assertEquals(source.headers, restored.headers)
         assertEquals(source.httpVersion, restored.httpVersion)
         assertEquals(source.disableVersionFallback, restored.disableVersionFallback)
+        assertEquals(source.connectionRotationInterval, restored.connectionRotationInterval)
         assertEquals(source.warp, restored.warp)
         assertEquals(source.enableTLS, restored.enableTLS)
         assertEquals(source.localAddress, restored.localAddress)
@@ -320,6 +323,7 @@ class MASQUEFmtTest {
             headers = "x-token:abc"
             httpVersion = HttpVersion.HTTP_2
             disableVersionFallback = true
+            connectionRotationInterval = "10m"
             enableTLS = false
             localAddress = "172.16.0.2/32\n2606:4700:110::2/128"
             mtu = 1400
@@ -352,6 +356,7 @@ class MASQUEFmtTest {
         assertEquals(source.headers, restored.headers)
         assertEquals(HttpVersion.HTTP_2, restored.httpVersion)
         assertTrue(restored.disableVersionFallback)
+        assertEquals("10m", restored.connectionRotationInterval)
         assertFalse(restored.enableTLS)
         assertEquals(source.localAddress, restored.localAddress)
         assertFalse(restored.warp)
@@ -399,6 +404,32 @@ class MASQUEFmtTest {
         assertFalse(bean.warp)
     }
 
+    @Test
+    fun `buildSingBoxEndpointMASQUEBean should omit connection_rotation_interval for HTTP 1`() {
+        val bean = MASQUEBean().apply {
+            serverAddress = "edge.example.com"
+            serverPort = 443
+            httpVersion = HttpVersion.HTTP_1
+            connectionRotationInterval = "5m"
+        }
+
+        val endpoint = buildSingBoxEndpointMASQUEBean(bean)
+
+        assertNull(endpoint.connection_rotation_interval)
+    }
+
+    @Test
+    fun `applyFeatureSettings should copy connectionRotationInterval`() {
+        val source = MASQUEBean().apply {
+            connectionRotationInterval = "15m"
+        }
+        val target = MASQUEBean()
+
+        source.applyFeatureSettings(target)
+
+        assertEquals("15m", target.connectionRotationInterval)
+    }
+
     private fun fullEndpoint(version: Long): JSONMap = mutableMapOf(
         "type" to SingBoxOptions.TYPE_MASQUE_CLIENT,
         "tag" to "node-a",
@@ -410,6 +441,7 @@ class MASQUEFmtTest {
         "headers" to mutableMapOf<String, Any?>("X-Token" to listOf("abc")),
         "version" to version,
         "disable_version_fallback" to true,
+        "connection_rotation_interval" to "5m",
         "address" to listOf("192.0.2.2/32", "2001:db8::2/128"),
         "mtu" to 1400L,
         "tls" to mutableMapOf(
