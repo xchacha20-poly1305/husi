@@ -16,7 +16,7 @@ import fr.husi.utils.AppVersion
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
@@ -33,7 +33,7 @@ data class AppUpdateInfo(
 )
 
 fun todayEpochDay(): Long = Clock.System.now()
-    .toLocalDateTime(TimeZone.currentSystemDefault())
+    .toLocalDateTime(TimeZoneContext.System.currentTimeZone())
     .date
     .toEpochDays()
 

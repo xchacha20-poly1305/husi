@@ -50,10 +50,9 @@ import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format.DateTimeComponents
 import kotlinx.datetime.format.format
-import kotlinx.datetime.offsetAt
 import java.util.Locale
 
 internal abstract class ApiClientCommand(name: String) : CliktCommand(name) {
@@ -937,7 +936,7 @@ private fun formatDelay(delay: Int): String = if (delay <= 0) "" else "$delay ms
 internal fun formatApiTime(millis: Long): String {
     if (millis == 0L) return ""
     val instant = Instant.fromEpochSeconds(Instant.fromEpochMilliseconds(millis).epochSeconds)
-    val offset = TimeZone.currentSystemDefault().offsetAt(instant)
+    val offset = TimeZoneContext.System.currentTimeZone().offsetAt(instant)
     return DateTimeComponents.Formats.ISO_DATE_TIME_OFFSET.format {
         setDateTimeOffset(instant, offset)
     }
