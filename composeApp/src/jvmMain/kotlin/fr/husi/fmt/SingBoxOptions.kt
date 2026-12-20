@@ -2304,6 +2304,9 @@ object SingBoxOptions {
         var timeout: String? = null
 
         @JvmField
+        var route_only: Boolean? = null
+
+        @JvmField
         var server: String? = null
 
         @JvmField
@@ -2389,6 +2392,9 @@ object SingBoxOptions {
 
         @JvmField
         var timeout: String? = null
+
+        @JvmField
+        var route_only: Boolean? = null
 
         @JvmField
         var server: String? = null

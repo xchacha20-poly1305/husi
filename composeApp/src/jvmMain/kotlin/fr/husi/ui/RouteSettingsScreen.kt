@@ -49,6 +49,7 @@ import fr.husi.compose.CapsuleTopBar
 import fr.husi.compose.DropdownMenuSectionHeader
 import fr.husi.compose.DurationTextField
 import fr.husi.compose.IconMaskColors
+import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.ListPreference
 import fr.husi.compose.MapPreference
 import fr.husi.compose.MaskedIcon
@@ -135,6 +136,7 @@ import fr.husi.resources.pin_drop
 import fr.husi.resources.public_icon
 import fr.husi.resources.push_pin
 import fr.husi.resources.question_mark
+import fr.husi.resources.route
 import fr.husi.resources.route_action
 import fr.husi.resources.route_invert
 import fr.husi.resources.route_name
@@ -1004,6 +1006,18 @@ private fun RouteSettings(
                         PreferenceCategory(text = { Text("Resolve") })
                     }
                     preferenceGroup {
+                        SwitchPreference(
+                            value = uiState.resolveRouteOnly,
+                            onValueChange = { viewModel.setResolveRouteOnly(it) },
+                            title = { Text("Route Only") },
+                            icon = {
+                                MaskedIcon(
+                                    Res.drawable.route,
+                                    color = IconMaskColors.IconLightGreen,
+                                    shape = IconMaskShapes.route(),
+                                )
+                            },
+                        )
                         ListPreference(
                             value = uiState.resolveStrategy,
                             onValueChange = { viewModel.setResolveStrategy(it) },

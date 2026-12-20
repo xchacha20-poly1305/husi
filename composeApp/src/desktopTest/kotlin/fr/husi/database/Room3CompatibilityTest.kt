@@ -210,6 +210,17 @@ class Room3CompatibilityTest {
                 assertEquals("250ms", rules.getValue(1L).tlsFragmentFallbackDelay)
                 assertEquals(SingBoxOptions.TLS_FRAGMENT_RECORD, rules.getValue(2L).tlsFragment)
                 assertEquals("", rules.getValue(3L).tlsFragment)
+                assertEquals(false, rules.getValue(1L).resolveRouteOnly)
+
+                val resolveRuleId = database.rulesDao().createRule(
+                    RuleEntity(
+                        name = "resolve-route-only",
+                        enabled = true,
+                        action = SingBoxOptions.ACTION_RESOLVE,
+                        resolveRouteOnly = true,
+                    ),
+                )
+                assertTrue(assertNotNull(database.rulesDao().getById(resolveRuleId)).resolveRouteOnly)
 
                 val group = ProxyGroup(name = "sstp-group")
                 group.id = database.groupDao().createGroup(group)

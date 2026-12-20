@@ -58,6 +58,7 @@ data class RuleEntity(
     @ColumnInfo(defaultValue = "") var tlsSpoofMethod: String = "",
 
     // action: resolve
+    @ColumnInfo(defaultValue = "0") var resolveRouteOnly: Boolean = false,
     @ColumnInfo(defaultValue = "") var resolveStrategy: String = "",
     @ColumnInfo(defaultValue = "0") var resolveDisableCache: Boolean = false,
     @ColumnInfo(defaultValue = "-1") var resolveRewriteTTL: Int = -1,

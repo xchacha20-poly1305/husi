@@ -48,6 +48,7 @@ data class RouteSettingsUiState(
     val tlsSpoof: String = "",
     val tlsSpoofMethod: String = "",
 
+    val resolveRouteOnly: Boolean = false,
     val resolveStrategy: String = "",
     val resolveDisableCache: Boolean = false,
     val resolveRewriteTTL: Int = 0,
@@ -172,6 +173,7 @@ internal class RouteSettingsViewModel(
                 tlsSpoof = entity.tlsSpoof,
                 tlsSpoofMethod = entity.tlsSpoofMethod,
 
+                resolveRouteOnly = entity.resolveRouteOnly,
                 resolveStrategy = entity.resolveStrategy,
                 resolveDisableCache = entity.resolveDisableCache,
                 resolveRewriteTTL = entity.resolveRewriteTTL,
@@ -221,6 +223,7 @@ internal class RouteSettingsViewModel(
         tlsSpoof = state.tlsSpoof
         tlsSpoofMethod = state.tlsSpoofMethod
 
+        resolveRouteOnly = state.resolveRouteOnly
         resolveStrategy = state.resolveStrategy
         resolveDisableCache = state.resolveDisableCache
         resolveRewriteTTL = state.resolveRewriteTTL
@@ -402,6 +405,12 @@ internal class RouteSettingsViewModel(
     fun setTlsSpoofMethod(tlsSpoofMethod: String) {
         viewModelScope.launch {
             uiState.update { it.copy(tlsSpoofMethod = tlsSpoofMethod) }
+        }
+    }
+
+    fun setResolveRouteOnly(resolveRouteOnly: Boolean) {
+        viewModelScope.launch {
+            uiState.update { it.copy(resolveRouteOnly = resolveRouteOnly) }
         }
     }
 

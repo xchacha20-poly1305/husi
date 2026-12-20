@@ -1443,6 +1443,9 @@ suspend fun buildConfig(
                     SingBoxOptions.ACTION_RESOLVE -> {
                         action = ruleAction
 
+                        if (rule.resolveRouteOnly) {
+                            route_only = true
+                        }
                         strategy = rule.resolveStrategy
                         if (rule.resolveDisableCache) {
                             disable_cache = true

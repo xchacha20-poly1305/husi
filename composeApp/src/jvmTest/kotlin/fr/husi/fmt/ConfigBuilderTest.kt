@@ -2128,6 +2128,50 @@ class ConfigBuilderTest : HusiKoinTest() {
     }
 
     @Test
+    fun `buildConfig should emit route_only on resolve action only when enabled`() = runBlocking {
+        val group = ProxyGroup(name = "group").applyDefaultValues()
+        group.id = SagerDatabase.groupDao.createGroup(group)
+        val proxy = createSocksProxy(
+            groupId = group.id,
+            order = 1,
+            name = "main",
+            host = "1.1.1.1",
+            port = 1080,
+        )
+        ProfileManager.createRule(
+            RuleEntity(
+                enabled = true,
+                name = "resolve-route-only",
+                domains = "full:route-only.example",
+                action = SingBoxOptions.ACTION_RESOLVE,
+                resolveRouteOnly = true,
+            ),
+        )
+        ProfileManager.createRule(
+            RuleEntity(
+                enabled = true,
+                name = "resolve-default",
+                domains = "full:default-resolve.example",
+                action = SingBoxOptions.ACTION_RESOLVE,
+                resolveRouteOnly = false,
+            ),
+        )
+
+        val resolveRules = parseRouteRules(buildConfig(proxy)).filter {
+            it["action"]?.jsonPrimitive?.content == SingBoxOptions.ACTION_RESOLVE
+        }
+        val routeOnlyRule = resolveRules.first {
+            it["domain"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf("route-only.example")
+        }
+        val defaultRule = resolveRules.first {
+            it["domain"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf("default-resolve.example")
+        }
+
+        assertEquals(true, routeOnlyRule["route_only"]?.jsonPrimitive?.content?.toBooleanStrict())
+        assertEquals(null, defaultRule["route_only"])
+    }
+
+    @Test
     fun `buildConfig should emit bypass action with proxy fallback and without dns bypass action`() = runBlocking {
         val group = ProxyGroup(name = "group").applyDefaultValues()
         group.id = SagerDatabase.groupDao.createGroup(group)
