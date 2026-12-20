@@ -76,7 +76,7 @@ import fr.husi.compose.withNavigation
 import fr.husi.database.RuleEntity
 import fr.husi.database.SagerDatabase
 import fr.husi.fmt.RuleItem
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.contentOrUnset
 import fr.husi.ktx.listFilesOrNull
@@ -544,15 +544,15 @@ private fun RouteSettings(
                     value = uiState.action,
                     onValueChange = { viewModel.setAction(it) },
                     values = buildList {
-                        add(SingBoxOptions.ACTION_ROUTE)
+                        add(SingBoxConstants.ACTION_ROUTE)
                         if (PlatformInfo.isLinux) {
-                            add(SingBoxOptions.ACTION_BYPASS)
+                            add(SingBoxConstants.ACTION_BYPASS)
                         }
-                        add(SingBoxOptions.ACTION_ROUTE_OPTIONS)
-                        add(SingBoxOptions.ACTION_SNIFF)
-                        add(SingBoxOptions.ACTION_RESOLVE)
-                        add(SingBoxOptions.ACTION_HIJACK_DNS)
-                        add(SingBoxOptions.ACTION_REJECT)
+                        add(SingBoxConstants.ACTION_ROUTE_OPTIONS)
+                        add(SingBoxConstants.ACTION_SNIFF)
+                        add(SingBoxConstants.ACTION_RESOLVE)
+                        add(SingBoxConstants.ACTION_HIJACK_DNS)
+                        add(SingBoxConstants.ACTION_REJECT)
                     },
                     title = { Text(stringResource(Res.string.route_action)) },
                     icon = {
@@ -651,9 +651,9 @@ private fun RouteSettings(
                     value = uiState.network,
                     onValueChange = { viewModel.setNetwork(it) },
                     values = listOf(
-                        SingBoxOptions.NetworkTCP,
-                        SingBoxOptions.NetworkUDP,
-                        SingBoxOptions.NetworkICMP,
+                        SingBoxConstants.NetworkTCP,
+                        SingBoxConstants.NetworkUDP,
+                        SingBoxConstants.NetworkICMP,
                     ),
                     title = { Text("network") },
                     icon = {
@@ -727,7 +727,7 @@ private fun RouteSettings(
                         ClientAutoCompleteTextField(state, onOk)
                     },
                 )
-                val showWifi = uiState.networkType.contains(SingBoxOptions.NETWORK_TYPE_WIFI)
+                val showWifi = uiState.networkType.contains(SingBoxConstants.NETWORK_TYPE_WIFI)
                 if (showWifi) {
                     TextFieldPreference(
                         value = uiState.ssid,
@@ -817,7 +817,7 @@ private fun RouteSettings(
             }
 
             when (uiState.action) {
-                "", SingBoxOptions.ACTION_ROUTE -> {
+                "", SingBoxConstants.ACTION_ROUTE -> {
                     item(KEY_ACTION_OPTIONS) {
                         PreferenceCategory(text = { Text(stringResource(Res.string.menu_route)) })
                     }
@@ -858,9 +858,9 @@ private fun RouteSettings(
                     }
                 }
 
-                SingBoxOptions.ACTION_BYPASS -> {
+                SingBoxConstants.ACTION_BYPASS -> {
                     item(KEY_ACTION_OPTIONS) {
-                        PreferenceCategory(text = { Text(SingBoxOptions.ACTION_BYPASS) })
+                        PreferenceCategory(text = { Text(SingBoxConstants.ACTION_BYPASS) })
                     }
                     preferenceGroup {
                         ListPreference(
@@ -899,7 +899,7 @@ private fun RouteSettings(
                     }
                 }
 
-                SingBoxOptions.ACTION_ROUTE_OPTIONS -> {
+                SingBoxConstants.ACTION_ROUTE_OPTIONS -> {
                     item(KEY_ACTION_OPTIONS) {
                         PreferenceCategory(text = { Text(stringResource(Res.string.route_options)) })
                     }
@@ -954,7 +954,7 @@ private fun RouteSettings(
                             onValueChange = { viewModel.setTlsFragmentFallbackDelay(it) },
                             title = { Text(stringResource(Res.string.tls_fragment_fallback_delay)) },
                             textToValue = { it },
-                            enabled = uiState.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT,
+                            enabled = uiState.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT,
                             icon = {
                                 MaskedIcon(
                                     Res.drawable.hourglass_top,
@@ -1001,7 +1001,7 @@ private fun RouteSettings(
                     }
                 }
 
-                SingBoxOptions.ACTION_RESOLVE -> {
+                SingBoxConstants.ACTION_RESOLVE -> {
                     item(KEY_ACTION_OPTIONS) {
                         PreferenceCategory(text = { Text("Resolve") })
                     }
@@ -1023,10 +1023,10 @@ private fun RouteSettings(
                             onValueChange = { viewModel.setResolveStrategy(it) },
                             values = listOf(
                                 "",
-                                SingBoxOptions.STRATEGY_PREFER_IPV6,
-                                SingBoxOptions.STRATEGY_PREFER_IPV4,
-                                SingBoxOptions.STRATEGY_IPV4_ONLY,
-                                SingBoxOptions.STRATEGY_IPV6_ONLY,
+                                SingBoxConstants.STRATEGY_PREFER_IPV6,
+                                SingBoxConstants.STRATEGY_PREFER_IPV4,
+                                SingBoxConstants.STRATEGY_IPV4_ONLY,
+                                SingBoxConstants.STRATEGY_IPV6_ONLY,
                             ),
                             title = { Text("Resolve Strategy") },
                             icon = {
@@ -1092,7 +1092,7 @@ private fun RouteSettings(
                     }
                 }
 
-                SingBoxOptions.ACTION_SNIFF -> {
+                SingBoxConstants.ACTION_SNIFF -> {
                     item(KEY_ACTION_OPTIONS) {
                         PreferenceCategory(text = { Text(stringResource(Res.string.sniff)) })
                     }
@@ -1150,34 +1150,34 @@ private fun RouteSettings(
 }
 
 private val networkTypes = listOf(
-    SingBoxOptions.NETWORK_TYPE_WIFI,
-    SingBoxOptions.NETWORK_TYPE_CELLULAR,
-    SingBoxOptions.NETWORK_TYPE_ETHERNET,
-    SingBoxOptions.NETWORK_TYPE_OTHER,
+    SingBoxConstants.NETWORK_TYPE_WIFI,
+    SingBoxConstants.NETWORK_TYPE_CELLULAR,
+    SingBoxConstants.NETWORK_TYPE_ETHERNET,
+    SingBoxConstants.NETWORK_TYPE_OTHER,
 )
 
 internal val sniffers = listOf(
-    SingBoxOptions.SNIFF_HTTP,
-    SingBoxOptions.SNIFF_TLS,
-    SingBoxOptions.SNIFF_QUIC,
-    SingBoxOptions.SNIFF_STUN,
-    SingBoxOptions.SNIFF_DNS,
-    SingBoxOptions.SNIFF_WIREGUARD,
-    SingBoxOptions.SNIFF_TAILSCALE_DISCO,
-    SingBoxOptions.SNIFF_BITTORRENT,
-    SingBoxOptions.SNIFF_DTLS,
-    SingBoxOptions.SNIFF_SSH,
-    SingBoxOptions.SNIFF_RDP,
-    SingBoxOptions.SNIFF_NTP,
+    SingBoxConstants.SNIFF_HTTP,
+    SingBoxConstants.SNIFF_TLS,
+    SingBoxConstants.SNIFF_QUIC,
+    SingBoxConstants.SNIFF_STUN,
+    SingBoxConstants.SNIFF_DNS,
+    SingBoxConstants.SNIFF_WIREGUARD,
+    SingBoxConstants.SNIFF_TAILSCALE_DISCO,
+    SingBoxConstants.SNIFF_BITTORRENT,
+    SingBoxConstants.SNIFF_DTLS,
+    SingBoxConstants.SNIFF_SSH,
+    SingBoxConstants.SNIFF_RDP,
+    SingBoxConstants.SNIFF_NTP,
 )
 
 internal val clients = listOf(
-    SingBoxOptions.CLIENT_CHROMIUM,
-    SingBoxOptions.CLIENT_SAFARI,
-    SingBoxOptions.CLIENT_FIREFOX,
-    SingBoxOptions.CLIENT_QUIC_GO,
-    SingBoxOptions.CLIENT_TAILSCALE,
-    SingBoxOptions.CLIENT_UNKNOWN,
+    SingBoxConstants.CLIENT_CHROMIUM,
+    SingBoxConstants.CLIENT_SAFARI,
+    SingBoxConstants.CLIENT_FIREFOX,
+    SingBoxConstants.CLIENT_QUIC_GO,
+    SingBoxConstants.CLIENT_TAILSCALE,
+    SingBoxConstants.CLIENT_UNKNOWN,
 )
 
 internal data class SelectedLine(

@@ -2,7 +2,7 @@ package fr.husi.bg.proto
 
 import fr.husi.core.chainHops
 import fr.husi.core.matchedOutbound
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.TrafficNode
 import fr.husi.proto.daemon.Connection
 import fr.husi.proto.daemon.ConnectionEvent
@@ -27,7 +27,7 @@ class TrafficSnapshot(
 )
 
 /** Outbound types that reach the destination without a proxy server. */
-private val directOutboundTypes = setOf(SingBoxOptions.TYPE_DIRECT, SingBoxOptions.TYPE_BRIDGE)
+private val directOutboundTypes = setOf(SingBoxConstants.TYPE_DIRECT, SingBoxConstants.TYPE_BRIDGE)
 
 /**
  * Attributes connection traffic to the profiles that carried it.

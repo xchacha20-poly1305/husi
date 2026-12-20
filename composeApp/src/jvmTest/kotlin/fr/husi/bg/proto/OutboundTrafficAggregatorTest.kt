@@ -1,6 +1,6 @@
 package fr.husi.bg.proto
 
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.TAG_BRIDGE
 import fr.husi.fmt.TAG_DIRECT
 import fr.husi.fmt.TrafficNode
@@ -159,7 +159,7 @@ class OutboundTrafficAggregatorTest {
                 uplink = 6,
                 downlink = 1,
                 chain = listOf(TAG_DIRECT),
-                outboundType = SingBoxOptions.TYPE_DIRECT,
+                outboundType = SingBoxConstants.TYPE_DIRECT,
                 id = "direct",
             ),
         )
@@ -180,7 +180,7 @@ class OutboundTrafficAggregatorTest {
                 uplink = 3,
                 downlink = 4,
                 chain = listOf(TAG_BRIDGE),
-                outboundType = SingBoxOptions.TYPE_BRIDGE,
+                outboundType = SingBoxConstants.TYPE_BRIDGE,
                 id = "bridge",
             ),
         )
@@ -189,7 +189,7 @@ class OutboundTrafficAggregatorTest {
                 uplink = 6,
                 downlink = 1,
                 chain = listOf(TAG_DIRECT),
-                outboundType = SingBoxOptions.TYPE_DIRECT,
+                outboundType = SingBoxConstants.TYPE_DIRECT,
                 id = "direct",
             ),
         )
@@ -209,7 +209,7 @@ class OutboundTrafficAggregatorTest {
                 uplink = 5,
                 downlink = 7,
                 chain = listOf("direct-profile"),
-                outboundType = SingBoxOptions.TYPE_DIRECT,
+                outboundType = SingBoxConstants.TYPE_DIRECT,
             ),
         )
 
@@ -232,7 +232,7 @@ class OutboundTrafficAggregatorTest {
                 uplink = 2,
                 downlink = 3,
                 chain = listOf("direct-profile"),
-                outboundType = SingBoxOptions.TYPE_DIRECT,
+                outboundType = SingBoxConstants.TYPE_DIRECT,
             ),
         )
 
@@ -263,7 +263,7 @@ class OutboundTrafficAggregatorTest {
         uplink: Long,
         downlink: Long,
         chain: List<String> = listOf("proxy"),
-        outboundType: String = SingBoxOptions.TYPE_SHADOWSOCKS,
+        outboundType: String = SingBoxConstants.TYPE_SHADOWSOCKS,
         id: String = "c1",
         reset: Boolean = false,
     ) = ConnectionEvents(

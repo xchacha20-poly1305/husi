@@ -1,5 +1,6 @@
 package fr.husi.fmt.ikev2
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
 import fr.husi.ktx.JSONMap
@@ -9,7 +10,7 @@ import fr.husi.ktx.getObject
 
 fun buildSingBoxEndpointIKEv2Bean(bean: IKEv2Bean): SingBoxOptions.Endpoint_IKEv2ClientOptions {
     return SingBoxOptions.Endpoint_IKEv2ClientOptions().apply {
-        type = SingBoxOptions.TYPE_IKEV2_CLIENT
+        type = SingBoxConstants.TYPE_IKEV2_CLIENT
         server = bean.serverAddress
         server_port = bean.serverPort.takeIf { it > 0 }
         local_id = bean.localId.blankAsNull()

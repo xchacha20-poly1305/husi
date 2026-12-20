@@ -1,7 +1,7 @@
 package fr.husi.fmt.tailscale
 
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.parseOutbound
 import fr.husi.ktx.JSONMap
 import kotlin.test.Test
@@ -22,7 +22,7 @@ class TailcatFmtTest {
 
         val outbound = buildSingBoxOutboundTailcatBean(bean)
 
-        assertEquals(SingBoxOptions.TYPE_TAILCAT, outbound.type)
+        assertEquals(SingBoxConstants.TYPE_TAILCAT, outbound.type)
         assertNull(outbound.private_key)
         assertEquals("nodekey:server", outbound.server_public_key)
         assertEquals("discokey:server", outbound.server_disco_key)

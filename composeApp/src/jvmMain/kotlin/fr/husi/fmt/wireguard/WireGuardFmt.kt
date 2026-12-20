@@ -2,6 +2,7 @@
 
 package fr.husi.fmt.wireguard
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
 import fr.husi.ktx.JSONMap
@@ -78,7 +79,7 @@ fun genReserved(anyStr: String): String {
 
 fun buildSingBoxEndpointWireGuardBean(bean: WireGuardBean): SingBoxOptions.Endpoint_WireGuardOptions {
     return SingBoxOptions.Endpoint_WireGuardOptions().apply {
-        type = SingBoxOptions.TYPE_WIREGUARD
+        type = SingBoxConstants.TYPE_WIREGUARD
         peers = mutableListOf(
             SingBoxOptions.WireGuardPeer().apply {
                 address = bean.serverAddress

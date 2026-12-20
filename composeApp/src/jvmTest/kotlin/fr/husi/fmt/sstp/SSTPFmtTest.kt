@@ -1,7 +1,7 @@
 package fr.husi.fmt.sstp
 
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.ValidateResult
 import fr.husi.fmt.isEndpoint
 import fr.husi.fmt.parseOutbound
@@ -42,13 +42,13 @@ class SSTPFmtTest {
             certificates = "-----BEGIN CERTIFICATE-----\nCA\n-----END CERTIFICATE-----"
             certificateSha256 = "cert-sha256"
             certPublicKeySha256 = "pubkey-sha256"
-            utlsFingerprint = SingBoxOptions.FINGERPRINT_CHROME
+            utlsFingerprint = SingBoxConstants.FINGERPRINT_CHROME
             allowInsecure = true
             disableSNI = true
-            tlsFragment = SingBoxOptions.TLS_FRAGMENT_SEGMENT
+            tlsFragment = SingBoxConstants.TLS_FRAGMENT_SEGMENT
             tlsFragmentFallbackDelay = "250ms"
             tlsSpoof = "spoof.example.com"
-            tlsSpoofMethod = SingBoxOptions.TLS_SPOOF_WRONG_CHECKSUM
+            tlsSpoofMethod = SingBoxConstants.TLS_SPOOF_WRONG_CHECKSUM
             ech = true
             echConfig = "ech-cfg-1"
             echQueryServerName = "ech.example.com"
@@ -132,11 +132,11 @@ class SSTPFmtTest {
             certificates = "ca-1\nca-2"
             certificateSha256 = "sha-1\nsha-2"
             certPublicKeySha256 = "pk-1"
-            utlsFingerprint = SingBoxOptions.FINGERPRINT_FIREFOX
-            tlsFragment = SingBoxOptions.TLS_FRAGMENT_SEGMENT
+            utlsFingerprint = SingBoxConstants.FINGERPRINT_FIREFOX
+            tlsFragment = SingBoxConstants.TLS_FRAGMENT_SEGMENT
             tlsFragmentFallbackDelay = "300ms"
             tlsSpoof = "spoof.example.com"
-            tlsSpoofMethod = SingBoxOptions.TLS_SPOOF_WRONG_CHECKSUM
+            tlsSpoofMethod = SingBoxConstants.TLS_SPOOF_WRONG_CHECKSUM
             ech = true
             echConfig = "ech-1\nech-2"
             echQueryServerName = "ech.example.com"
@@ -145,7 +145,7 @@ class SSTPFmtTest {
         }
 
         val endpoint = buildSingBoxEndpointSSTPBean(bean)
-        assertEquals(SingBoxOptions.TYPE_SSTP_CLIENT, endpoint.type)
+        assertEquals(SingBoxConstants.TYPE_SSTP_CLIENT, endpoint.type)
         assertTrue(isEndpoint(endpoint.type!!))
         assertEquals("sstp.example.com", endpoint.server)
         assertEquals(443, endpoint.server_port)
@@ -167,11 +167,11 @@ class SSTPFmtTest {
         assertEquals(listOf("ca-1", "ca-2"), tls.certificate?.toList())
         assertEquals(listOf("sha-1", "sha-2"), tls.certificate_sha256?.toList())
         assertEquals(listOf("pk-1"), tls.certificate_public_key_sha256?.toList())
-        assertEquals(SingBoxOptions.FINGERPRINT_FIREFOX, tls.utls?.fingerprint)
-        assertEquals(SingBoxOptions.TLS_FRAGMENT_SEGMENT, tls.fragment)
+        assertEquals(SingBoxConstants.FINGERPRINT_FIREFOX, tls.utls?.fingerprint)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, tls.fragment)
         assertEquals("300ms", tls.fragment_fallback_delay)
         assertEquals("spoof.example.com", tls.spoof)
-        assertEquals(SingBoxOptions.TLS_SPOOF_WRONG_CHECKSUM, tls.spoof_method)
+        assertEquals(SingBoxConstants.TLS_SPOOF_WRONG_CHECKSUM, tls.spoof_method)
         assertEquals(true, tls.ech?.enabled)
         assertEquals(listOf("ech-1", "ech-2"), tls.ech?.config?.toList())
         assertEquals("ech.example.com", tls.ech?.query_server_name)
@@ -239,7 +239,7 @@ class SSTPFmtTest {
     @Test
     fun `parseOutbound parses sstp-client JSON`() {
         val json: JSONMap = mutableMapOf(
-            "type" to SingBoxOptions.TYPE_SSTP_CLIENT,
+            "type" to SingBoxConstants.TYPE_SSTP_CLIENT,
             "tag" to "office",
             "server" to "sstp.corp.example",
             "server_port" to 8443L,
@@ -268,12 +268,12 @@ class SSTPFmtTest {
                 "certificate_public_key_sha256" to listOf("pk-1"),
                 "utls" to mutableMapOf(
                     "enabled" to true,
-                    "fingerprint" to SingBoxOptions.FINGERPRINT_CHROME,
+                    "fingerprint" to SingBoxConstants.FINGERPRINT_CHROME,
                 ),
-                "fragment" to SingBoxOptions.TLS_FRAGMENT_SEGMENT,
+                "fragment" to SingBoxConstants.TLS_FRAGMENT_SEGMENT,
                 "fragment_fallback_delay" to "400ms",
                 "spoof" to "spoof.corp.example",
-                "spoof_method" to SingBoxOptions.TLS_SPOOF_WRONG_SEQUENCE,
+                "spoof_method" to SingBoxConstants.TLS_SPOOF_WRONG_SEQUENCE,
                 "ech" to mutableMapOf(
                     "enabled" to true,
                     "config" to listOf("ech-cfg"),
@@ -307,11 +307,11 @@ class SSTPFmtTest {
         assertEquals("CA-PEM", parsed.certificates)
         assertEquals("pin-1", parsed.certificateSha256)
         assertEquals("pk-1", parsed.certPublicKeySha256)
-        assertEquals(SingBoxOptions.FINGERPRINT_CHROME, parsed.utlsFingerprint)
-        assertEquals(SingBoxOptions.TLS_FRAGMENT_SEGMENT, parsed.tlsFragment)
+        assertEquals(SingBoxConstants.FINGERPRINT_CHROME, parsed.utlsFingerprint)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, parsed.tlsFragment)
         assertEquals("400ms", parsed.tlsFragmentFallbackDelay)
         assertEquals("spoof.corp.example", parsed.tlsSpoof)
-        assertEquals(SingBoxOptions.TLS_SPOOF_WRONG_SEQUENCE, parsed.tlsSpoofMethod)
+        assertEquals(SingBoxConstants.TLS_SPOOF_WRONG_SEQUENCE, parsed.tlsSpoofMethod)
         assertTrue(parsed.ech)
         assertEquals("ech-cfg", parsed.echConfig)
         assertEquals("ech.corp.example", parsed.echQueryServerName)

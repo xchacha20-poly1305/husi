@@ -3,6 +3,7 @@
 package fr.husi.fmt.masque
 
 import fr.husi.fmt.HttpVersion
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.buildHeader
 import fr.husi.fmt.listable
@@ -26,7 +27,7 @@ private const val HEADER_PQ_ENABLED_FALSE = "false"
 
 fun buildSingBoxEndpointMASQUEBean(bean: MASQUEBean): SingBoxOptions.Endpoint_MASQUEClientOptions {
     return SingBoxOptions.Endpoint_MASQUEClientOptions().apply {
-        type = SingBoxOptions.TYPE_MASQUE_CLIENT
+        type = SingBoxConstants.TYPE_MASQUE_CLIENT
         server = bean.serverAddress
         server_port = bean.serverPort
         username = bean.username.blankAsNull()
@@ -72,7 +73,7 @@ fun buildSingBoxEndpointMASQUEBean(bean: MASQUEBean): SingBoxOptions.Endpoint_MA
                     }
                 }
                 fragment = bean.tlsFragment.blankAsNull()
-                if (bean.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT) {
+                if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                     fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
                 }
                 bean.tlsSpoof.blankAsNull()?.let {

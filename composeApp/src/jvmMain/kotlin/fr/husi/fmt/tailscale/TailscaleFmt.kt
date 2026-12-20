@@ -1,5 +1,6 @@
 package fr.husi.fmt.tailscale
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.listByLineOrComma
@@ -10,7 +11,7 @@ fun buildSingBoxEndpointTailscaleBean(
     extraRoutes: List<String> = emptyList(),
 ): SingBoxOptions.Endpoint_TailscaleOptions {
     return SingBoxOptions.Endpoint_TailscaleOptions().apply {
-        type = SingBoxOptions.TYPE_TAILSCALE
+        type = SingBoxConstants.TYPE_TAILSCALE
         state_directory = bean.stateDirectory.blankAsNull()
         auth_key = bean.authKey.blankAsNull()
         control_url = bean.controlURL.blankAsNull()

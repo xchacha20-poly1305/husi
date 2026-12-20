@@ -51,7 +51,7 @@ Always use the root `Makefile` targets when one covers your task instead of asse
 | `make proto` | Re-vendor sing-box / Mieru schemas and regenerate Go gRPC stubs |
 | `make icon` | Regenerate all icons from `art/` (requires `rsvg-convert` + ImageMagick) |
 | `make aboutlibraries` | Regenerate OSS license JSON across all platforms |
-| `make generate_option` | Regenerate sing-box option mappings (piped through `$CLIP`) |
+| `make generate_options` | Regenerate `SingBoxOptions.kt` directly from sing-box options |
 
 Useful single-target commands:
 

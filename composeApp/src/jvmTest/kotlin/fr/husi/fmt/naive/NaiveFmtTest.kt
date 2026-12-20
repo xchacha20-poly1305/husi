@@ -4,7 +4,7 @@ import fr.husi.database.DataStore
 import fr.husi.database.preference.reset
 import fr.husi.fmt.FmtTestConstant
 import fr.husi.fmt.LOCALHOST4
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.toJsonMapKxs
@@ -56,7 +56,7 @@ class NaiveFmtTest : HusiKoinTest() {
 
         val outbound = buildSingBoxOutboundNaiveBean(bean)
 
-        assertEquals(SingBoxOptions.TYPE_NAIVE, outbound.type)
+        assertEquals(SingBoxConstants.TYPE_NAIVE, outbound.type)
         assertEquals("example.com", outbound.server)
         assertEquals(443, outbound.server_port)
         assertEquals("user", outbound.username)

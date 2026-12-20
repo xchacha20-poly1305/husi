@@ -6,6 +6,7 @@ import fr.husi.ProtocolProvider
 import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
 import fr.husi.fmt.LOCALHOST4
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
 import fr.husi.fmt.parseBoxTLS
@@ -410,7 +411,7 @@ suspend fun HysteriaBean.canUseSingBox(): Boolean {
 suspend fun buildSingBoxOutboundHysteriaBean(bean: HysteriaBean): SingBoxOptions.Outbound {
     return when (bean.protocolVersion) {
         HysteriaBean.PROTOCOL_VERSION_1 -> SingBoxOptions.Outbound_HysteriaOptions().apply {
-            type = SingBoxOptions.TYPE_HYSTERIA
+            type = SingBoxConstants.TYPE_HYSTERIA
             server = bean.serverAddress
             when (val hopPort = HopPort.from(bean.serverPorts)) {
                 is HopPort.Single -> server_port = hopPort.port
@@ -466,7 +467,7 @@ suspend fun buildSingBoxOutboundHysteriaBean(bean: HysteriaBean): SingBoxOptions
         }
 
         HysteriaBean.PROTOCOL_VERSION_2 -> SingBoxOptions.Outbound_Hysteria2Options().apply {
-            type = SingBoxOptions.TYPE_HYSTERIA2
+            type = SingBoxConstants.TYPE_HYSTERIA2
             server = bean.serverAddress
             when (val hopPort = HopPort.from(bean.serverPorts)) {
                 is HopPort.Single -> server_port = hopPort.port

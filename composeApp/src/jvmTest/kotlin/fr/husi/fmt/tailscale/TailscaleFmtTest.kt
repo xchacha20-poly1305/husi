@@ -1,7 +1,7 @@
 package fr.husi.fmt.tailscale
 
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.platform.PlatformInfo
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,7 +31,7 @@ class TailscaleFmtTest {
 
         val endpoint = buildSingBoxEndpointTailscaleBean(bean)
 
-        assertEquals(SingBoxOptions.TYPE_TAILSCALE, endpoint.type)
+        assertEquals(SingBoxConstants.TYPE_TAILSCALE, endpoint.type)
         assertEquals("tailscale-home", endpoint.state_directory)
         assertEquals("tskey-auth", endpoint.auth_key)
         assertEquals("https://headscale.example.com", endpoint.control_url)

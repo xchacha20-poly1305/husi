@@ -1,7 +1,7 @@
 package fr.husi.fmt.ikev2
 
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.isEndpoint
 import fr.husi.fmt.parseOutbound
 import fr.husi.fmt.parseUniversal
@@ -108,7 +108,7 @@ class IKEv2FmtTest {
         }
 
         val endpoint = buildSingBoxEndpointIKEv2Bean(bean)
-        assertEquals(SingBoxOptions.TYPE_IKEV2_CLIENT, endpoint.type)
+        assertEquals(SingBoxConstants.TYPE_IKEV2_CLIENT, endpoint.type)
         assertEquals("vpn.example.com", endpoint.server)
         assertEquals(500, endpoint.server_port)
         assertEquals("client", endpoint.local_id)
@@ -177,7 +177,7 @@ class IKEv2FmtTest {
     @Test
     fun `parseOutbound parses ikev2-client JSON and infers authType`() {
         val json: JSONMap = mutableMapOf(
-            "type" to SingBoxOptions.TYPE_IKEV2_CLIENT,
+            "type" to SingBoxConstants.TYPE_IKEV2_CLIENT,
             "tag" to "corp",
             "server" to "vpn.corp.example",
             "server_port" to 4500,

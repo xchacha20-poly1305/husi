@@ -1,6 +1,6 @@
 package fr.husi.fmt.trusttunnel
 
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -29,8 +29,8 @@ class TrustTunnelFmtTest {
             certPublicKeySha256 = "sha-a\nsha-b"
             clientCert = "client-cert"
             clientKey = "client-key"
-            utlsFingerprint = SingBoxOptions.FINGERPRINT_CHROME
-            tlsFragment = SingBoxOptions.TLS_FRAGMENT_SEGMENT
+            utlsFingerprint = SingBoxConstants.FINGERPRINT_CHROME
+            tlsFragment = SingBoxConstants.TLS_FRAGMENT_SEGMENT
             tlsFragmentFallbackDelay = "200ms"
             ech = true
             echConfig = "cfg-1\ncfg-2"
@@ -39,7 +39,7 @@ class TrustTunnelFmtTest {
 
         val outbound = buildSingBoxOutboundTrustTunnelBean(bean)
 
-        assertEquals(SingBoxOptions.TYPE_TRUST_TUNNEL, outbound.type)
+        assertEquals(SingBoxConstants.TYPE_TRUST_TUNNEL, outbound.type)
         assertEquals("example.com", outbound.server)
         assertEquals(443, outbound.server_port)
         assertEquals("user", outbound.username)
@@ -61,7 +61,7 @@ class TrustTunnelFmtTest {
         assertEquals(listOf("client-key"), tls.client_key?.toList())
 
         val utls = assertNotNull(tls.utls)
-        assertEquals(SingBoxOptions.FINGERPRINT_CHROME, utls.fingerprint)
+        assertEquals(SingBoxConstants.FINGERPRINT_CHROME, utls.fingerprint)
 
         assertNull(tls.fragment)
         assertNull(tls.fragment_fallback_delay)
@@ -98,14 +98,14 @@ class TrustTunnelFmtTest {
             serverAddress = "example.com"
             serverPort = 443
             quic = false
-            tlsFragment = SingBoxOptions.TLS_FRAGMENT_SEGMENT
+            tlsFragment = SingBoxConstants.TLS_FRAGMENT_SEGMENT
             tlsFragmentFallbackDelay = "200ms"
         }
 
         val outbound = buildSingBoxOutboundTrustTunnelBean(bean)
 
         val tls = assertNotNull(outbound.tls)
-        assertEquals(SingBoxOptions.TLS_FRAGMENT_SEGMENT, tls.fragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, tls.fragment)
         assertEquals("200ms", tls.fragment_fallback_delay)
     }
 
@@ -115,14 +115,14 @@ class TrustTunnelFmtTest {
             serverAddress = "example.com"
             serverPort = 443
             quic = false
-            tlsFragment = SingBoxOptions.TLS_FRAGMENT_RECORD
+            tlsFragment = SingBoxConstants.TLS_FRAGMENT_RECORD
             tlsFragmentFallbackDelay = "200ms"
         }
 
         val outbound = buildSingBoxOutboundTrustTunnelBean(bean)
 
         val tls = assertNotNull(outbound.tls)
-        assertEquals(SingBoxOptions.TLS_FRAGMENT_RECORD, tls.fragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_RECORD, tls.fragment)
         assertNull(tls.fragment_fallback_delay)
     }
 

@@ -5,6 +5,7 @@ package fr.husi.fmt.naive
 import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
 import fr.husi.fmt.LOCALHOST4
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.buildHeader
 import fr.husi.fmt.parseBoxOutbound
@@ -90,7 +91,7 @@ fun NaiveBean.buildNaiveConfig(port: Int): String {
 
 fun buildSingBoxOutboundNaiveBean(bean: NaiveBean): SingBoxOptions.Outbound_NaiveOptions {
     return SingBoxOptions.Outbound_NaiveOptions().apply {
-        type = SingBoxOptions.TYPE_NAIVE
+        type = SingBoxConstants.TYPE_NAIVE
         server = bean.serverAddress
         server_port = bean.serverPort
         username = bean.username

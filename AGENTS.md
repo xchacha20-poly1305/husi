@@ -61,7 +61,7 @@ Common targets:
 | `make plugin PLUGIN=<name>` | Plugin APK; valid: `hysteria2 juicity mieru shadowquic` |
 | `make icon` | Regenerate all icons from `art/` (needs `rsvg-convert` + ImageMagick) |
 | `make aboutlibraries` | Regenerate OSS license JSON |
-| `make generate_option` | Regenerate sing-box option mappings; output piped through `$CLIP` |
+| `make generate_options` | Regenerate `SingBoxOptions.kt` directly from sing-box options |
 | `make proto` | Re-vendor sing-box/Mieru schemas and regenerate Go gRPC stubs |
 | `make test` | `test_gradle` + `test_web` + `test_go` + `test_zig` |
 | `make test_gradle` | `./gradlew :composeApp:desktopTest` (JUnit5) |

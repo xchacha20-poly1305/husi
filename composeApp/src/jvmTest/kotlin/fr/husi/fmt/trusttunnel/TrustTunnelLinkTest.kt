@@ -1,6 +1,6 @@
 package fr.husi.fmt.trusttunnel
 
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.io.writeQuicVarint
 import okio.Buffer
 import okio.ByteString
@@ -397,11 +397,11 @@ class TrustTunnelLinkTest {
     @Test
     fun `parseTrustTunnel maps tls profile to utls fingerprint`() {
         val expected = mapOf(
-            0x00 to SingBoxOptions.FINGERPRINT_CHROME,
-            0x01 to SingBoxOptions.FINGERPRINT_CHROME,
-            0x02 to SingBoxOptions.FINGERPRINT_SAFARI,
-            0x03 to SingBoxOptions.FINGERPRINT_FIREFOX,
-            0x04 to SingBoxOptions.FINGERPRINT_ANDROID,
+            0x00 to SingBoxConstants.FINGERPRINT_CHROME,
+            0x01 to SingBoxConstants.FINGERPRINT_CHROME,
+            0x02 to SingBoxConstants.FINGERPRINT_SAFARI,
+            0x03 to SingBoxConstants.FINGERPRINT_FIREFOX,
+            0x04 to SingBoxConstants.FINGERPRINT_ANDROID,
             0x05 to "",
             0x06 to "",
         )
@@ -427,17 +427,17 @@ class TrustTunnelLinkTest {
             TAG_PASSWORD to "secret".encodeUtf8(),
         )
         val expectedIds = mapOf(
-            SingBoxOptions.FINGERPRINT_CHROME to 0x00,
-            SingBoxOptions.FINGERPRINT_SAFARI to 0x02,
-            SingBoxOptions.FINGERPRINT_FIREFOX to 0x03,
-            SingBoxOptions.FINGERPRINT_ANDROID to 0x04,
+            SingBoxConstants.FINGERPRINT_CHROME to 0x00,
+            SingBoxConstants.FINGERPRINT_SAFARI to 0x02,
+            SingBoxConstants.FINGERPRINT_FIREFOX to 0x03,
+            SingBoxConstants.FINGERPRINT_ANDROID to 0x04,
             "okhttp" to null,
-            SingBoxOptions.FINGERPRINT_EDGE to null,
-            SingBoxOptions.FINGERPRINT_360 to null,
-            SingBoxOptions.FINGERPRINT_QQ to null,
-            SingBoxOptions.FINGERPRINT_IOS to null,
-            SingBoxOptions.FINGERPRINT_RANDOM to null,
-            SingBoxOptions.FINGERPRINT_RANDOMIZED to null,
+            SingBoxConstants.FINGERPRINT_EDGE to null,
+            SingBoxConstants.FINGERPRINT_360 to null,
+            SingBoxConstants.FINGERPRINT_QQ to null,
+            SingBoxConstants.FINGERPRINT_IOS to null,
+            SingBoxConstants.FINGERPRINT_RANDOM to null,
+            SingBoxConstants.FINGERPRINT_RANDOMIZED to null,
             "" to null,
         )
         for ([fingerprint, id] in expectedIds) {
@@ -466,7 +466,7 @@ class TrustTunnelLinkTest {
             password = "pass"
             allowInsecure = true
             quic = true
-            utlsFingerprint = SingBoxOptions.FINGERPRINT_FIREFOX
+            utlsFingerprint = SingBoxConstants.FINGERPRINT_FIREFOX
             name = "node"
         }
 

@@ -1,6 +1,7 @@
 package fr.husi.fmt.internal
 
 import fr.husi.fmt.FmtTestConstant
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,7 +21,7 @@ class ProxySetFmtTest {
         val outbound = buildSingBoxOutboundProxySetBean(bean, outbounds)
 
         val selector = assertIs<SingBoxOptions.Outbound_SelectorOptions>(outbound)
-        assertEquals(SingBoxOptions.TYPE_SELECTOR, selector.type)
+        assertEquals(SingBoxConstants.TYPE_SELECTOR, selector.type)
         assertEquals(outbounds, selector.outbounds?.toList())
         assertEquals(true, selector.interrupt_exist_connections)
     }
@@ -40,7 +41,7 @@ class ProxySetFmtTest {
         val outbound = buildSingBoxOutboundProxySetBean(bean, outbounds)
 
         val urltest = assertIs<SingBoxOptions.Outbound_URLTestOptions>(outbound)
-        assertEquals(SingBoxOptions.TYPE_URLTEST, urltest.type)
+        assertEquals(SingBoxConstants.TYPE_URLTEST, urltest.type)
         assertEquals(outbounds, urltest.outbounds?.toList())
         assertEquals(FmtTestConstant.URLTEST_URL, urltest.url)
         assertEquals("3m", urltest.interval)
@@ -59,7 +60,7 @@ class ProxySetFmtTest {
         val outbound = buildSingBoxOutboundProxySetBean(bean, outbounds)
 
         val random = assertIs<SingBoxOptions.Outbound_BalancerOptions>(outbound)
-        assertEquals(SingBoxOptions.TYPE_BALANCER, random.type)
+        assertEquals(SingBoxConstants.TYPE_BALANCER, random.type)
         assertEquals(outbounds, random.outbounds?.toList())
         assertEquals("30s", random.interval)
     }

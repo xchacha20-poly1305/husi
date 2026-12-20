@@ -5,7 +5,7 @@ import fr.husi.database.preference.reset
 import fr.husi.database.preference.setBlocking
 import fr.husi.fmt.FmtTestConstant
 import fr.husi.fmt.LOCALHOST4
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.toJsonMapKxs
 import fr.husi.test.HusiKoinTest
@@ -170,7 +170,7 @@ class JuicityFmtTest : HusiKoinTest() {
 
         val outbound = buildSingBoxOutboundJuicityBean(bean)
 
-        assertEquals(SingBoxOptions.TYPE_JUICITY, outbound.type)
+        assertEquals(SingBoxConstants.TYPE_JUICITY, outbound.type)
         assertEquals("example.com", outbound.server)
         assertEquals(8443, outbound.server_port)
         assertEquals("test-uuid", outbound.uuid)

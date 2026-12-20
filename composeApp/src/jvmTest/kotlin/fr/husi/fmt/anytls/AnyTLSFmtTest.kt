@@ -1,7 +1,7 @@
 package fr.husi.fmt.anytls
 
 import fr.husi.fmt.FmtTestConstant
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.JSONMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -62,8 +62,8 @@ class AnyTLSFmtTest {
             clientKey = "client-key-a\nclient-key-b"
             certificateSha256 = "pin-a\npin-b"
             certPublicKeySha256 = "sha-a\nsha-b"
-            utlsFingerprint = SingBoxOptions.FINGERPRINT_CHROME
-            tlsFragment = SingBoxOptions.TLS_FRAGMENT_SEGMENT
+            utlsFingerprint = SingBoxConstants.FINGERPRINT_CHROME
+            tlsFragment = SingBoxConstants.TLS_FRAGMENT_SEGMENT
             tlsFragmentFallbackDelay = "200ms"
             ech = true
             echConfig = "cfg-1\ncfg-2"
@@ -74,7 +74,7 @@ class AnyTLSFmtTest {
 
         val outbound = buildSingBoxOutboundAnyTLSBean(bean)
 
-        assertEquals(SingBoxOptions.TYPE_ANYTLS, outbound.type)
+        assertEquals(SingBoxConstants.TYPE_ANYTLS, outbound.type)
         assertEquals("edge.example.com", outbound.server)
         assertEquals(10443, outbound.server_port)
         assertEquals("secret", outbound.password)
@@ -97,9 +97,9 @@ class AnyTLSFmtTest {
 
         val utls = assertNotNull(tls.utls)
         assertEquals(true, utls.enabled)
-        assertEquals(SingBoxOptions.FINGERPRINT_CHROME, utls.fingerprint)
+        assertEquals(SingBoxConstants.FINGERPRINT_CHROME, utls.fingerprint)
 
-        assertEquals(SingBoxOptions.TLS_FRAGMENT_SEGMENT, tls.fragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, tls.fragment)
         assertEquals("200ms", tls.fragment_fallback_delay)
         assertEquals("spoof.example.com", tls.spoof)
         assertEquals("wrong-checksum", tls.spoof_method)
@@ -183,9 +183,9 @@ class AnyTLSFmtTest {
                 "certificate_public_key_sha256" to "sha-1",
                 "utls" to mutableMapOf(
                     "enabled" to true,
-                    "fingerprint" to SingBoxOptions.FINGERPRINT_FIREFOX,
+                    "fingerprint" to SingBoxConstants.FINGERPRINT_FIREFOX,
                 ),
-                "fragment" to SingBoxOptions.TLS_FRAGMENT_DISORDER,
+                "fragment" to SingBoxConstants.TLS_FRAGMENT_DISORDER,
                 "fragment_fallback_delay" to "350ms",
                 "ech" to mutableMapOf(
                     "enabled" to true,
@@ -214,8 +214,8 @@ class AnyTLSFmtTest {
         assertEquals("ck-1\nck-2", bean.clientKey)
         assertEquals("pin-1\npin-2", bean.certificateSha256)
         assertEquals("sha-1", bean.certPublicKeySha256)
-        assertEquals(SingBoxOptions.FINGERPRINT_FIREFOX, bean.utlsFingerprint)
-        assertEquals(SingBoxOptions.TLS_FRAGMENT_DISORDER, bean.tlsFragment)
+        assertEquals(SingBoxConstants.FINGERPRINT_FIREFOX, bean.utlsFingerprint)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_DISORDER, bean.tlsFragment)
         assertEquals("350ms", bean.tlsFragmentFallbackDelay)
         assertTrue(bean.ech)
         assertEquals("ech-a\nech-b", bean.echConfig)
@@ -234,7 +234,7 @@ class AnyTLSFmtTest {
                 ),
             ),
         )
-        assertEquals(SingBoxOptions.TLS_FRAGMENT_SEGMENT, segmentBean.tlsFragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, segmentBean.tlsFragment)
         assertEquals("350ms", segmentBean.tlsFragmentFallbackDelay)
 
         val recordBean = parseAnyTLSOutbound(
@@ -246,7 +246,7 @@ class AnyTLSFmtTest {
                 ),
             ),
         )
-        assertEquals(SingBoxOptions.TLS_FRAGMENT_RECORD, recordBean.tlsFragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_RECORD, recordBean.tlsFragment)
     }
 
     @Test
@@ -254,13 +254,13 @@ class AnyTLSFmtTest {
         val bean = AnyTLSBean().apply {
             serverAddress = "edge.example.com"
             serverPort = 443
-            tlsFragment = SingBoxOptions.TLS_FRAGMENT_DISORDER
+            tlsFragment = SingBoxConstants.TLS_FRAGMENT_DISORDER
             tlsFragmentFallbackDelay = "200ms"
         }
 
         val outbound = buildSingBoxOutboundAnyTLSBean(bean)
         val tls = assertNotNull(outbound.tls)
-        assertEquals(SingBoxOptions.TLS_FRAGMENT_DISORDER, tls.fragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_DISORDER, tls.fragment)
         assertNull(tls.fragment_fallback_delay)
     }
 }

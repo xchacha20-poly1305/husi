@@ -7,8 +7,7 @@ import androidx.room3.migration.AutoMigrationSpec
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
-import fr.husi.fmt.SingBoxOptions
-
+import fr.husi.fmt.SingBoxConstants
 @DeleteColumn.Entries(
     DeleteColumn(
         tableName = "proxy_entities",
@@ -143,8 +142,8 @@ object SagerDatabase_Migration_27_28 : Migration(27, 28) {
                 `action`, `dnsOnly`, `outbound`,
                 `overrideAddress`, `overridePort`,
                 CASE
-                    WHEN `tlsFragment` != 0 THEN '${SingBoxOptions.TLS_FRAGMENT_SEGMENT}'
-                    WHEN `tlsRecordFragment` != 0 THEN '${SingBoxOptions.TLS_FRAGMENT_RECORD}'
+                    WHEN `tlsFragment` != 0 THEN '${SingBoxConstants.TLS_FRAGMENT_SEGMENT}'
+                    WHEN `tlsRecordFragment` != 0 THEN '${SingBoxConstants.TLS_FRAGMENT_RECORD}'
                     ELSE ''
                 END,
                 `tlsFragmentFallbackDelay`, `tlsSpoof`, `tlsSpoofMethod`,

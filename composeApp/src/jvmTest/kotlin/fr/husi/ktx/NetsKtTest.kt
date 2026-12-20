@@ -1,6 +1,6 @@
 package fr.husi.ktx
 
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import java.net.InetAddress
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,30 +24,30 @@ class NetsKtTest {
     fun `selectByNetworkStrategy prefers IPv6`() {
         val addresses = listOf(ipv4Address, ipv6Address)
 
-        assertEquals(ipv6Address, addresses.selectByNetworkStrategy(SingBoxOptions.STRATEGY_PREFER_IPV6))
+        assertEquals(ipv6Address, addresses.selectByNetworkStrategy(SingBoxConstants.STRATEGY_PREFER_IPV6))
     }
 
     @Test
     fun `selectByNetworkStrategy prefers IPv4`() {
         val addresses = listOf(ipv6Address, ipv4Address)
 
-        assertEquals(ipv4Address, addresses.selectByNetworkStrategy(SingBoxOptions.STRATEGY_PREFER_IPV4))
+        assertEquals(ipv4Address, addresses.selectByNetworkStrategy(SingBoxConstants.STRATEGY_PREFER_IPV4))
     }
 
     @Test
     fun `selectByNetworkStrategy filters IPv6 only`() {
         val addresses = listOf(ipv4Address, ipv6Address)
 
-        assertEquals(ipv6Address, addresses.selectByNetworkStrategy(SingBoxOptions.STRATEGY_IPV6_ONLY))
-        assertNull(listOf(ipv4Address).selectByNetworkStrategy(SingBoxOptions.STRATEGY_IPV6_ONLY))
+        assertEquals(ipv6Address, addresses.selectByNetworkStrategy(SingBoxConstants.STRATEGY_IPV6_ONLY))
+        assertNull(listOf(ipv4Address).selectByNetworkStrategy(SingBoxConstants.STRATEGY_IPV6_ONLY))
     }
 
     @Test
     fun `selectByNetworkStrategy filters IPv4 only`() {
         val addresses = listOf(ipv6Address, ipv4Address)
 
-        assertEquals(ipv4Address, addresses.selectByNetworkStrategy(SingBoxOptions.STRATEGY_IPV4_ONLY))
-        assertNull(listOf(ipv6Address).selectByNetworkStrategy(SingBoxOptions.STRATEGY_IPV4_ONLY))
+        assertEquals(ipv4Address, addresses.selectByNetworkStrategy(SingBoxConstants.STRATEGY_IPV4_ONLY))
+        assertNull(listOf(ipv6Address).selectByNetworkStrategy(SingBoxConstants.STRATEGY_IPV4_ONLY))
     }
 
     @Test

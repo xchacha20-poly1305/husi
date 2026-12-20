@@ -1,5 +1,6 @@
 package fr.husi.fmt.openvpn
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
 import fr.husi.ktx.JSONMap
@@ -236,7 +237,7 @@ private fun parseOpenVPNNetwork(value: String): String {
 
 fun buildSingBoxEndpointOpenVPNBean(bean: OpenVPNBean): SingBoxOptions.Endpoint_OpenVPNClientOptions {
     return SingBoxOptions.Endpoint_OpenVPNClientOptions().apply {
-        type = SingBoxOptions.TYPE_OPENVPN_CLIENT
+        type = SingBoxConstants.TYPE_OPENVPN_CLIENT
         server = bean.serverAddress
         server_port = bean.serverPort
         network = bean.network

@@ -1,7 +1,7 @@
 package fr.husi.ui
 
 import androidx.compose.ui.text.TextRange
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -266,9 +266,9 @@ class RouteSettingsSelectedLineTest {
 
     @Test
     fun `sniffers and clients include wireguard and tailscale options`() {
-        assertTrue(SingBoxOptions.SNIFF_WIREGUARD in sniffers)
-        assertTrue(SingBoxOptions.SNIFF_TAILSCALE_DISCO in sniffers)
-        assertTrue(SingBoxOptions.CLIENT_TAILSCALE in clients)
+        assertTrue(SingBoxConstants.SNIFF_WIREGUARD in sniffers)
+        assertTrue(SingBoxConstants.SNIFF_TAILSCALE_DISCO in sniffers)
+        assertTrue(SingBoxConstants.CLIENT_TAILSCALE in clients)
         assertEquals(
             listOf(
                 "http",

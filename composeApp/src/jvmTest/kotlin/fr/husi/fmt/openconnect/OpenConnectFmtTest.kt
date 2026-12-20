@@ -1,6 +1,6 @@
 package fr.husi.fmt.openconnect
 
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.isEndpoint
 import fr.husi.fmt.parseOutbound
 import fr.husi.ktx.JSONMap
@@ -32,7 +32,7 @@ class OpenConnectFmtTest {
             mcaKey = "machine-key"
         })
 
-        assertEquals(SingBoxOptions.TYPE_OPENCONNECT, endpoint.type)
+        assertEquals(SingBoxConstants.TYPE_OPENCONNECT, endpoint.type)
         assertEquals("https://vpn.example.com", endpoint.server)
         assertEquals("anyconnect", endpoint.flavor)
         assertEquals("employees", endpoint.auth_group)
@@ -51,7 +51,7 @@ class OpenConnectFmtTest {
     @Test
     fun `parseOutbound recognizes OpenConnect endpoint`() {
         val json: JSONMap = mutableMapOf(
-            "type" to SingBoxOptions.TYPE_OPENCONNECT,
+            "type" to SingBoxConstants.TYPE_OPENCONNECT,
             "tag" to "work-vpn",
             "server" to "https://vpn.example.com",
             "flavor" to "anyconnect",

@@ -6,7 +6,7 @@ import androidx.room3.withWriteTransaction
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.socks.SOCKSBean
 import fr.husi.fmt.sstp.SSTPBean
 import java.io.File
@@ -206,9 +206,9 @@ class Room3CompatibilityTest {
                 .build()
             try {
                 val rules = database.rulesDao().allRules().first().associateBy { it.id }
-                assertEquals(SingBoxOptions.TLS_FRAGMENT_SEGMENT, rules.getValue(1L).tlsFragment)
+                assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, rules.getValue(1L).tlsFragment)
                 assertEquals("250ms", rules.getValue(1L).tlsFragmentFallbackDelay)
-                assertEquals(SingBoxOptions.TLS_FRAGMENT_RECORD, rules.getValue(2L).tlsFragment)
+                assertEquals(SingBoxConstants.TLS_FRAGMENT_RECORD, rules.getValue(2L).tlsFragment)
                 assertEquals("", rules.getValue(3L).tlsFragment)
                 assertEquals(false, rules.getValue(1L).resolveRouteOnly)
 
@@ -216,7 +216,7 @@ class Room3CompatibilityTest {
                     RuleEntity(
                         name = "resolve-route-only",
                         enabled = true,
-                        action = SingBoxOptions.ACTION_RESOLVE,
+                        action = SingBoxConstants.ACTION_RESOLVE,
                         resolveRouteOnly = true,
                     ),
                 )

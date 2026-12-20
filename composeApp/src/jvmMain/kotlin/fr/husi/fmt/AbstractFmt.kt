@@ -11,26 +11,26 @@ import fr.husi.fmt.SingBoxOptions.OutboundMultiplexOptions
 import fr.husi.fmt.SingBoxOptions.OutboundRealityOptions
 import fr.husi.fmt.SingBoxOptions.OutboundTLSOptions
 import fr.husi.fmt.SingBoxOptions.OutboundUTLSOptions
-import fr.husi.fmt.SingBoxOptions.TYPE_ANYTLS
-import fr.husi.fmt.SingBoxOptions.TYPE_HTTP
-import fr.husi.fmt.SingBoxOptions.TYPE_HYSTERIA
-import fr.husi.fmt.SingBoxOptions.TYPE_HYSTERIA2
-import fr.husi.fmt.SingBoxOptions.TYPE_IKEV2_CLIENT
-import fr.husi.fmt.SingBoxOptions.TYPE_MASQUE_CLIENT
-import fr.husi.fmt.SingBoxOptions.TYPE_NAIVE
-import fr.husi.fmt.SingBoxOptions.TYPE_OPENCONNECT
-import fr.husi.fmt.SingBoxOptions.TYPE_OPENVPN_CLIENT
-import fr.husi.fmt.SingBoxOptions.TYPE_SHADOWSOCKS
-import fr.husi.fmt.SingBoxOptions.TYPE_SNELL
-import fr.husi.fmt.SingBoxOptions.TYPE_SOCKS
-import fr.husi.fmt.SingBoxOptions.TYPE_SSH
-import fr.husi.fmt.SingBoxOptions.TYPE_SSTP_CLIENT
-import fr.husi.fmt.SingBoxOptions.TYPE_TAILCAT
-import fr.husi.fmt.SingBoxOptions.TYPE_TROJAN
-import fr.husi.fmt.SingBoxOptions.TYPE_TUIC
-import fr.husi.fmt.SingBoxOptions.TYPE_VLESS
-import fr.husi.fmt.SingBoxOptions.TYPE_VMESS
-import fr.husi.fmt.SingBoxOptions.TYPE_WIREGUARD
+import fr.husi.fmt.SingBoxConstants.TYPE_ANYTLS
+import fr.husi.fmt.SingBoxConstants.TYPE_HTTP
+import fr.husi.fmt.SingBoxConstants.TYPE_HYSTERIA
+import fr.husi.fmt.SingBoxConstants.TYPE_HYSTERIA2
+import fr.husi.fmt.SingBoxConstants.TYPE_IKEV2_CLIENT
+import fr.husi.fmt.SingBoxConstants.TYPE_MASQUE_CLIENT
+import fr.husi.fmt.SingBoxConstants.TYPE_NAIVE
+import fr.husi.fmt.SingBoxConstants.TYPE_OPENCONNECT
+import fr.husi.fmt.SingBoxConstants.TYPE_OPENVPN_CLIENT
+import fr.husi.fmt.SingBoxConstants.TYPE_SHADOWSOCKS
+import fr.husi.fmt.SingBoxConstants.TYPE_SNELL
+import fr.husi.fmt.SingBoxConstants.TYPE_SOCKS
+import fr.husi.fmt.SingBoxConstants.TYPE_SSH
+import fr.husi.fmt.SingBoxConstants.TYPE_SSTP_CLIENT
+import fr.husi.fmt.SingBoxConstants.TYPE_TAILCAT
+import fr.husi.fmt.SingBoxConstants.TYPE_TROJAN
+import fr.husi.fmt.SingBoxConstants.TYPE_TUIC
+import fr.husi.fmt.SingBoxConstants.TYPE_VLESS
+import fr.husi.fmt.SingBoxConstants.TYPE_VMESS
+import fr.husi.fmt.SingBoxConstants.TYPE_WIREGUARD
 import fr.husi.fmt.anytls.AnyTLSBean
 import fr.husi.fmt.anytls.buildSingBoxOutboundAnyTLSBean
 import fr.husi.fmt.anytls.parseAnyTLSOutbound
@@ -124,18 +124,18 @@ fun migrateDeletedCongestionControl(congestionControl: String): String {
 
 fun migrateLegacyTlsFragment(fragment: Boolean, recordFragment: Boolean): String {
     return when {
-        fragment -> SingBoxOptions.TLS_FRAGMENT_SEGMENT
-        recordFragment -> SingBoxOptions.TLS_FRAGMENT_RECORD
+        fragment -> SingBoxConstants.TLS_FRAGMENT_SEGMENT
+        recordFragment -> SingBoxConstants.TLS_FRAGMENT_RECORD
         else -> ""
     }
 }
 
 private fun parseTlsFragmentOption(value: Any): String? {
     if (value is Boolean) {
-        return if (value) SingBoxOptions.TLS_FRAGMENT_SEGMENT else null
+        return if (value) SingBoxConstants.TLS_FRAGMENT_SEGMENT else null
     }
     return when (val raw = value.toString()) {
-        "true" -> SingBoxOptions.TLS_FRAGMENT_SEGMENT
+        "true" -> SingBoxConstants.TLS_FRAGMENT_SEGMENT
         "false", "" -> null
         else -> raw
     }
@@ -477,6 +477,6 @@ fun parseBoxTLS(field: JSONMap): OutboundTLSOptions = OutboundTLSOptions().apply
         }
     }
     if (fragment.isNullOrBlank() && legacyRecordFragment) {
-        fragment = SingBoxOptions.TLS_FRAGMENT_RECORD
+        fragment = SingBoxConstants.TLS_FRAGMENT_RECORD
     }
 }

@@ -1,9 +1,6 @@
 GOROOT = $(shell go env GOROOT)
 GO_PATCH_1230 = "https://github.com/golang/go/commit/76a8409eb81eda553363783dcdd9d6224368ae0e.patch"
 GO_PATCH_1234 = "https://github.com/golang/go/commit/59b7d40774b29bd1da1aa624f13233111aff4ad2.patch"
-CLIP = sh -c 'if [ -n "$$WAYLAND_DISPLAY" ]; then exec wl-copy; \
-              elif [ -n "$$DISPLAY" ]; then exec xclip -selection clipboard; \
-              else echo "No display detected (WAYLAND_DISPLAY/DISPLAY missing)"; exit 1; fi'
 # androidx sqlite-bundled ships no libsqliteJni for every platform, and without it
 # Room cannot open the database. darwin/amd64 (osx_x64) is dropped for good; windows/arm64
 # is only commented out, waiting for https://issuetracker.google.com/issues/426464784.
@@ -26,7 +23,7 @@ LAUNCHER_ZIG_TARGET_ARG = $(if $(LAUNCHER_ZIG_TARGET),-Dtarget=$(LAUNCHER_ZIG_TA
 # never gets to split it — commas have to become spaces here instead.
 COMMA = ,
 
-.PHONY: libcore_android core_desktop core_desktop_common apk apk_debug assets icon desktop desktop_release desktop_package desktop_package_linux desktop_package_linux_all desktop_package_macos desktop_package_windows desktop_package_windows_jbr desktop_package_windows_all desktop_uberjar launcher lint lint_go lint_go_fmt lint_kotlin lint_android proto proto_install test_go test_zig plugin generate_option lint_go_linux lint_go_android lint_go_windows lint_go_darwin lint_go_install fmt_go fmt_go_install
+.PHONY: libcore_android core_desktop core_desktop_common apk apk_debug assets icon desktop desktop_release desktop_package desktop_package_linux desktop_package_linux_all desktop_package_macos desktop_package_windows desktop_package_windows_jbr desktop_package_windows_all desktop_uberjar launcher lint lint_go lint_go_fmt lint_kotlin lint_android proto proto_install test_go test_zig plugin generate_options lint_go_linux lint_go_android lint_go_windows lint_go_darwin lint_go_install fmt_go fmt_go_install
 
 build: libcore_android assets apk
 
@@ -211,8 +208,8 @@ test_zig:
 plugin:
 	BUILD_PLUGIN=$(PLUGIN) ./gradlew :plugin:$(PLUGIN):assembleFossRelease
 
-generate_option:
-	cd ./libcore/cmd/internal/boxoption && go run . | $(CLIP)
+generate_options:
+	cd ./libcore/cmd/internal/boxoption && go run . -o ../../../../composeApp/src/jvmMain/kotlin/fr/husi/fmt/SingBoxOptions.kt
 
 patch_go1230:
 	curl $(GO_PATCH_1230) | sudo patch --verbose -p 1 -d $(GOROOT)

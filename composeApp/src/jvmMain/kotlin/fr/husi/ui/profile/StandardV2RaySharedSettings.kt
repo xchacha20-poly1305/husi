@@ -16,7 +16,7 @@ import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.contentOrUnset
 import fr.husi.ktx.intListN
 import fr.husi.platform.PlatformInfo
@@ -322,7 +322,7 @@ internal fun LazyListScope.tlsSettings(
                 onValueChange = { viewModel.setTlsFragmentFallbackDelay(it) },
                 title = { Text(stringResource(Res.string.tls_fragment_fallback_delay)) },
                 textToValue = { it },
-                enabled = state.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT,
+                enabled = state.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT,
                 icon = {
                     MaskedIcon(
                         Res.drawable.timer,
@@ -620,11 +620,11 @@ internal fun LazyListScope.transportSettings(
             values =
                 listOf(
                     "",
-                    SingBoxOptions.TRANSPORT_WS,
-                    SingBoxOptions.TRANSPORT_HTTP,
-                    SingBoxOptions.TRANSPORT_GRPC,
-                    SingBoxOptions.TRANSPORT_HTTPUPGRADE,
-                    SingBoxOptions.TRANSPORT_QUIC,
+                    SingBoxConstants.TRANSPORT_WS,
+                    SingBoxConstants.TRANSPORT_HTTP,
+                    SingBoxConstants.TRANSPORT_GRPC,
+                    SingBoxConstants.TRANSPORT_HTTPUPGRADE,
+                    SingBoxConstants.TRANSPORT_QUIC,
                 ),
             onValueChange = { viewModel.setTransport(it) },
             title = { Text(stringResource(Res.string.v2ray_transport)) },
@@ -643,7 +643,7 @@ internal fun LazyListScope.transportSettings(
             "tcp",
                 -> Unit
 
-            SingBoxOptions.TRANSPORT_HTTP -> {
+            SingBoxConstants.TRANSPORT_HTTP -> {
                 TextFieldPreference(
                     value = state.host,
                     onValueChange = { viewModel.setHost(it) },
@@ -709,7 +709,7 @@ internal fun LazyListScope.transportSettings(
                 )
             }
 
-            SingBoxOptions.TRANSPORT_WS -> {
+            SingBoxConstants.TRANSPORT_WS -> {
                 TextFieldPreference(
                     value = state.host,
                     onValueChange = { viewModel.setHost(it) },
@@ -788,7 +788,7 @@ internal fun LazyListScope.transportSettings(
                 )
             }
 
-            SingBoxOptions.TRANSPORT_GRPC -> {
+            SingBoxConstants.TRANSPORT_GRPC -> {
                 TextFieldPreference(
                     value = state.path,
                     onValueChange = { viewModel.setPath(it) },
@@ -806,7 +806,7 @@ internal fun LazyListScope.transportSettings(
                 )
             }
 
-            SingBoxOptions.TRANSPORT_HTTPUPGRADE -> {
+            SingBoxConstants.TRANSPORT_HTTPUPGRADE -> {
                 TextFieldPreference(
                     value = state.host,
                     onValueChange = { viewModel.setHost(it) },
@@ -858,7 +858,7 @@ internal fun LazyListScope.transportSettings(
                 )
             }
 
-            SingBoxOptions.TRANSPORT_QUIC -> Unit
+            SingBoxConstants.TRANSPORT_QUIC -> Unit
         }
     }
 }

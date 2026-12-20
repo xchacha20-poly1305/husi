@@ -3,7 +3,7 @@
 package fr.husi.fmt.v2ray
 
 import fr.husi.fmt.HttpVersion
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions.Outbound
 import fr.husi.fmt.SingBoxOptions.OutboundECHOptions
 import fr.husi.fmt.SingBoxOptions.OutboundRealityOptions
@@ -13,11 +13,11 @@ import fr.husi.fmt.SingBoxOptions.Outbound_HTTPOptions
 import fr.husi.fmt.SingBoxOptions.Outbound_TrojanOptions
 import fr.husi.fmt.SingBoxOptions.Outbound_VLESSOptions
 import fr.husi.fmt.SingBoxOptions.Outbound_VMessOptions
-import fr.husi.fmt.SingBoxOptions.TRANSPORT_GRPC
-import fr.husi.fmt.SingBoxOptions.TRANSPORT_HTTP
-import fr.husi.fmt.SingBoxOptions.TRANSPORT_HTTPUPGRADE
-import fr.husi.fmt.SingBoxOptions.TRANSPORT_QUIC
-import fr.husi.fmt.SingBoxOptions.TRANSPORT_WS
+import fr.husi.fmt.SingBoxConstants.TRANSPORT_GRPC
+import fr.husi.fmt.SingBoxConstants.TRANSPORT_HTTP
+import fr.husi.fmt.SingBoxConstants.TRANSPORT_HTTPUPGRADE
+import fr.husi.fmt.SingBoxConstants.TRANSPORT_QUIC
+import fr.husi.fmt.SingBoxConstants.TRANSPORT_WS
 import fr.husi.fmt.SingBoxOptions.V2RayTransportOptions
 import fr.husi.fmt.SingBoxOptions.V2RayTransportOptions_V2RayGRPCOptions
 import fr.husi.fmt.SingBoxOptions.V2RayTransportOptions_V2RayHTTPOptions
@@ -501,7 +501,7 @@ fun buildSingBoxOutboundTLS(bean: StandardV2RayBean): OutboundTLSOptions? {
         client_certificate = bean.clientCert.blankAsNull()?.lines()?.toMutableList()
         client_key = bean.clientKey.blankAsNull()?.lines()?.toMutableList()
         fragment = bean.fragment.blankAsNull()
-        if (bean.fragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT) {
+        if (bean.fragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
             fragment_fallback_delay = bean.fragmentFallbackDelay.blankAsNull()
         }
         bean.tlsSpoof.blankAsNull()?.let {
@@ -535,7 +535,7 @@ fun buildSingBoxOutboundTLS(bean: StandardV2RayBean): OutboundTLSOptions? {
 
 suspend fun buildSingBoxOutboundStandardV2RayBean(bean: StandardV2RayBean): Outbound = when (bean) {
     is HttpBean -> Outbound_HTTPOptions().apply {
-        type = SingBoxOptions.TYPE_HTTP
+        type = SingBoxConstants.TYPE_HTTP
         server = bean.serverAddress
         server_port = bean.serverPort
         username = bean.username
@@ -553,7 +553,7 @@ suspend fun buildSingBoxOutboundStandardV2RayBean(bean: StandardV2RayBean): Outb
     }
 
     is VMessBean -> Outbound_VMessOptions().apply {
-        type = SingBoxOptions.TYPE_VMESS
+        type = SingBoxConstants.TYPE_VMESS
         server = bean.serverAddress
         server_port = bean.serverPort
         uuid = bean.uuid
@@ -573,7 +573,7 @@ suspend fun buildSingBoxOutboundStandardV2RayBean(bean: StandardV2RayBean): Outb
     }
 
     is VLESSBean -> Outbound_VLESSOptions().apply {
-        type = SingBoxOptions.TYPE_VLESS
+        type = SingBoxConstants.TYPE_VLESS
         server = bean.serverAddress
         server_port = bean.serverPort
         uuid = bean.uuid
@@ -590,7 +590,7 @@ suspend fun buildSingBoxOutboundStandardV2RayBean(bean: StandardV2RayBean): Outb
     }
 
     is TrojanBean -> Outbound_TrojanOptions().apply {
-        type = SingBoxOptions.TYPE_TROJAN
+        type = SingBoxConstants.TYPE_TROJAN
         server = bean.serverAddress
         server_port = bean.serverPort
         password = bean.password
@@ -608,17 +608,17 @@ fun parseStandardV2RayOutbound(json: JSONMap): StandardV2RayBean {
     var vless: VLESSBean? = null
     var trojan: TrojanBean? = null
     val bean = when (json["type"]!!.toString()) {
-        SingBoxOptions.TYPE_VMESS -> VMessBean().also {
+        SingBoxConstants.TYPE_VMESS -> VMessBean().also {
             v2ray = it
             vmess = it
         }
 
-        SingBoxOptions.TYPE_VLESS -> VLESSBean().also {
+        SingBoxConstants.TYPE_VLESS -> VLESSBean().also {
             v2ray = it
             vless = it
         }
 
-        SingBoxOptions.TYPE_TROJAN -> TrojanBean().also {
+        SingBoxConstants.TYPE_TROJAN -> TrojanBean().also {
             trojan = it
         }
 

@@ -1,6 +1,6 @@
 package fr.husi.fmt.shadowtls
 
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -20,7 +20,7 @@ class ShadowTLSFmtTest {
 
         val outbound = buildSingBoxOutboundShadowTLSBean(bean)
 
-        assertEquals(SingBoxOptions.TYPE_SHADOWTLS, outbound.type)
+        assertEquals(SingBoxConstants.TYPE_SHADOWTLS, outbound.type)
         assertEquals("example.com", outbound.server)
         assertEquals(443, outbound.server_port)
         assertEquals(3, outbound.version)
@@ -37,7 +37,7 @@ class ShadowTLSFmtTest {
             security = "tls"
             sni = "sni.example.com"
             allowInsecure = true
-            utlsFingerprint = SingBoxOptions.FINGERPRINT_CHROME
+            utlsFingerprint = SingBoxConstants.FINGERPRINT_CHROME
             certificateSha256 = "pin-a\npin-b"
         }
 
@@ -50,6 +50,6 @@ class ShadowTLSFmtTest {
         assertEquals(listOf("pin-a", "pin-b"), tls.certificate_sha256?.toList())
         assertEquals("pin-a\npin-b", bean.clone().certificateSha256)
         val utls = assertNotNull(tls.utls)
-        assertEquals(SingBoxOptions.FINGERPRINT_CHROME, utls.fingerprint)
+        assertEquals(SingBoxConstants.FINGERPRINT_CHROME, utls.fingerprint)
     }
 }

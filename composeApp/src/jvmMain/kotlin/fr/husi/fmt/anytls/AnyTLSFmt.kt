@@ -1,5 +1,6 @@
 package fr.husi.fmt.anytls
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.fmt.parseBoxTLS
@@ -38,7 +39,7 @@ fun AnyTLSBean.toUri(): String = buildUrl("anytls") {
 
 fun buildSingBoxOutboundAnyTLSBean(bean: AnyTLSBean): SingBoxOptions.Outbound_AnyTLSOptions {
     return SingBoxOptions.Outbound_AnyTLSOptions().apply {
-        type = SingBoxOptions.TYPE_ANYTLS
+        type = SingBoxConstants.TYPE_ANYTLS
         server = bean.serverAddress
         server_port = bean.serverPort
         password = bean.password
@@ -70,7 +71,7 @@ fun buildSingBoxOutboundAnyTLSBean(bean: AnyTLSBean): SingBoxOptions.Outbound_An
                 }
             }
             fragment = bean.tlsFragment.blankAsNull()
-            if (bean.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT) {
+            if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                 fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
             }
             bean.tlsSpoof.blankAsNull()?.let {

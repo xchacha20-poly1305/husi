@@ -1,5 +1,6 @@
 package fr.husi.fmt.ssh
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
 import fr.husi.fmt.parseBoxOutbound
@@ -8,7 +9,7 @@ import fr.husi.ktx.listByLineOrComma
 
 fun buildSingBoxOutboundSSHBean(bean: SSHBean): SingBoxOptions.Outbound_SSHOptions {
     return SingBoxOptions.Outbound_SSHOptions().apply {
-        type = SingBoxOptions.TYPE_SSH
+        type = SingBoxConstants.TYPE_SSH
         server = bean.serverAddress
         server_port = bean.serverPort
         user = bean.username

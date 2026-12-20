@@ -18,7 +18,7 @@ import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
 import fr.husi.ktx.contentOrUnset
 import fr.husi.platform.PlatformInfo
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.resources.Res
 import fr.husi.resources.allow_insecure
 import fr.husi.resources.alpn
@@ -394,7 +394,7 @@ private fun LazyListScope.anyTlsSettings(
             icon = {
                 MaskedIcon(Res.drawable.timelapse, color = IconMaskColors.IconLightOrange)
             },
-            enabled = uiState.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT,
+            enabled = uiState.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT,
             summary = { Text(contentOrUnset(uiState.tlsFragmentFallbackDelay)) },
             valueToText = { it },
             textField = { state, onOk ->

@@ -3,6 +3,7 @@ package fr.husi.fmt.http
 import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.FmtTestConstant
 import fr.husi.fmt.HttpVersion
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.v2ray.StandardV2RayBean
 import fr.husi.fmt.v2ray.buildSingBoxOutboundStandardV2RayBean
@@ -281,7 +282,7 @@ class HttpFmtTest {
             buildSingBoxOutboundStandardV2RayBean(bean),
         )
 
-        assertEquals(SingBoxOptions.TYPE_HTTP, outbound.type)
+        assertEquals(SingBoxConstants.TYPE_HTTP, outbound.type)
         assertEquals("user", outbound.username)
         assertEquals("pass", outbound.password)
         assertEquals(HttpVersion.HTTP_2, outbound.version)
@@ -351,23 +352,23 @@ class HttpFmtTest {
     fun `parseHttpOutbound should map TLS fragment and spoof fields`() {
         val bean = parseHttpOutbound(
             mutableMapOf(
-                "type" to SingBoxOptions.TYPE_HTTP,
+                "type" to SingBoxConstants.TYPE_HTTP,
                 "server" to "example.com",
                 "server_port" to 443L,
                 "tls" to mutableMapOf(
                     "enabled" to true,
-                    "fragment" to SingBoxOptions.TLS_FRAGMENT_SEGMENT,
+                    "fragment" to SingBoxConstants.TLS_FRAGMENT_SEGMENT,
                     "fragment_fallback_delay" to "250ms",
                     "spoof" to "spoof.example.com",
-                    "spoof_method" to SingBoxOptions.TLS_SPOOF_WRONG_CHECKSUM,
+                    "spoof_method" to SingBoxConstants.TLS_SPOOF_WRONG_CHECKSUM,
                 ),
             ),
         )
 
-        assertEquals(SingBoxOptions.TLS_FRAGMENT_SEGMENT, bean.fragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, bean.fragment)
         assertEquals("250ms", bean.fragmentFallbackDelay)
         assertEquals("spoof.example.com", bean.tlsSpoof)
-        assertEquals(SingBoxOptions.TLS_SPOOF_WRONG_CHECKSUM, bean.tlsSpoofMethod)
+        assertEquals(SingBoxConstants.TLS_SPOOF_WRONG_CHECKSUM, bean.tlsSpoofMethod)
     }
 
     /** Writes what [HttpBean.serialize] emitted before the HTTP version fields replaced udpOverTcp. */

@@ -1,19 +1,142 @@
+@file:Suppress("PropertyName")
+
 package fr.husi.fmt
 
 import fr.husi.fmt.SingBoxOptions.CertificateOptions
 import fr.husi.fmt.SingBoxOptions.DomainResolveOptions
 import fr.husi.fmt.SingBoxOptions.ExperimentalOptions
 import fr.husi.fmt.SingBoxOptions.HTTPClient
+import fr.husi.fmt.SingBoxOptions.Inbound
 import fr.husi.fmt.SingBoxOptions.LogOptions
-import fr.husi.fmt.SingBoxOptions.MyDNSOptions
-import fr.husi.fmt.SingBoxOptions.MyOptions
-import fr.husi.fmt.SingBoxOptions.MyRouteOptions
 import fr.husi.fmt.SingBoxOptions.NTPOptions
+import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions
 import fr.husi.fmt.SingBoxOptions.OptimisticDNSOptions
+import fr.husi.fmt.SingBoxOptions.RuleSet
+import fr.husi.fmt.SingBoxOptions.Service
+import fr.husi.fmt.SingBoxOptions.SingBoxOption
 import fr.husi.ktx.toJsonObjectKxs
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable as KxsSerializable
 import kotlinx.serialization.json.JsonObject
+
+open class MyOptions : SingBoxOption() {
+    @JvmField
+    var `$schema`: String? = null
+
+    @JvmField
+    var log: LogOptions? = null
+
+    @JvmField
+    var dns: MyDNSOptions? = null
+
+    @JvmField
+    var ntp: NTPOptions? = null
+
+    @JvmField
+    var certificate: CertificateOptions? = null
+
+    @JvmField
+    var http_clients: MutableList<HTTPClient>? = null
+
+    @JvmField
+    var inbounds: MutableList<Inbound>? = null
+
+    @JvmField
+    var outbounds: MutableList<MutableMap<String, Any?>>? = null
+
+    @JvmField
+    var endpoints: MutableList<MutableMap<String, Any?>>? = null
+
+    @JvmField
+    var route: MyRouteOptions? = null
+
+    @JvmField
+    var services: MutableList<Service>? = null
+
+    @JvmField
+    var experimental: ExperimentalOptions? = null
+}
+
+open class MyDNSOptions : SingBoxOption() {
+    @JvmField
+    var servers: MutableList<NewDNSServerOptions>? = null
+
+    @JvmField
+    var rules: MutableList<MutableMap<String, Any?>>? = null
+
+    @SerialName("final")
+    @JvmField
+    var final_: String? = null
+
+    @JvmField
+    var reverse_mapping: Boolean? = null
+
+    @JvmField
+    var strategy: String? = null
+
+    @JvmField
+    var disable_cache: Boolean? = null
+
+    @JvmField
+    var disable_expire: Boolean? = null
+
+    @JvmField
+    var independent_cache: Boolean? = null
+
+    @JvmField
+    var cache_capacity: Int? = null
+
+    @JvmField
+    var optimistic: OptimisticDNSOptions? = null
+
+    @JvmField
+    var client_subnet: String? = null
+}
+
+open class MyRouteOptions : SingBoxOption() {
+    @JvmField
+    var rules: MutableList<MutableMap<String, Any?>>? = null
+
+    @JvmField
+    var rule_set: MutableList<RuleSet>? = null
+
+    @SerialName("final")
+    @JvmField
+    var final_: String? = null
+
+    @JvmField
+    var find_process: Boolean? = null
+
+    @JvmField
+    var auto_detect_interface: Boolean? = null
+
+    @JvmField
+    var override_android_vpn: Boolean? = null
+
+    @JvmField
+    var default_interface: String? = null
+
+    @JvmField
+    var default_mark: Int? = null
+
+    @JvmField
+    var default_domain_resolver: DomainResolveOptions? = null
+
+    @JvmField
+    var default_network_strategy: String? = null
+
+    @JvmField
+    var default_network_type: MutableList<String>? = null
+
+    @JvmField
+    var default_fallback_network_type: MutableList<String>? = null
+
+    @JvmField
+    var default_fallback_delay: String? = null
+
+    @JvmField
+    var default_http_client: String? = null
+}
 
 @KxsSerializable
 data class MyDNSOptionsKxs(

@@ -1,6 +1,6 @@
 package fr.husi.fmt.openvpn
 
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.isEndpoint
 import fr.husi.fmt.parseOutbound
 import fr.husi.ktx.JSONMap
@@ -38,7 +38,7 @@ class OpenVPNFmtTest {
             mtu = 1400
         })
 
-        assertEquals(SingBoxOptions.TYPE_OPENVPN_CLIENT, endpoint.type)
+        assertEquals(SingBoxConstants.TYPE_OPENVPN_CLIENT, endpoint.type)
         assertEquals("vpn.example.com", endpoint.server)
         assertEquals(443, endpoint.server_port)
         assertEquals("tcp", endpoint.network)
@@ -60,7 +60,7 @@ class OpenVPNFmtTest {
     @Test
     fun `parseOutbound recognizes OpenVPN endpoint`() {
         val json: JSONMap = mutableMapOf(
-            "type" to SingBoxOptions.TYPE_OPENVPN_CLIENT,
+            "type" to SingBoxConstants.TYPE_OPENVPN_CLIENT,
             "tag" to "work-vpn",
             "server" to "vpn.example.com",
             "server_port" to 443L,

@@ -3,6 +3,7 @@ package fr.husi.fmt.juicity
 import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
 import fr.husi.fmt.LOCALHOST4
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.protectPath
 import fr.husi.ktx.blankAsNull
@@ -72,7 +73,7 @@ fun JuicityBean.buildJuicityConfig(port: Int, shouldProtect: Boolean): String {
 
 fun buildSingBoxOutboundJuicityBean(bean: JuicityBean): SingBoxOptions.Outbound_JuicityOptions {
     return SingBoxOptions.Outbound_JuicityOptions().apply {
-        type = SingBoxOptions.TYPE_JUICITY
+        type = SingBoxConstants.TYPE_JUICITY
         server = bean.serverAddress
         server_port = bean.serverPort
         uuid = bean.uuid

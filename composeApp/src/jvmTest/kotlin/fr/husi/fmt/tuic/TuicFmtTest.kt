@@ -1,7 +1,7 @@
 package fr.husi.fmt.tuic
 
 import fr.husi.fmt.FmtTestConstant
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.JSONMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -88,7 +88,7 @@ class TuicFmtTest {
 
         val outbound = buildSingBoxOutboundTuicBean(bean)
 
-        assertEquals(SingBoxOptions.TYPE_TUIC, outbound.type)
+        assertEquals(SingBoxConstants.TYPE_TUIC, outbound.type)
         assertEquals("example.com", outbound.server)
         assertEquals(9443, outbound.server_port)
         assertEquals("test-uuid", outbound.uuid)

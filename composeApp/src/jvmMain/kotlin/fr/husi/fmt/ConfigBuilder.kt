@@ -26,9 +26,6 @@ import fr.husi.fmt.SingBoxOptions.Inbound_DirectOptions
 import fr.husi.fmt.SingBoxOptions.Inbound_HTTPMixedOptions
 import fr.husi.fmt.SingBoxOptions.Inbound_TunOptions
 import fr.husi.fmt.SingBoxOptions.LogOptions
-import fr.husi.fmt.SingBoxOptions.MyDNSOptions
-import fr.husi.fmt.SingBoxOptions.MyOptions
-import fr.husi.fmt.SingBoxOptions.MyRouteOptions
 import fr.husi.fmt.SingBoxOptions.NTPOptions
 import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions_FakeIPDNSServerOptions
 import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions_HostsDNSServerOptions
@@ -177,14 +174,14 @@ private class DNSServerGroup(val primaryTag: String, serverCount: Int) {
         return serverTags.map { serverTag ->
             DNSRule_Default().apply {
                 buildBasicRules()
-                action = SingBoxOptions.ACTION_EVALUATE
+                action = SingBoxConstants.ACTION_EVALUATE
                 server = serverTag
                 tag = serverTag
             }.asKxsMap()
         } + serverTags.map { serverTag ->
             DNSRule_Default().apply {
                 match_response = JsonPrimitive(serverTag)
-                action = SingBoxOptions.ACTION_RESPOND
+                action = SingBoxConstants.ACTION_RESPOND
                 race = true
             }.asKxsMap()
         }
@@ -254,7 +251,7 @@ data class RuleApps(
 )
 
 private fun RuleEntity.routesDirect(): Boolean = when (action) {
-    "", SingBoxOptions.ACTION_ROUTE, SingBoxOptions.ACTION_BYPASS -> {
+    "", SingBoxConstants.ACTION_ROUTE, SingBoxConstants.ACTION_BYPASS -> {
         outbound == RuleEntity.OUTBOUND_DIRECT
     }
 
@@ -609,12 +606,12 @@ suspend fun buildConfig(
     val protectedPluginPorts = HashSet<Int>()
     val bypassPluginPaths = LinkedHashSet<String>()
     val networkStrategy = DataStore.networkStrategy.get()
-    val fakeDNSRange4 = if (!useFakeDns || networkStrategy == SingBoxOptions.STRATEGY_IPV6_ONLY) {
+    val fakeDNSRange4 = if (!useFakeDns || networkStrategy == SingBoxConstants.STRATEGY_IPV6_ONLY) {
         null
     } else {
         DataStore.fakeDNSRange4.get().blankAsNull()
     }
-    val fakeDNSRange6 = if (!useFakeDns || networkStrategy == SingBoxOptions.STRATEGY_IPV4_ONLY) {
+    val fakeDNSRange6 = if (!useFakeDns || networkStrategy == SingBoxConstants.STRATEGY_IPV4_ONLY) {
         null
     } else {
         DataStore.fakeDNSRange6.get().blankAsNull()
@@ -691,7 +688,7 @@ suspend fun buildConfig(
             if (isVPN) {
                 platformServices.add(
                     SingBoxOptions.Service_ProtectOptions().apply {
-                        type = SingBoxOptions.TYPE_PROTECT
+                        type = SingBoxConstants.TYPE_PROTECT
                         tag = TAG_SERVICE_PROTECT
                         path = protectPath
                         verify_peer = !DataStore.allowAppsBypassVpn.get()
@@ -703,7 +700,7 @@ suspend fun buildConfig(
                 DataStore.anchorSSID.get().blankAsNull()?.let { allowedSSIDs ->
                     platformServices.add(
                         SingBoxOptions.Service_AnchorOptions().apply {
-                            type = SingBoxOptions.TYPE_ANCHOR
+                            type = SingBoxConstants.TYPE_ANCHOR
                             tag = TAG_SERVICE_ANCHOR
                             listen = bind
                             listen_port = ANCHOR_PORT
@@ -720,7 +717,7 @@ suspend fun buildConfig(
         } else if (forExport) {
             services = mutableListOf(
                 Service_APIOptions().apply {
-                    type = SingBoxOptions.TYPE_API
+                    type = SingBoxConstants.TYPE_API
                     listen = LOCALHOST4
                     listen_port = EXPORT_API_PORT
                     dashboard = APIDashboardOptions().apply {
@@ -734,7 +731,7 @@ suspend fun buildConfig(
         if (!forTest) {
             if (isVPN) inbounds!!.add(
                 Inbound_TunOptions().apply {
-                    type = SingBoxOptions.TYPE_TUN
+                    type = SingBoxConstants.TYPE_TUN
                     tag = TAG_TUN
                     if (PlatformInfo.isLinux && !networkManagerTun) {
                         multi_queue = true
@@ -744,14 +741,14 @@ suspend fun buildConfig(
                     // router.HijackDNSPacket (with searchProcessInfo) directly,
                     // bypassing route rule matching.
                     // Fixed upstream: SagerNet/sing-box@339b1934 (codeberg husi#87)
-                    dns_mode = SingBoxOptions.TUN_DNS_MODE_HIJACK
+                    dns_mode = SingBoxConstants.TUN_DNS_MODE_HIJACK
                     applyPlatformConfig()
                     when (networkStrategy) {
-                        SingBoxOptions.STRATEGY_IPV4_ONLY -> {
+                        SingBoxConstants.STRATEGY_IPV4_ONLY -> {
                             address = mutableListOf(VpnConstants.PRIVATE_VLAN4_CLIENT + "/28")
                         }
 
-                        SingBoxOptions.STRATEGY_IPV6_ONLY -> {
+                        SingBoxConstants.STRATEGY_IPV6_ONLY -> {
                             address = mutableListOf(VpnConstants.PRIVATE_VLAN6_CLIENT + "/126")
                         }
 
@@ -766,7 +763,7 @@ suspend fun buildConfig(
             )
             inbounds!!.add(
                 Inbound_HTTPMixedOptions().apply {
-                    type = SingBoxOptions.TYPE_MIXED
+                    type = SingBoxConstants.TYPE_MIXED
                     tag = TAG_MIXED
                     listen = bind
                     listen_port = mixedPort
@@ -896,7 +893,7 @@ suspend fun buildConfig(
                 if (pluginPort != null) { // external outbound
                     externalChainMap[pluginPort] = proxyEntity
                     currentOutbound = Outbound_SOCKSOptions().apply {
-                        type = SingBoxOptions.TYPE_SOCKS
+                        type = SingBoxConstants.TYPE_SOCKS
                         server = LOCALHOST4
                         server_port = pluginPort
                     }.asKxsMap()
@@ -923,29 +920,29 @@ suspend fun buildConfig(
                         is WireGuardBean -> buildSingBoxEndpointWireGuardBean(bean).asKxsMap()
 
                         is OpenConnectBean -> {
-                            vpnWithPushDNS[tagOut] = SingBoxOptions.DNS_TYPE_OPENCONNECT
+                            vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_OPENCONNECT
                             buildSingBoxEndpointOpenConnectBean(bean).asKxsMap()
                         }
 
                         is OpenVPNBean -> {
-                            vpnWithPushDNS[tagOut] = SingBoxOptions.DNS_TYPE_OPENVPN
+                            vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_OPENVPN
                             buildSingBoxEndpointOpenVPNBean(bean).asKxsMap()
                         }
 
                         is IKEv2Bean -> {
-                            vpnWithPushDNS[tagOut] = SingBoxOptions.DNS_TYPE_IKEV2
+                            vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_IKEV2
                             buildSingBoxEndpointIKEv2Bean(bean).asKxsMap()
                         }
 
                         is SSTPBean -> {
-                            vpnWithPushDNS[tagOut] = SingBoxOptions.DNS_TYPE_SSTP
+                            vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_SSTP
                             buildSingBoxEndpointSSTPBean(bean).asKxsMap()
                         }
 
                         is MASQUEBean -> buildSingBoxEndpointMASQUEBean(bean).asKxsMap()
 
                         is TailscaleBean -> {
-                            vpnWithPushDNS[tagOut] = SingBoxOptions.DNS_TYPE_TAILSCALE
+                            vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_TAILSCALE
                             val extraRoutes = if (bean.advertiseFakeDNSRoutes) {
                                 listOfNotNull(fakeDNSRange4, fakeDNSRange6)
                             } else {
@@ -1065,7 +1062,7 @@ suspend fun buildConfig(
 
                         inbounds!!.add(
                             Inbound_DirectOptions().apply {
-                                type = SingBoxOptions.TYPE_DIRECT
+                                type = SingBoxConstants.TYPE_DIRECT
                                 listen = LOCALHOST4
                                 listen_port = mappingPort
                                 tag = if (entry.referencePath.isEmpty()) {
@@ -1112,7 +1109,7 @@ suspend fun buildConfig(
             // Tailcat fetches its DERP map with its own HTTP client, which must leave through
             // the same detour as the DERP connections.
             for (outbound in outboundsByTag.values) {
-                if (outbound["type"] != SingBoxOptions.TYPE_TAILCAT) continue
+                if (outbound["type"] != SingBoxConstants.TYPE_TAILCAT) continue
                 val detour = outbound["detour"] ?: continue
 
                 @Suppress("UNCHECKED_CAST")
@@ -1184,7 +1181,7 @@ suspend fun buildConfig(
             }
 
             val ruleObj = Rule_Default().apply {
-                action = SingBoxOptions.ACTION_ROUTE
+                action = SingBoxConstants.ACTION_ROUTE
                 if (rule.invert) {
                     invert = true
                 }
@@ -1317,10 +1314,10 @@ suspend fun buildConfig(
                     }.let { !it.checkEmpty() }
                     val terminalAction = if (
                         hasResponseRule &&
-                        action == SingBoxOptions.ACTION_ROUTE &&
+                        action == SingBoxConstants.ACTION_ROUTE &&
                         group?.primaryTag == TAG_DNS_REMOTE
                     ) {
-                        SingBoxOptions.ACTION_RESPOND
+                        SingBoxConstants.ACTION_RESPOND
                     } else {
                         action
                     }
@@ -1330,7 +1327,7 @@ suspend fun buildConfig(
                             makeResponseRule(responseDNSRules)
                         }
                         this.action = terminalAction
-                        this.server = if (terminalAction == SingBoxOptions.ACTION_RESPOND) {
+                        this.server = if (terminalAction == SingBoxConstants.ACTION_RESPOND) {
                             null
                         } else {
                             group?.primaryTag
@@ -1338,7 +1335,7 @@ suspend fun buildConfig(
                     }
                     if (!hasResponseRule) {
                         if (terminalRule.checkEmpty()) return null
-                        if (group?.races == true && terminalAction == SingBoxOptions.ACTION_ROUTE) {
+                        if (group?.races == true && terminalAction == SingBoxConstants.ACTION_ROUTE) {
                             return group.routeRules {
                                 val _ = applyDnsBase(useFakeQueryScope)
                             }.toMutableList()
@@ -1346,7 +1343,7 @@ suspend fun buildConfig(
                         return mutableListOf(terminalRule.asKxsMap())
                     }
                     val evaluateRule = DNSRule_Default().applyDnsBase(useFakeQueryScope).apply {
-                        this.action = SingBoxOptions.ACTION_EVALUATE
+                        this.action = SingBoxConstants.ACTION_EVALUATE
                         this.server = remoteDNSGroup.primaryTag
                     }
                     return mutableListOf(
@@ -1357,14 +1354,14 @@ suspend fun buildConfig(
 
                 var dnsRuleList: MutableList<JSONMap>? = null
                 when (val ruleAction = rule.action) {
-                    "", SingBoxOptions.ACTION_ROUTE -> {
-                        action = SingBoxOptions.ACTION_ROUTE
+                    "", SingBoxConstants.ACTION_ROUTE -> {
+                        action = SingBoxConstants.ACTION_ROUTE
 
                         when (val outID = rule.outbound) {
                             RuleEntity.OUTBOUND_DIRECT -> {
                                 if (dnsRuleList == null) {
                                     dnsRuleList = buildDnsRules(
-                                        action = SingBoxOptions.ACTION_ROUTE,
+                                        action = SingBoxConstants.ACTION_ROUTE,
                                         group = if (fakeDNSForAll) {
                                             fakeDNSGroup
                                         } else {
@@ -1378,7 +1375,7 @@ suspend fun buildConfig(
                             RuleEntity.OUTBOUND_PROXY -> {
                                 if (dnsRuleList == null) {
                                     dnsRuleList = buildDnsRules(
-                                        action = SingBoxOptions.ACTION_ROUTE,
+                                        action = SingBoxConstants.ACTION_ROUTE,
                                         group = if (useFakeDns) {
                                             fakeDNSGroup
                                         } else {
@@ -1393,7 +1390,7 @@ suspend fun buildConfig(
                             RuleEntity.OUTBOUND_BLOCK -> {
                                 if (dnsRuleList == null) {
                                     dnsRuleList = buildDnsRules(
-                                        action = SingBoxOptions.ACTION_REJECT,
+                                        action = SingBoxConstants.ACTION_REJECT,
                                     )
                                 }
                                 outbound = TAG_BLOCK
@@ -1411,7 +1408,7 @@ suspend fun buildConfig(
                         }
                     }
 
-                    SingBoxOptions.ACTION_BYPASS -> {
+                    SingBoxConstants.ACTION_BYPASS -> {
                         action = ruleAction
                         outbound = when (val outID = rule.outbound) {
                             RuleEntity.OUTBOUND_PROXY -> mainTag
@@ -1426,13 +1423,13 @@ suspend fun buildConfig(
                         }
                     }
 
-                    SingBoxOptions.ACTION_ROUTE_OPTIONS -> {
+                    SingBoxConstants.ACTION_ROUTE_OPTIONS -> {
                         action = ruleAction
 
                         override_address = rule.overrideAddress.blankAsNull()
                         override_port = rule.overridePort.takeIf { it > 0 }
                         tls_fragment = rule.tlsFragment.blankAsNull()
-                        if (rule.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT) {
+                        if (rule.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                             tls_fragment_fallback_delay =
                                 rule.tlsFragmentFallbackDelay.blankAsNull()
                         }
@@ -1440,7 +1437,7 @@ suspend fun buildConfig(
                         tls_spoof_method = rule.tlsSpoofMethod.blankAsNull()
                     }
 
-                    SingBoxOptions.ACTION_RESOLVE -> {
+                    SingBoxConstants.ACTION_RESOLVE -> {
                         action = ruleAction
 
                         if (rule.resolveRouteOnly) {
@@ -1454,21 +1451,21 @@ suspend fun buildConfig(
                         client_subnet = rule.resolveClientSubnet.blankAsNull()
                     }
 
-                    SingBoxOptions.ACTION_SNIFF -> {
+                    SingBoxConstants.ACTION_SNIFF -> {
                         action = ruleAction
 
                         timeout = rule.sniffTimeout.blankAsNull()
                         sniffer = rule.sniffers.takeIf { it.isNotEmpty() }?.toMutableList()
                     }
 
-                    SingBoxOptions.ACTION_HIJACK_DNS -> {
+                    SingBoxConstants.ACTION_HIJACK_DNS -> {
                         action = ruleAction
                     }
 
-                    SingBoxOptions.ACTION_REJECT -> {
+                    SingBoxConstants.ACTION_REJECT -> {
                         if (dnsRuleList == null) {
                             dnsRuleList = buildDnsRules(
-                                action = SingBoxOptions.ACTION_REJECT,
+                                action = SingBoxConstants.ACTION_REJECT,
                             )
                         }
                         action = ruleAction
@@ -1501,7 +1498,7 @@ suspend fun buildConfig(
                 if (!ruleObj.checkEmpty()) {
                     // Empty or "route"
                     val needOutbound = when (ruleObj.action) {
-                        null, "", SingBoxOptions.ACTION_ROUTE -> true
+                        null, "", SingBoxConstants.ACTION_ROUTE -> true
                         else -> false
                     }
                     if (needOutbound && ruleObj.outbound.isNullOrBlank()) {
@@ -1512,7 +1509,7 @@ suspend fun buildConfig(
                     } else {
                         addRule()
                     }
-                } else if (ruleObj.action != SingBoxOptions.ACTION_ROUTE) {
+                } else if (ruleObj.action != SingBoxConstants.ACTION_ROUTE) {
                     addRule()
                 } else if (rule.domains.isBlank() && rule.ip.isBlank()) {
                     addRule()
@@ -1523,7 +1520,7 @@ suspend fun buildConfig(
         outbounds!!.add(
             Outbound_DirectOptions().apply {
                 tag = TAG_DIRECT
-                type = SingBoxOptions.TYPE_DIRECT
+                type = SingBoxConstants.TYPE_DIRECT
                 domain_resolver = DomainResolveOptions().apply {
                     server = if (forTest) {
                         TAG_DNS_LOCAL
@@ -1555,13 +1552,13 @@ suspend fun buildConfig(
         outbounds!!.add(
             Outbound().apply {
                 tag = TAG_BLOCK
-                type = SingBoxOptions.TYPE_BLOCK
+                type = SingBoxConstants.TYPE_BLOCK
             }.asKxsMap(),
         )
         if (!PlatformInfo.isAndroid && route!!.rules!!.any { it["outbound"] == TAG_BRIDGE }) outbounds!!.add(
             Outbound().apply {
                 tag = TAG_BRIDGE
-                type = SingBoxOptions.TYPE_BRIDGE
+                type = SingBoxConstants.TYPE_BRIDGE
             }.asKxsMap(),
         )
 
@@ -1569,7 +1566,7 @@ suspend fun buildConfig(
             inbounds!!.add(
                 0,
                 Inbound_DirectOptions().apply {
-                    type = SingBoxOptions.TYPE_DIRECT
+                    type = SingBoxConstants.TYPE_DIRECT
                     tag = TAG_DNS_IN
                     listen = bind
                     listen_port = it
@@ -1640,7 +1637,7 @@ suspend fun buildConfig(
         dns!!.servers!!.add(
             NewDNSServerOptions_LocalDNSServerOptions().apply {
                 tag = TAG_DNS_LOCAL
-                type = SingBoxOptions.DNS_TYPE_LOCAL
+                type = SingBoxConstants.DNS_TYPE_LOCAL
             },
         )
 
@@ -1652,7 +1649,7 @@ suspend fun buildConfig(
             dns!!.servers = mutableListOf(
                 NewDNSServerOptions_LocalDNSServerOptions().apply {
                     tag = TAG_DNS_LOCAL
-                    type = SingBoxOptions.DNS_TYPE_LOCAL
+                    type = SingBoxConstants.DNS_TYPE_LOCAL
                 },
             )
             dns!!.rules = mutableListOf()
@@ -1665,7 +1662,7 @@ suspend fun buildConfig(
                     0,
                     Rule_Default().apply {
                         inbound = mutableListOf(TAG_DNS_IN)
-                        action = SingBoxOptions.ACTION_HIJACK_DNS
+                        action = SingBoxConstants.ACTION_HIJACK_DNS
                     }.asKxsMap(),
                 )
             }
@@ -1674,7 +1671,7 @@ suspend fun buildConfig(
             if (useFakeDns) {
                 dns!!.servers!!.add(
                     NewDNSServerOptions_FakeIPDNSServerOptions().apply {
-                        type = SingBoxOptions.DNS_TYPE_FAKEIP
+                        type = SingBoxConstants.DNS_TYPE_FAKEIP
                         tag = TAG_DNS_FAKE
                         inet4_range = fakeDNSRange4
                         inet6_range = fakeDNSRange6
@@ -1684,8 +1681,8 @@ suspend fun buildConfig(
                 dns!!.rules!!.add(
                     DNSRule_Default().apply {
                         query_type = mutableListOf("HTTPS", "SVCB")
-                        action = SingBoxOptions.ACTION_PREDEFINED
-                        rcode = SingBoxOptions.RCODE_NOERROR
+                        action = SingBoxConstants.ACTION_PREDEFINED
+                        rcode = SingBoxConstants.RCODE_NOERROR
                     }.asKxsMap(),
                 )
                 dns!!.rules!!.add(
@@ -1729,7 +1726,7 @@ suspend fun buildConfig(
             for ([endpointTag, dnsType] in vpnWithPushDNS) {
                 val dnsTag = "dns-${endpointTag}"
                 val server = when (dnsType) {
-                    SingBoxOptions.DNS_TYPE_OPENCONNECT -> {
+                    SingBoxConstants.DNS_TYPE_OPENCONNECT -> {
                         SingBoxOptions.NewDNSServerOptions_OpenConnectDNSServerOptions().apply {
                             type = dnsType
                             tag = dnsTag
@@ -1737,7 +1734,7 @@ suspend fun buildConfig(
                         }
                     }
 
-                    SingBoxOptions.DNS_TYPE_OPENVPN -> {
+                    SingBoxConstants.DNS_TYPE_OPENVPN -> {
                         SingBoxOptions.NewDNSServerOptions_OpenVPNDNSServerOptions().apply {
                             type = dnsType
                             tag = dnsTag
@@ -1745,7 +1742,7 @@ suspend fun buildConfig(
                         }
                     }
 
-                    SingBoxOptions.DNS_TYPE_IKEV2 -> {
+                    SingBoxConstants.DNS_TYPE_IKEV2 -> {
                         SingBoxOptions.NewDNSServerOptions_IKEv2DNSServerOptions().apply {
                             type = dnsType
                             tag = dnsTag
@@ -1753,7 +1750,7 @@ suspend fun buildConfig(
                         }
                     }
 
-                    SingBoxOptions.DNS_TYPE_SSTP -> {
+                    SingBoxConstants.DNS_TYPE_SSTP -> {
                         SingBoxOptions.NewDNSServerOptions_SSTPDNSServerOptions().apply {
                             type = dnsType
                             tag = dnsTag
@@ -1761,7 +1758,7 @@ suspend fun buildConfig(
                         }
                     }
 
-                    SingBoxOptions.DNS_TYPE_TAILSCALE -> {
+                    SingBoxConstants.DNS_TYPE_TAILSCALE -> {
                         SingBoxOptions.NewDNSServerOptions_TailscaleDNSServerOptions().apply {
                             type = dnsType
                             tag = dnsTag
@@ -1781,7 +1778,7 @@ suspend fun buildConfig(
             if (!resolveMDNSByLocal) {
                 dns!!.servers!!.add(
                     NewDNSServerOptions_MDNSDNSServerOptions().apply {
-                        type = SingBoxOptions.DNS_TYPE_MDNS
+                        type = SingBoxConstants.DNS_TYPE_MDNS
                         tag = TAG_DNS_MDNS
                         `interface` = mDNSInterfaces?.toMutableList()
                     },
@@ -1792,7 +1789,7 @@ suspend fun buildConfig(
             dnsHosts?.let {
                 dns!!.servers!!.add(
                     NewDNSServerOptions_HostsDNSServerOptions().apply {
-                        type = SingBoxOptions.DNS_TYPE_HOSTS
+                        type = SingBoxConstants.DNS_TYPE_HOSTS
                         tag = TAG_DNS_HOSTS
                         predefined = it.toMutableMap()
                     },
@@ -1828,7 +1825,7 @@ suspend fun buildConfig(
             route!!.rules!!.add(
                 0,
                 Rule_Default().apply {
-                    action = SingBoxOptions.ACTION_ROUTE_OPTIONS
+                    action = SingBoxConstants.ACTION_ROUTE_OPTIONS
                     inbound = inboundTags
                     override_address = serverInfo.first
                     override_port = serverInfo.second
@@ -1840,7 +1837,7 @@ suspend fun buildConfig(
             route!!.rules!!.add(
                 0,
                 Rule_Default().apply {
-                    action = SingBoxOptions.ACTION_BYPASS
+                    action = SingBoxConstants.ACTION_BYPASS
                     process_path = bypassPluginPaths.toMutableList()
                     outbound = TAG_DIRECT
                 }.asKxsMap(),
@@ -1917,9 +1914,9 @@ fun MyOptions.partitionEndpoints() {
 }
 
 fun mapNetworkInterfaceStrategy(strategy: Int): String = when (strategy) {
-    NetworkInterfaceStrategy.DEFAULT -> SingBoxOptions.STRATEGY_DEFAULT
-    NetworkInterfaceStrategy.HYBRID -> SingBoxOptions.STRATEGY_HYBRID
-    NetworkInterfaceStrategy.FALLBACK -> SingBoxOptions.STRATEGY_FALLBACK
+    NetworkInterfaceStrategy.DEFAULT -> SingBoxConstants.STRATEGY_DEFAULT
+    NetworkInterfaceStrategy.HYBRID -> SingBoxConstants.STRATEGY_HYBRID
+    NetworkInterfaceStrategy.FALLBACK -> SingBoxConstants.STRATEGY_FALLBACK
     else -> throw IllegalStateException()
 }
 
@@ -1929,8 +1926,8 @@ internal fun buildExportCertificateOptions(
     isAndroid: Boolean = PlatformInfo.isAndroid,
 ): SingBoxOptions.CertificateOptions? {
     val storeName = when (certProvider) {
-        CertProvider.CHROME -> SingBoxOptions.CERTIFICATE_STORE_CHROME
-        CertProvider.MOZILLA -> SingBoxOptions.CERTIFICATE_STORE_MOZILLA
+        CertProvider.CHROME -> SingBoxConstants.CERTIFICATE_STORE_CHROME
+        CertProvider.MOZILLA -> SingBoxConstants.CERTIFICATE_STORE_MOZILLA
         else -> null
     }
     val customCertificate = if (isAndroid) {

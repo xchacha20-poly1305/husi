@@ -6,6 +6,7 @@ import (
 
 	"github.com/sagernet/sing-box/log"
 	"github.com/sagernet/sing-box/option"
+	"github.com/sagernet/sing/common/auth"
 	"github.com/sagernet/sing/common/memory"
 	"github.com/sagernet/sing/common/x/collections"
 
@@ -18,45 +19,51 @@ func main() {
 	flag.StringVar(&output, "o", "", "Output file.")
 	flag.Parse()
 
-	var writer *os.File
+	content := generateOptions()
+	var err error
 	switch output {
 	case "", "stdout":
-		writer = os.Stdout
+		_, err = os.Stdout.Write(content)
 	case "stderr":
-		writer = os.Stderr
+		_, err = os.Stderr.Write(content)
 	default:
-		file, err := os.OpenFile(output, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, os.ModePerm)
-		if err != nil {
-			log.Fatal(err)
-		}
-		defer file.Close()
-		writer = file
+		err = os.WriteFile(output, content, 0o644)
 	}
-
-	all := []collections.MapEntry[string, []any]{
-		{extendsBox, boxList},
-		{"Rule", ruleList},
-		{"DNSRule", dnsRuleList},
-		{"RuleSet", ruleSetList},
-		{"V2RayTransportOptions", transportList},
-		{"Inbound", inboundList},
-		{"Outbound", outboundList},
-		{"Endpoint", endpointList},
-		{"Service", serviceList},
-		{"NewDNSServerOptions", newDNSServerList},
-	}
-	for _, classes := range all {
-		for _, class := range classes.Value {
-			_, _ = writer.Write(buildClass(class, classes.Key))
-			_, _ = writer.WriteString("\n")
-		}
+	if err != nil {
+		log.Fatal(err)
 	}
 
 	log.Debug("Constant cap: ", mainBuilderSize, ", Final mainBuilder cap: ", mainBuilder.Cap())
 	log.Debug("Used memory: ", memory.Total())
 }
 
+var baseClasses = []baseClassSpec{
+	{name: extendsBox},
+	{name: "Inbound", parent: extendsBox, fields: []string{"type", "tag"}},
+	{name: "Outbound", parent: extendsBox, fields: []string{"type", "tag"}},
+	{name: "Endpoint", parent: "Outbound"},
+	{name: "Rule", parent: extendsBox, fields: []string{"type"}},
+	{name: "DNSRule", parent: extendsBox, fields: []string{"type"}},
+	{name: "V2RayTransportOptions", parent: extendsBox, fields: []string{"type"}},
+	{name: "NewDNSServerOptions", parent: extendsBox, fields: []string{"type", "tag"}},
+	{name: "Service", parent: extendsBox, fields: []string{"type", "tag"}},
+}
+
+var optionGroups = []collections.MapEntry[string, []any]{
+	{Key: extendsBox, Value: boxList},
+	{Key: "Rule", Value: ruleList},
+	{Key: "DNSRule", Value: dnsRuleList},
+	{Key: "RuleSet", Value: ruleSetList},
+	{Key: "V2RayTransportOptions", Value: transportList},
+	{Key: "Inbound", Value: inboundList},
+	{Key: "Outbound", Value: outboundList},
+	{Key: "Endpoint", Value: endpointList},
+	{Key: "Service", Value: serviceList},
+	{Key: "NewDNSServerOptions", Value: newDNSServerList},
+}
+
 var boxList = []any{
+	auth.User{},
 	option.Options{},
 	option.LogOptions{},
 	option.NTPOptions{},

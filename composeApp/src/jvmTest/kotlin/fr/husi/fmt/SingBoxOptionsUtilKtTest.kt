@@ -1,13 +1,10 @@
 package fr.husi.fmt
 
 import fr.husi.database.AssetEntity
-import fr.husi.fmt.SingBoxOptions.MyOptions
-import fr.husi.fmt.SingBoxOptions.MyDNSOptions
-import fr.husi.fmt.SingBoxOptions.MyRouteOptions
 import fr.husi.fmt.SingBoxOptions.DNSRule_Default
-import fr.husi.fmt.SingBoxOptions.RULE_SET_FORMAT_BINARY
-import fr.husi.fmt.SingBoxOptions.RULE_SET_TYPE_REMOTE
-import fr.husi.fmt.SingBoxOptions.RULE_SET_TYPE_LOCAL
+import fr.husi.fmt.SingBoxConstants.RULE_SET_FORMAT_BINARY
+import fr.husi.fmt.SingBoxConstants.RULE_SET_TYPE_REMOTE
+import fr.husi.fmt.SingBoxConstants.RULE_SET_TYPE_LOCAL
 import fr.husi.fmt.SingBoxOptions.RuleSet
 import fr.husi.fmt.SingBoxOptions.RuleSet_Remote
 import fr.husi.fmt.SingBoxOptions.RuleSet_Local
@@ -85,14 +82,14 @@ class SingBoxOptionsUtilKtTest {
     @Test
     fun `DNS rule should serialize named parallel evaluate options`() {
         val evaluateRule = DNSRule_Default().apply {
-            action = SingBoxOptions.ACTION_EVALUATE
+            action = SingBoxConstants.ACTION_EVALUATE
             server = "dns-remote"
             tag = "remote"
             speculative = true
         }.toJsonObjectKxs()
         val responseRule = DNSRule_Default().apply {
             match_response = JsonPrimitive("remote")
-            action = SingBoxOptions.ACTION_ROUTE
+            action = SingBoxConstants.ACTION_ROUTE
             race = true
             server = "dns-direct"
         }.toJsonObjectKxs()

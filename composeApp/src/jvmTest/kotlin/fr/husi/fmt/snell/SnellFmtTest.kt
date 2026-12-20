@@ -1,7 +1,7 @@
 package fr.husi.fmt.snell
 
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.JSONMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,7 +26,7 @@ class SnellFmtTest {
 
         val outbound = buildSingBoxOutboundSnellBean(bean)
 
-        assertEquals(SingBoxOptions.TYPE_SNELL, outbound.type)
+        assertEquals(SingBoxConstants.TYPE_SNELL, outbound.type)
         assertEquals("snell.example.com", outbound.server)
         assertEquals(8443, outbound.server_port)
         assertEquals(SnellBean.VERSION_4, outbound.version)

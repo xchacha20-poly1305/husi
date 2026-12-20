@@ -15,7 +15,7 @@ import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
 import fr.husi.fmt.LOCALHOST4
 import fr.husi.fmt.RuleApps
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.hysteria.HysteriaBean
 import fr.husi.ktx.Logs
 import fr.husi.ktx.blankAsNull
@@ -131,12 +131,12 @@ class VpnService : BaseVpnService(),
         val networkStrategy = DataStore.networkStrategy.getBlocking()
 
         when (networkStrategy) {
-            SingBoxOptions.STRATEGY_IPV4_ONLY -> {
+            SingBoxConstants.STRATEGY_IPV4_ONLY -> {
                 builder.addAddress(PRIVATE_VLAN4_CLIENT, 30)
                 builder.addDnsServer(PRIVATE_VLAN4_ROUTER)
             }
 
-            SingBoxOptions.STRATEGY_IPV6_ONLY -> {
+            SingBoxConstants.STRATEGY_IPV6_ONLY -> {
                 builder.addAddress(PRIVATE_VLAN6_CLIENT, 126)
                 builder.addDnsServer(PRIVATE_VLAN6_ROUTER)
             }
@@ -168,14 +168,14 @@ class VpnService : BaseVpnService(),
                 }
             }
             when (networkStrategy) {
-                SingBoxOptions.STRATEGY_IPV4_ONLY -> {
+                SingBoxConstants.STRATEGY_IPV4_ONLY -> {
                     builder.addRoute(PRIVATE_VLAN4_ROUTER, 32)
                     fakeDNSRange4?.let {
                         builder.addRoute(it.address.hostAddress!!, it.prefixSize)
                     }
                 }
 
-                SingBoxOptions.STRATEGY_IPV6_ONLY -> {
+                SingBoxConstants.STRATEGY_IPV6_ONLY -> {
                     // https://issuetracker.google.com/issues/149636790
                     builder.addRoute("2000::", 3)
                     fakeDNSRange6?.let {
@@ -196,11 +196,11 @@ class VpnService : BaseVpnService(),
             }
         } else {
             when (networkStrategy) {
-                SingBoxOptions.STRATEGY_IPV4_ONLY -> {
+                SingBoxConstants.STRATEGY_IPV4_ONLY -> {
                     builder.addRoute("0.0.0.0", 0)
                 }
 
-                SingBoxOptions.STRATEGY_IPV6_ONLY -> {
+                SingBoxConstants.STRATEGY_IPV6_ONLY -> {
                     builder.addRoute("::", 0)
                 }
 

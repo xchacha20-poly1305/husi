@@ -1,6 +1,6 @@
 package fr.husi.ui.dashboard
 
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.splitAddress
 import fr.husi.ui.RouteSettingsUiState
 
@@ -62,7 +62,7 @@ internal fun createRouteDraft(
 
     return RouteSettingsUiState(
         name = connection.uuid,
-        action = SingBoxOptions.ACTION_ROUTE,
+        action = SingBoxConstants.ACTION_ROUTE,
         domains = domains,
         ip = ip,
         port = port,

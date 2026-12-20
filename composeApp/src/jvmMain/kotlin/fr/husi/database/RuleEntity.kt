@@ -9,7 +9,7 @@ import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Update
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
@@ -43,7 +43,7 @@ data class RuleEntity(
 
     // Rule action
 
-    @ColumnInfo(defaultValue = "") var action: String = SingBoxOptions.ACTION_ROUTE,
+    @ColumnInfo(defaultValue = "") var action: String = SingBoxConstants.ACTION_ROUTE,
     @ColumnInfo(defaultValue = "0") var dnsOnly: Boolean = false,
 
     // action: route

@@ -2,6 +2,7 @@ package fr.husi.fmt.internal
 
 import fr.husi.database.ProxyEntity
 import fr.husi.database.SagerDatabase
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.ktx.blankAsNull
 import kotlinx.coroutines.Dispatchers
@@ -90,13 +91,13 @@ fun buildSingBoxOutboundProxySetBean(
 ): SingBoxOptions.Outbound {
     return when (bean.management) {
         ProxySetBean.MANAGEMENT_SELECTOR -> SingBoxOptions.Outbound_SelectorOptions().apply {
-            type = SingBoxOptions.TYPE_SELECTOR
+            type = SingBoxConstants.TYPE_SELECTOR
             this.outbounds = outbounds.toMutableList()
             interrupt_exist_connections = bean.interruptExistConnections
         }
 
         ProxySetBean.MANAGEMENT_URLTEST -> SingBoxOptions.Outbound_URLTestOptions().apply {
-            type = SingBoxOptions.TYPE_URLTEST
+            type = SingBoxConstants.TYPE_URLTEST
             this.outbounds = outbounds.toMutableList()
             url = bean.testURL
             interval = bean.interval
@@ -106,7 +107,7 @@ fun buildSingBoxOutboundProxySetBean(
         }
 
         ProxySetBean.MANAGEMENT_BALANCER -> SingBoxOptions.Outbound_BalancerOptions().apply {
-            type = SingBoxOptions.TYPE_BALANCER
+            type = SingBoxConstants.TYPE_BALANCER
             this.outbounds = outbounds.toMutableList()
             interval = bean.interval.blankAsNull()
         }

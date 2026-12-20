@@ -8,7 +8,7 @@ import fr.husi.bg.RouteAssetUpdater
 import fr.husi.bg.routeCustomGeoDir
 import fr.husi.database.AssetEntity
 import fr.husi.database.SagerDatabase
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.canonicalFile
 import fr.husi.ktx.runOnIoDispatcher
@@ -165,7 +165,7 @@ internal class AssetEditViewModel(
         if (text != editingName && SagerDatabase.assetDao.get(text) != null) {
             return StringOrRes.Res(Res.string.duplicate_name)
         }
-        if (!text.endsWith(SingBoxOptions.RULE_SET_FILE_SUFFIX)) {
+        if (!text.endsWith(SingBoxConstants.RULE_SET_FILE_SUFFIX)) {
             return StringOrRes.Res(Res.string.expect_srs)
         }
         return null

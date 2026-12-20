@@ -17,7 +17,7 @@ import fr.husi.database.ProxyEntity
 import fr.husi.database.ProxyGroup
 import fr.husi.database.SagerDatabase
 import fr.husi.fmt.AbstractBean
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.runOnIoDispatcher
 import fr.husi.resources.Res
@@ -172,16 +172,16 @@ internal inline fun <reified VM : ProfileEditorViewModel<*>> profileEditorViewMo
 internal val fingerprints
     get() = listOf(
         "",
-        SingBoxOptions.FINGERPRINT_CHROME,
-        SingBoxOptions.FINGERPRINT_FIREFOX,
-        SingBoxOptions.FINGERPRINT_EDGE,
-        SingBoxOptions.FINGERPRINT_SAFARI,
-        SingBoxOptions.FINGERPRINT_360,
-        SingBoxOptions.FINGERPRINT_QQ,
-        SingBoxOptions.FINGERPRINT_IOS,
-        SingBoxOptions.FINGERPRINT_ANDROID,
-        SingBoxOptions.FINGERPRINT_RANDOM,
-        SingBoxOptions.FINGERPRINT_RANDOMIZED,
+        SingBoxConstants.FINGERPRINT_CHROME,
+        SingBoxConstants.FINGERPRINT_FIREFOX,
+        SingBoxConstants.FINGERPRINT_EDGE,
+        SingBoxConstants.FINGERPRINT_SAFARI,
+        SingBoxConstants.FINGERPRINT_360,
+        SingBoxConstants.FINGERPRINT_QQ,
+        SingBoxConstants.FINGERPRINT_IOS,
+        SingBoxConstants.FINGERPRINT_ANDROID,
+        SingBoxConstants.FINGERPRINT_RANDOM,
+        SingBoxConstants.FINGERPRINT_RANDOMIZED,
     )
 
 internal val congestionControls
@@ -210,24 +210,24 @@ internal val muxStrategies = listOf(
 
 val tlsFragmentMethods = listOf(
     "",
-    SingBoxOptions.TLS_FRAGMENT_SEGMENT,
-    SingBoxOptions.TLS_FRAGMENT_DISORDER,
-    SingBoxOptions.TLS_FRAGMENT_RECORD,
+    SingBoxConstants.TLS_FRAGMENT_SEGMENT,
+    SingBoxConstants.TLS_FRAGMENT_DISORDER,
+    SingBoxConstants.TLS_FRAGMENT_RECORD,
 )
 
 @Composable
 fun tlsFragmentMethodLabel(method: String): String = when (method) {
-    SingBoxOptions.TLS_FRAGMENT_SEGMENT -> stringResource(Res.string.tls_fragment_segment)
-    SingBoxOptions.TLS_FRAGMENT_DISORDER -> stringResource(Res.string.tls_fragment_disorder)
-    SingBoxOptions.TLS_FRAGMENT_RECORD -> stringResource(Res.string.tls_record_fragment)
+    SingBoxConstants.TLS_FRAGMENT_SEGMENT -> stringResource(Res.string.tls_fragment_segment)
+    SingBoxConstants.TLS_FRAGMENT_DISORDER -> stringResource(Res.string.tls_fragment_disorder)
+    SingBoxConstants.TLS_FRAGMENT_RECORD -> stringResource(Res.string.tls_record_fragment)
     else -> stringResource(Res.string.not_set)
 }
 
 val tlsSpoofMethod = listOf(
     "",
-    SingBoxOptions.TLS_SPOOF_WRONG_SEQUENCE,
-    SingBoxOptions.TLS_SPOOF_WRONG_CHECKSUM,
-    SingBoxOptions.TLS_SPOOF_WRONG_ACK,
-    SingBoxOptions.TLS_SPOOF_WRONG_MD5,
-    SingBoxOptions.TLS_SPOOF_WRONG_TIMESTAMP,
+    SingBoxConstants.TLS_SPOOF_WRONG_SEQUENCE,
+    SingBoxConstants.TLS_SPOOF_WRONG_CHECKSUM,
+    SingBoxConstants.TLS_SPOOF_WRONG_ACK,
+    SingBoxConstants.TLS_SPOOF_WRONG_MD5,
+    SingBoxConstants.TLS_SPOOF_WRONG_TIMESTAMP,
 )

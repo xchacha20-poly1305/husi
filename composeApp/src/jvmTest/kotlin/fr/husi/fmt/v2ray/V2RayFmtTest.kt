@@ -1,5 +1,6 @@
 package fr.husi.fmt.v2ray
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.FmtTestConstant
 import fr.husi.fmt.trojan.TrojanBean
@@ -201,7 +202,7 @@ class V2RayFmtTest {
         val outbound = buildSingBoxOutboundStandardV2RayBean(bean)
 
         val vmess = assertIs<SingBoxOptions.Outbound_VMessOptions>(outbound)
-        assertEquals(SingBoxOptions.TYPE_VMESS, vmess.type)
+        assertEquals(SingBoxConstants.TYPE_VMESS, vmess.type)
         assertEquals("example.com", vmess.server)
         assertEquals(10086, vmess.server_port)
         assertEquals("test-uuid", vmess.uuid)
@@ -271,7 +272,7 @@ class V2RayFmtTest {
         val outbound = buildSingBoxOutboundStandardV2RayBean(bean)
 
         val vless = assertIs<SingBoxOptions.Outbound_VLESSOptions>(outbound)
-        assertEquals(SingBoxOptions.TYPE_VLESS, vless.type)
+        assertEquals(SingBoxConstants.TYPE_VLESS, vless.type)
         assertEquals("xtls-rprx-vision", vless.flow)
     }
 
@@ -411,7 +412,7 @@ class V2RayFmtTest {
         val outbound = buildSingBoxOutboundStandardV2RayBean(bean)
 
         val trojan = assertIs<SingBoxOptions.Outbound_TrojanOptions>(outbound)
-        assertEquals(SingBoxOptions.TYPE_TROJAN, trojan.type)
+        assertEquals(SingBoxConstants.TYPE_TROJAN, trojan.type)
         assertEquals("secret", trojan.password)
     }
 

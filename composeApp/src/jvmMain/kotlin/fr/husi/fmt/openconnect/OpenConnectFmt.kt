@@ -1,5 +1,6 @@
 package fr.husi.fmt.openconnect
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
 import fr.husi.ktx.JSONMap
@@ -81,7 +82,7 @@ private fun String.toOpenConnectFormEntry(): OpenConnectFormEntry? {
 
 fun buildSingBoxEndpointOpenConnectBean(bean: OpenConnectBean): SingBoxOptions.Endpoint_OpenConnectOptions {
     return SingBoxOptions.Endpoint_OpenConnectOptions().apply {
-        type = SingBoxOptions.TYPE_OPENCONNECT
+        type = SingBoxConstants.TYPE_OPENCONNECT
         server = bean.server
         flavor = bean.flavor.blankAsNull()
         username = bean.username.blankAsNull()

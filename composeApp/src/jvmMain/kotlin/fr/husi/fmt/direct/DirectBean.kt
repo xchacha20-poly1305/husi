@@ -3,7 +3,7 @@ package fr.husi.fmt.direct
 import kotlinx.serialization.Serializable as KxsSerializable
 import fr.husi.fmt.AbstractBean
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
 
@@ -39,7 +39,7 @@ class DirectBean : AbstractBean() {
 
     override fun displayName(): String {
         if (name.isEmpty()) {
-            return SingBoxOptions.TYPE_DIRECT
+            return SingBoxConstants.TYPE_DIRECT
         }
         return name
     }

@@ -76,7 +76,7 @@ import fr.husi.database.RuleEntity.Companion.OUTBOUND_BLOCK
 import fr.husi.database.RuleEntity.Companion.OUTBOUND_BRIDGE
 import fr.husi.database.RuleEntity.Companion.OUTBOUND_DIRECT
 import fr.husi.database.RuleEntity.Companion.OUTBOUND_PROXY
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.platform.PlatformInfo
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
@@ -489,7 +489,7 @@ private fun RuleBehaviorLabel(
 ) {
     Text(
         text = when (rule.action) {
-            "", SingBoxOptions.ACTION_ROUTE -> rule.displayOutbound()
+            "", SingBoxConstants.ACTION_ROUTE -> rule.displayOutbound()
             else -> "action: ${rule.action}"
         },
         style = MaterialTheme.typography.bodyMedium,
@@ -527,7 +527,7 @@ internal fun RuleEntity.behaviorColor(darkMode: Boolean): Color {
     fun pick(light: Color, dark: Color) = if (darkMode) dark else light
     return with(RuleBehaviorColors) {
         when (action) {
-            "", SingBoxOptions.ACTION_ROUTE -> when (outbound) {
+            "", SingBoxConstants.ACTION_ROUTE -> when (outbound) {
                 OUTBOUND_PROXY -> pick(ProxyLight, ProxyDark)
                 OUTBOUND_DIRECT -> pick(DirectLight, DirectDark)
                 OUTBOUND_BLOCK -> pick(BlockLight, BlockDark)
@@ -535,11 +535,11 @@ internal fun RuleEntity.behaviorColor(darkMode: Boolean): Color {
                 else -> pick(ProfileLight, ProfileDark)
             }
 
-            SingBoxOptions.ACTION_BYPASS -> pick(DirectLight, DirectDark)
-            SingBoxOptions.ACTION_REJECT -> pick(BlockLight, BlockDark)
-            SingBoxOptions.ACTION_HIJACK_DNS -> pick(HijackDnsLight, HijackDnsDark)
-            SingBoxOptions.ACTION_SNIFF -> pick(SniffLight, SniffDark)
-            SingBoxOptions.ACTION_RESOLVE -> pick(ResolveLight, ResolveDark)
+            SingBoxConstants.ACTION_BYPASS -> pick(DirectLight, DirectDark)
+            SingBoxConstants.ACTION_REJECT -> pick(BlockLight, BlockDark)
+            SingBoxConstants.ACTION_HIJACK_DNS -> pick(HijackDnsLight, HijackDnsDark)
+            SingBoxConstants.ACTION_SNIFF -> pick(SniffLight, SniffDark)
+            SingBoxConstants.ACTION_RESOLVE -> pick(ResolveLight, ResolveDark)
             else -> pick(OtherLight, OtherDark)
         }
     }
@@ -578,7 +578,7 @@ private fun RuleEntity.summary(): String {
     if (overridePort > 0) summary += "overridePort: $overridePort"
     if (tlsFragment.isNotBlank()) {
         summary += "tlsFragment: $tlsFragment"
-        if (tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT && tlsFragmentFallbackDelay.isNotBlank()) {
+        if (tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT && tlsFragmentFallbackDelay.isNotBlank()) {
             summary += "tlsFragmentFallbackDelay: $tlsFragmentFallbackDelay"
         }
     }

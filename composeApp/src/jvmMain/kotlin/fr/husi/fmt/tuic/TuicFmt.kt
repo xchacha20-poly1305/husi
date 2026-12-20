@@ -1,5 +1,6 @@
 package fr.husi.fmt.tuic
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.SingBoxOptions.OutboundECHOptions
 import fr.husi.fmt.parseBoxOutbound
@@ -50,7 +51,7 @@ fun TuicBean.toUri(): String = buildUrl("tuic") {
 
 fun buildSingBoxOutboundTuicBean(bean: TuicBean): SingBoxOptions.Outbound_TUICOptions {
     return SingBoxOptions.Outbound_TUICOptions().apply {
-        type = SingBoxOptions.TYPE_TUIC
+        type = SingBoxConstants.TYPE_TUIC
         server = bean.serverAddress
         server_port = bean.serverPort
         uuid = bean.uuid

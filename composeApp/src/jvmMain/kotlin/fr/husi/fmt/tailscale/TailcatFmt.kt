@@ -1,5 +1,6 @@
 package fr.husi.fmt.tailscale
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.blankAsNull
@@ -7,7 +8,7 @@ import fr.husi.ktx.listByLineOrComma
 
 fun buildSingBoxOutboundTailcatBean(bean: TailcatBean): SingBoxOptions.Outbound_TailcatOptions {
     return SingBoxOptions.Outbound_TailcatOptions().apply {
-        type = SingBoxOptions.TYPE_TAILCAT
+        type = SingBoxConstants.TYPE_TAILCAT
         private_key = bean.privateKey.blankAsNull()
         server_public_key = bean.serverPublicKey
         server_disco_key = bean.serverDiscoKey

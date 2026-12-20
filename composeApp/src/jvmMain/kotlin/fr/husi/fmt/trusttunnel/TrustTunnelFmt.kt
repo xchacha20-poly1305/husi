@@ -1,5 +1,6 @@
 package fr.husi.fmt.trusttunnel
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.decodePemBlocks
@@ -51,7 +52,7 @@ fun TrustTunnelBean.toUri(): String {
 
 fun buildSingBoxOutboundTrustTunnelBean(bean: TrustTunnelBean): SingBoxOptions.Outbound_TrustTunnelOptions {
     return SingBoxOptions.Outbound_TrustTunnelOptions().apply {
-        type = SingBoxOptions.TYPE_TRUST_TUNNEL
+        type = SingBoxConstants.TYPE_TRUST_TUNNEL
         server = bean.serverAddress
         server_port = bean.serverPort
         username = bean.username
@@ -80,7 +81,7 @@ fun buildSingBoxOutboundTrustTunnelBean(bean: TrustTunnelBean): SingBoxOptions.O
             client_key = bean.clientKey.blankAsNull()?.listByLineOrComma()?.toMutableList()
             if (!bean.quic) {
                 fragment = bean.tlsFragment.blankAsNull()
-                if (bean.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT) {
+                if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                     fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
                 }
                 bean.tlsSpoof.blankAsNull()?.let {
@@ -137,17 +138,17 @@ internal fun pemToCertificateChain(pem: String): ByteString {
 }
 
 private fun TrustTunnelTlsProfile?.toUtlsFingerprint(): String = when (this) {
-    TrustTunnelTlsProfile.CHROME, TrustTunnelTlsProfile.CHROME_CANARY -> SingBoxOptions.FINGERPRINT_CHROME
-    TrustTunnelTlsProfile.SAFARI -> SingBoxOptions.FINGERPRINT_SAFARI
-    TrustTunnelTlsProfile.FIREFOX -> SingBoxOptions.FINGERPRINT_FIREFOX
-    TrustTunnelTlsProfile.OKHTTP -> SingBoxOptions.FINGERPRINT_ANDROID
+    TrustTunnelTlsProfile.CHROME, TrustTunnelTlsProfile.CHROME_CANARY -> SingBoxConstants.FINGERPRINT_CHROME
+    TrustTunnelTlsProfile.SAFARI -> SingBoxConstants.FINGERPRINT_SAFARI
+    TrustTunnelTlsProfile.FIREFOX -> SingBoxConstants.FINGERPRINT_FIREFOX
+    TrustTunnelTlsProfile.OKHTTP -> SingBoxConstants.FINGERPRINT_ANDROID
     TrustTunnelTlsProfile.OPENSSL, TrustTunnelTlsProfile.BORINGSSL, null -> ""
 }
 
 private fun String.toTlsProfile(): TrustTunnelTlsProfile? = when (this) {
-    SingBoxOptions.FINGERPRINT_CHROME -> TrustTunnelTlsProfile.CHROME
-    SingBoxOptions.FINGERPRINT_SAFARI -> TrustTunnelTlsProfile.SAFARI
-    SingBoxOptions.FINGERPRINT_FIREFOX -> TrustTunnelTlsProfile.FIREFOX
-    SingBoxOptions.FINGERPRINT_ANDROID -> TrustTunnelTlsProfile.OKHTTP
+    SingBoxConstants.FINGERPRINT_CHROME -> TrustTunnelTlsProfile.CHROME
+    SingBoxConstants.FINGERPRINT_SAFARI -> TrustTunnelTlsProfile.SAFARI
+    SingBoxConstants.FINGERPRINT_FIREFOX -> TrustTunnelTlsProfile.FIREFOX
+    SingBoxConstants.FINGERPRINT_ANDROID -> TrustTunnelTlsProfile.OKHTTP
     else -> null
 }

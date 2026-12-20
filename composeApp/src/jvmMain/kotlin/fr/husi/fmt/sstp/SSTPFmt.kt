@@ -1,5 +1,6 @@
 package fr.husi.fmt.sstp
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
 import fr.husi.fmt.parseBoxOutbound
@@ -12,7 +13,7 @@ import fr.husi.ktx.listByLineOrComma
 fun buildSingBoxEndpointSSTPBean(bean: SSTPBean): SingBoxOptions.Endpoint_SSTPClientOptions {
     val methods = bean.parsedAuthMethods()
     return SingBoxOptions.Endpoint_SSTPClientOptions().apply {
-        type = SingBoxOptions.TYPE_SSTP_CLIENT
+        type = SingBoxConstants.TYPE_SSTP_CLIENT
         server = bean.serverAddress
         server_port = bean.serverPort.takeIf { it > 0 }
         host = bean.host.blankAsNull()
@@ -47,7 +48,7 @@ fun buildSingBoxEndpointSSTPBean(bean: SSTPBean): SingBoxOptions.Endpoint_SSTPCl
                 }
             }
             fragment = bean.tlsFragment.blankAsNull()
-            if (bean.tlsFragment == SingBoxOptions.TLS_FRAGMENT_SEGMENT) {
+            if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                 fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
             }
             bean.tlsSpoof.blankAsNull()?.let {

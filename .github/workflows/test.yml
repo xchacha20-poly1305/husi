@@ -130,6 +130,8 @@ jobs:
       - uses: ./.github/actions/setup-protoc
       - name: Regenerate protocol
         run: make proto
+      - name: Regenerate SingBoxOptions
+        run: make generate_options
       - name: Check the generated tree is up to date
         run: git diff --exit-code && test -z "$(git status --porcelain)"
       - uses: ./.github/actions/setup-jbr

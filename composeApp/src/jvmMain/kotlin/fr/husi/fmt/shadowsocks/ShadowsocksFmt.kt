@@ -1,5 +1,6 @@
 package fr.husi.fmt.shadowsocks
 
+import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.buildSingBoxMux
 import fr.husi.fmt.parseBoxOutbound
@@ -124,7 +125,7 @@ fun JSONMap.parseShadowsocks(): ShadowsocksBean {
 
 suspend fun buildSingBoxOutboundShadowsocksBean(bean: ShadowsocksBean): SingBoxOptions.Outbound_ShadowsocksOptions {
     return SingBoxOptions.Outbound_ShadowsocksOptions().apply {
-        type = SingBoxOptions.TYPE_SHADOWSOCKS
+        type = SingBoxConstants.TYPE_SHADOWSOCKS
         server = bean.serverAddress
         server_port = bean.serverPort
         password = bean.password
