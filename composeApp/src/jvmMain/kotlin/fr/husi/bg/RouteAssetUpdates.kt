@@ -28,7 +28,7 @@ import io.github.vinceglb.filekit.isRegularFile
 import io.github.vinceglb.filekit.parent
 import io.github.vinceglb.filekit.resolve
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
@@ -115,7 +115,7 @@ internal fun routeAssetVersionFile(externalAssetsDir: PlatformFile, assetName: S
 
 internal fun currentAssetVersionText(): String {
     return assetVersionFormat.format(
-        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()),
+        Clock.System.now().toLocalDateTime(TimeZoneContext.System.currentTimeZone()),
     )
 }
 

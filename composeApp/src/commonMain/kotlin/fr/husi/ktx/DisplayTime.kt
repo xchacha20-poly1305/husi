@@ -3,6 +3,7 @@ package fr.husi.ktx
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -27,11 +28,11 @@ object DisplayTime {
     }
 
     fun dateTime(instant: Instant): String {
-        return DISPLAY_DATE_TIME.format(instant.toLocalDateTime(TimeZone.currentSystemDefault()))
+        return DISPLAY_DATE_TIME.format(instant.toLocalDateTime(TimeZoneContext.System.currentTimeZone()))
     }
 
     fun date(instant: Instant): String {
-        val date = instant.toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val date = instant.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
         return LocalDate.Formats.ISO.format(date)
     }
 
@@ -63,5 +64,5 @@ private val FILE_NAME_TIMESTAMP = LocalDateTime.Format {
 }
 
 fun fileNameTimestamp(instant: Instant = Clock.System.now()): String {
-    return FILE_NAME_TIMESTAMP.format(instant.toLocalDateTime(TimeZone.currentSystemDefault()))
+    return FILE_NAME_TIMESTAMP.format(instant.toLocalDateTime(TimeZoneContext.System.currentTimeZone()))
 }

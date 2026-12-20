@@ -29,7 +29,11 @@ subprojects {
                 wasmJs { browser() }
                 sourceSets.named("wasmJsMain") {
                     kotlin.srcDir("src/jvmWasmJsMain/kotlin")
-                    dependencies { implementation(libs.kotlinx.serialization.json) }
+                    dependencies {
+                        implementation(libs.kotlinx.serialization.json)
+                        // Align with composeApp so transitive @js-joda/core versions do not clash.
+                        implementation(libs.kotlinx.datetime)
+                    }
                 }
             }
         }
