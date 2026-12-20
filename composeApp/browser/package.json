@@ -18,13 +18,13 @@
     "@types/qrcode": "1.5.6",
     "esbuild": "0.28.2",
     "license-checker-rseidelsohn": "5.0.1",
-    "spdx-expression-parse": "4.0.0",
-    "typescript": "7.0.2",
-    "ws": "8.23.2"
+    "spdx-expression-parse": "5.0.0",
+    "typescript": "7.1.2",
+    "ws": "8.23.4"
   },
   "overrides": {
-    "tar": "^8.0.2",
-    "minimatch": "^11.0.8",
-    "glob": "^15.0.0"
+    "tar": "^8.1.10",
+    "minimatch": "^11.0.19",
+    "glob": "^15.0.9"
   }
 }

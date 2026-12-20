@@ -10,6 +10,7 @@ actual abstract class Serializable : Parcelable {
     actual abstract fun serializeToBuffer(output: BinaryOutput)
     actual abstract fun deserializeFromBuffer(input: BinaryInput)
 
+    @IgnorableReturnValue
     actual override fun describeContents() = 0
 
     override fun writeToParcel(dest: Parcel, flags: Int) {
@@ -18,6 +19,7 @@ actual abstract class Serializable : Parcelable {
 
     actual abstract class CREATOR<T : Serializable> : Parcelable.Creator<T> {
         actual abstract fun newInstance(): T
+        @IgnorableReturnValue
         actual abstract override fun newArray(size: Int): Array<T?>
 
         override fun createFromParcel(source: Parcel): T {

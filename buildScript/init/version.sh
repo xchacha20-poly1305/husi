@@ -6,7 +6,7 @@
 # renovate: datasource=golang-version depName=go
 GO_VERSION="1.27.5"
 # renovate: datasource=node-version depName=node
-NODE_VERSION="26.15.0"
+NODE_VERSION="26.15.1"
 # renovate: datasource=github-releases depName=rust-lang/rust
 RUST_VERSION="1.100.1"
 # The only JDK in use: CI builds with it (.github/actions/setup-jbr), and its
@@ -33,7 +33,7 @@ PROTOC_VERSION="37.0"
 KOTLINC_VERSION="2.5.0"
 
 # renovate: datasource=github-releases depName=Dreamacro/maxmind-geoip
-GEOIP_VERSION="20261112"
+GEOIP_VERSION="20261212"
 
 # renovate: datasource=github-releases depName=v2fly/domain-list-community
-GEOSITE_VERSION="20261210040053"
+GEOSITE_VERSION="20261220040742"
