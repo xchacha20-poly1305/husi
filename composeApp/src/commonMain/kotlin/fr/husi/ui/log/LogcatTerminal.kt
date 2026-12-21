@@ -25,7 +25,9 @@ internal fun rememberLogcatTerminalSession(): GhosttyTerminalSession {
                 maxScrollbackLines = LOGCAT_TERMINAL_SCROLLBACK_LINES,
                 defaultGraphemeCluster = true,
             ),
-        )
+        ).apply {
+            clipboardReadPolicy = GhosttyTerminalSession.ClipboardReadPolicy.DENY
+        }
     }
     DisposableEffect(session) {
         onDispose { session.close() }
