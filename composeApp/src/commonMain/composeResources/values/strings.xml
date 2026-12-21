@@ -270,7 +270,7 @@
     <string name="tailscale_last_seen">Last Seen</string>
     <string name="tailscale_received">Received</string>
     <string name="tailscale_transmitted">Sent</string>
-    <string name="tailscale_peers">Peers</string>
+    <string name="peers">Peers</string>
     <plurals name="tailscale_unread_count">
         <item quantity="one">%1$d unread</item>
         <item quantity="other">%1$d unread</item>

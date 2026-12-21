@@ -27,7 +27,7 @@ import fr.husi.resources.taildrop_file_count
 import fr.husi.resources.tailscale_exit_node
 import fr.husi.resources.tailscale_expired
 import fr.husi.resources.tailscale_open_auth_url_qr_code
-import fr.husi.resources.tailscale_peers
+import fr.husi.resources.peers
 import fr.husi.resources.tailscale_reauthenticate
 import fr.husi.resources.tailscale_this_device
 import fr.husi.resources.tailscale_unread_count
@@ -167,7 +167,7 @@ internal fun LazyListScope.tailscaleEndpointContent(
     if (current.userGroups.isNotEmpty()) {
         item(key = "${current.endpointTag}:peers-header") {
             PreferenceCategory {
-                Text(stringResource(Res.string.tailscale_peers))
+                Text(stringResource(Res.string.peers))
             }
         }
     }

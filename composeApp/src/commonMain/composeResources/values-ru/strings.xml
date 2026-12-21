@@ -254,7 +254,7 @@
     <string name="tailscale_last_seen">Последний раз в сети</string>
     <string name="tailscale_received">Получено</string>
     <string name="tailscale_transmitted">Отправлено</string>
-    <string name="tailscale_peers">Узлы</string>
+    <string name="peers">Узлы</string>
     <plurals name="tailscale_unread_count">
         <item quantity="one">%1$d непрочитанное</item>
         <item quantity="few">%1$d непрочитанных</item>

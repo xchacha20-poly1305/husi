@@ -574,6 +574,15 @@ suspend fun buildConfig(
             preResolveDomains.add(serverAddress, dnsGroup)
         }
 
+        if (bean is WireGuardBean) {
+            for (peer in bean.peers) {
+                val address = peer.address
+                if (address.isNotBlank() && !address.isIpAddress()) {
+                    preResolveDomains.add(address, dnsGroup)
+                }
+            }
+        }
+
         if (bean is ShadowQUICBean && bean.subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) {
             for (path in parseSunnyQUICExtraPaths(bean.extraPaths)) {
                 val address = splitAddress(path.addr)?.host?.blankAsNull() ?: continue

@@ -107,6 +107,7 @@ fun ProfileEditorScreen(
     onOpenProfileSelect: OpenProfilePicker,
     onOpenConfigEditor: (NavRoutes.ConfigEditor) -> Unit,
     onOpenSIP003Editor: (NavRoutes.SIP003Editor) -> Unit,
+    onOpenWireGuardPeerEditor: (NavRoutes.WireGuardPeerEditor) -> Unit,
     onResult: (updated: Boolean) -> Unit,
 ) {
     when (type) {
@@ -223,6 +224,7 @@ fun ProfileEditorScreen(
             isSubscription = isSubscription,
             onResult = onResult,
             onOpenConfigEditor = onOpenConfigEditor,
+            onOpenWireGuardPeerEditor = onOpenWireGuardPeerEditor,
         )
 
         ProxyEntity.TYPE_OPENCONNECT -> OpenConnectSettingsScreen(
@@ -407,8 +409,9 @@ internal fun <T : AbstractBean> ProfileSettingsScreenScaffold(
                             imageVector = vectorResource(Res.drawable.done),
                             contentDescription = stringResource(Res.string.apply),
                             onClick = {
-                                viewModel.save()
-                                onResult(true)
+                                if (viewModel.trySave()) {
+                                    onResult(true)
+                                }
                             },
                         )
                     }
@@ -511,8 +514,10 @@ internal fun <T : AbstractBean> ProfileSettingsScreenScaffold(
         onDismissRequest = { showBackAlert = false },
         confirmButton = {
             TextButton(stringResource(Res.string.ok)) {
-                viewModel.save()
-                onResult(true)
+                showBackAlert = false
+                if (viewModel.trySave()) {
+                    onResult(true)
+                }
             }
         },
         dismissButton = {

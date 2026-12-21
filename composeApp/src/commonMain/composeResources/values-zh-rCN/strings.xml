@@ -259,7 +259,7 @@
     <string name="tailscale_last_seen">最后在线</string>
     <string name="tailscale_received">已接收</string>
     <string name="tailscale_transmitted">已发送</string>
-    <string name="tailscale_peers">节点</string>
+    <string name="peers">节点</string>
     <plurals name="tailscale_unread_count">
         <item quantity="other">%1$d 条未读</item>
     </plurals>

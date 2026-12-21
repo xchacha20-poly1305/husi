@@ -117,14 +117,9 @@ object RawUpdater : GroupUpdater() {
         if (text.contains("[Interface]")) {
             // wireguard
             try {
-                val beans = parseWireGuardConfig(text)
-                val hasFileName = fileName.isNotBlank()
-                for ([i, bean] in beans.withIndex()) {
-                    if (hasFileName) bean.name = bean.name.removeSuffix(".conf")
-                    if (beans.size > 1) bean.name += i
-                }
-                proxies.addAll(beans)
-                return proxies
+                val bean = parseWireGuardConfig(text)
+                if (fileName.isNotBlank()) bean.name = fileName.removeSuffix(".conf")
+                return listOf(bean)
             } catch (e: Exception) {
                 Logs.w(e)
             }

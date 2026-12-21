@@ -2,27 +2,39 @@ package fr.husi.ui.profile
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.lifecycle.viewModelScope
+import com.ernestoyaquello.dragdropswipelazycolumn.OrderedItem
 import fr.husi.fmt.wireguard.WireGuardBean
+import fr.husi.fmt.wireguard.WireGuardPeer
 import fr.husi.ktx.applyDefaultValues
+import fr.husi.resources.Res
+import fr.husi.resources.can_not_be_empty
+import fr.husi.resources.peers
+import fr.husi.ui.StringOrRes
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+@Immutable
+internal data class WireGuardPeerListItem(
+    val id: Long,
+    val peer: WireGuardPeer,
+)
 
 @Immutable
 internal data class WireGuardUiState(
     override val customConfig: String = "",
     override val customOutbound: String = "",
     val name: String = "",
-    val address: String = "127.0.0.1",
-    val port: Int = 51820,
     val localAddress: String = "",
     val privateKey: String = "",
-    val publicKey: String = "",
-    val preSharedKey: String = "",
     val mtu: Int = 1420,
-    val reserved: String = "",
     val listenPort: Int = 0,
-    val persistentKeepaliveInterval: Int = 0,
+    val peers: ImmutableList<WireGuardPeerListItem> = persistentListOf(),
 ) : ProfileEditorUiState
 
 @Stable
@@ -32,22 +44,28 @@ internal class WireGuardSettingsViewModel : ProfileEditorViewModel<WireGuardBean
     override val uiState: StateFlow<WireGuardUiState>
         field = MutableStateFlow(WireGuardUiState())
 
+    private var nextPeerItemId = 0L
+
+    /** The peer index that is currently being edited, or -1 when adding a new peer. */
+    var editingPeerIndex = -1
+
     override suspend fun WireGuardBean.writeToUiState() {
+        val peerItems = peers.map { peer ->
+            WireGuardPeerListItem(
+                id = nextPeerItemId++,
+                peer = peer.copy(),
+            )
+        }.toImmutableList()
         uiState.update {
             it.copy(
                 customConfig = customConfigJson,
                 customOutbound = customOutboundJson,
                 name = name,
-                address = serverAddress,
-                port = serverPort,
                 localAddress = localAddress,
                 privateKey = privateKey,
-                publicKey = publicKey,
-                preSharedKey = preSharedKey,
                 mtu = mtu,
-                reserved = reserved,
                 listenPort = listenPort,
-                persistentKeepaliveInterval = persistentKeepaliveInterval,
+                peers = peerItems,
             )
         }
     }
@@ -58,16 +76,32 @@ internal class WireGuardSettingsViewModel : ProfileEditorViewModel<WireGuardBean
         customConfigJson = state.customConfig
         customOutboundJson = state.customOutbound
         name = state.name
-        serverAddress = state.address
-        serverPort = state.port
         localAddress = state.localAddress
         privateKey = state.privateKey
-        publicKey = state.publicKey
-        preSharedKey = state.preSharedKey
         mtu = state.mtu
-        reserved = state.reserved
         listenPort = state.listenPort
-        persistentKeepaliveInterval = state.persistentKeepaliveInterval
+        peers = state.peers.map { it.peer.copy() }.toMutableList()
+        val singlePeer = peers.singleOrNull()
+        if (singlePeer != null) {
+            serverAddress = singlePeer.address
+            serverPort = singlePeer.port
+        } else {
+            serverAddress = "127.0.0.1"
+            serverPort = defaultPort
+        }
+    }
+
+    override fun validateBeforeSave(): Boolean {
+        if (uiState.value.peers.isEmpty()) {
+            viewModelScope.launch {
+                emitAlert(
+                    title = StringOrRes.Res(Res.string.peers),
+                    message = StringOrRes.Res(Res.string.can_not_be_empty),
+                )
+            }
+            return false
+        }
+        return true
     }
 
     override fun setCustomConfig(config: String) {
@@ -82,14 +116,6 @@ internal class WireGuardSettingsViewModel : ProfileEditorViewModel<WireGuardBean
         uiState.update { it.copy(name = name) }
     }
 
-    fun setAddress(address: String) {
-        uiState.update { it.copy(address = address) }
-    }
-
-    fun setPort(port: Int) {
-        uiState.update { it.copy(port = port) }
-    }
-
     fun setLocalAddress(address: String) {
         uiState.update { it.copy(localAddress = address) }
     }
@@ -98,27 +124,52 @@ internal class WireGuardSettingsViewModel : ProfileEditorViewModel<WireGuardBean
         uiState.update { it.copy(privateKey = key) }
     }
 
-    fun setPublicKey(key: String) {
-        uiState.update { it.copy(publicKey = key) }
-    }
-
-    fun setPreSharedKey(key: String) {
-        uiState.update { it.copy(preSharedKey = key) }
-    }
-
     fun setMtu(mtu: Int) {
         uiState.update { it.copy(mtu = mtu) }
-    }
-
-    fun setReserved(reserved: String) {
-        uiState.update { it.copy(reserved = reserved) }
     }
 
     fun setListenPort(port: Int) {
         uiState.update { it.copy(listenPort = port) }
     }
 
-    fun setPersistentKeepaliveInterval(interval: Int) {
-        uiState.update { it.copy(persistentKeepaliveInterval = interval) }
+    fun onPeerEdited(peer: WireGuardPeer) {
+        val targetIndex = editingPeerIndex
+        editingPeerIndex = -1
+        uiState.update { state ->
+            val updated = state.peers.toMutableList()
+            if (targetIndex in updated.indices) {
+                val existing = updated[targetIndex]
+                updated[targetIndex] = existing.copy(peer = peer.copy())
+            } else {
+                updated.add(
+                    WireGuardPeerListItem(
+                        id = nextPeerItemId++,
+                        peer = peer.copy(),
+                    ),
+                )
+            }
+            state.copy(peers = updated.toImmutableList())
+        }
+    }
+
+    fun removePeer(index: Int) {
+        editingPeerIndex = -1
+        uiState.update { state ->
+            if (index !in state.peers.indices) return@update state
+            val updated = state.peers.toMutableList()
+            updated.removeAt(index)
+            state.copy(peers = updated.toImmutableList())
+        }
+    }
+
+    fun submitPeerReorder(changes: List<OrderedItem<WireGuardPeerListItem>>) {
+        uiState.update { state ->
+            val currentPeers = state.peers
+            val changesMap = changes.associate { it.value.id to it.newIndex }
+            val reordered = currentPeers.sortedBy { item ->
+                changesMap[item.id] ?: currentPeers.indexOf(item)
+            }
+            state.copy(peers = reordered.toImmutableList())
+        }
     }
 }

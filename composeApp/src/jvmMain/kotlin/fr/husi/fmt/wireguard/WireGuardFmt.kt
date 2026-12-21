@@ -15,10 +15,15 @@ import fr.husi.ktx.toPortOrNull
 import org.ini4j.Ini
 import java.io.StringReader
 
-fun parseWireGuardConfig(conf: String): List<WireGuardBean> {
-    val ini = Ini(StringReader(conf))
+fun parseWireGuardConfig(conf: String): WireGuardBean {
+    val ini = Ini().apply {
+        config.apply {
+            isMultiSection = true
+        }
+        load(StringReader(conf))
+    }
     val iface = ini["Interface"] ?: error("Missing 'Interface' selection")
-    val bean = WireGuardBean().applyDefaultValues()
+    val bean = WireGuardBean()
     val localAddresses = iface.getAll("Address")
     if (localAddresses.isNullOrEmpty()) error("Empty address in 'Interface' selection")
     bean.localAddress = localAddresses.flatMap {
@@ -31,28 +36,29 @@ fun parseWireGuardConfig(conf: String): List<WireGuardBean> {
     bean.listenPort = iface["ListenPort"]?.toIntOrNull() ?: 0
     val peers = ini.getAll("Peer")
     if (peers.isNullOrEmpty()) error("Missing 'Peer' selections")
-    val beans = mutableListOf<WireGuardBean>()
-    loopPeer@ for (peer in peers) {
-        val peerBean = bean.clone()
-        for ([keyName, keyValue] in peer) {
+    loopPeer@ for (peerSection in peers) {
+        val peer = WireGuardPeer()
+        for ([keyName, keyValue] in peerSection) {
             when (keyName.lowercase()) {
                 "endpoint" -> {
                     val (host, port) = splitAddress(keyValue) ?: continue@loopPeer
-                    peerBean.serverAddress = host
-                    peerBean.serverPort = port.toPortOrNull() ?: continue@loopPeer
+                    peer.address = host
+                    peer.port = port.toPortOrNull() ?: continue@loopPeer
                 }
 
-                "publickey" -> peerBean.publicKey = keyValue ?: continue@loopPeer
-                "presharedkey" -> peerBean.preSharedKey = keyValue
+                "publickey" -> peer.publicKey = keyValue ?: continue@loopPeer
+                "presharedkey" -> peer.preSharedKey = keyValue
                 "persistentkeepalive" -> {
-                    peerBean.persistentKeepaliveInterval = keyValue.toIntOrNull() ?: 0
+                    peer.persistentKeepaliveInterval = keyValue.toIntOrNull() ?: 0
                 }
+
+                "reserved" -> peer.reserved = keyValue
             }
         }
-        beans.add(peerBean.applyDefaultValues())
+        bean.peers.add(peer)
     }
-    if (beans.isEmpty()) error("Empty available peer list")
-    return beans
+    if (bean.peers.isEmpty()) error("Empty available peer list")
+    return bean.applyDefaultValues()
 }
 
 fun genReserved(anyStr: String): String {
@@ -80,22 +86,22 @@ fun genReserved(anyStr: String): String {
 fun buildSingBoxEndpointWireGuardBean(bean: WireGuardBean): SingBoxOptions.Endpoint_WireGuardOptions {
     return SingBoxOptions.Endpoint_WireGuardOptions().apply {
         type = SingBoxConstants.TYPE_WIREGUARD
-        peers = mutableListOf(
+        peers = bean.peers.map { peer ->
             SingBoxOptions.WireGuardPeer().apply {
-                address = bean.serverAddress
-                port = bean.serverPort
-                public_key = bean.publicKey
-                pre_shared_key = bean.preSharedKey.blankAsNull()
+                address = peer.address
+                port = peer.port
+                public_key = peer.publicKey
+                pre_shared_key = peer.preSharedKey.blankAsNull()
                 allowed_ips = mutableListOf(
                     "0.0.0.0/0",
                     "::/0",
                 )
-                bean.persistentKeepaliveInterval.takeIf { it > 0 }?.let {
+                peer.persistentKeepaliveInterval.takeIf { it > 0 }?.let {
                     persistent_keepalive_interval = it
                 }
-                bean.reserved.blankAsNull()?.let { reserved = genReserved(it) }
-            },
-        )
+                peer.reserved.blankAsNull()?.let { reserved = genReserved(it) }
+            }
+        }.toMutableList()
         listen_port = bean.listenPort.takeIf { it > 0 }
         address = bean.localAddress.listByLineOrComma().toMutableList()
         private_key = bean.privateKey
@@ -104,7 +110,37 @@ fun buildSingBoxEndpointWireGuardBean(bean: WireGuardBean): SingBoxOptions.Endpo
 }
 
 fun parseWireGuardEndpoint(json: JSONMap): WireGuardBean? {
-    val peer = (json["peers"] as? List<*>)?.firstOrNull() as? JSONMap ?: return null
+    val rawPeers = json["peers"] as? List<*> ?: return null
+    val parsedPeers = mutableListOf<WireGuardPeer>()
+
+    for (rawPeer in rawPeers) {
+        val peerMap = rawPeer as? JSONMap ?: continue
+        val peer = WireGuardPeer()
+        for ((key, value) in peerMap) {
+            if (value == null) continue
+            when (key) {
+                "address" -> peer.address = value.toString()
+                "port" -> peer.port = value.toString().toIntOrNull() ?: DEFAULT_WIREGUARD_PORT
+                "public_key" -> peer.publicKey = value.toString()
+                "pre_shared_key" -> peer.preSharedKey = value.toString()
+                "persistent_keepalive_interval" -> value.toString().toIntOrNull()?.let {
+                    peer.persistentKeepaliveInterval = it
+                }
+
+                "reserved" -> peer.reserved = when (value) {
+                    is String -> value
+
+                    is List<*> -> value.joinToString(",") {
+                        it.toString().trim()
+                    }
+
+                    else -> ""
+                }
+            }
+        }
+        parsedPeers.add(peer)
+    }
+    if (parsedPeers.isEmpty()) return null
 
     val bean = WireGuardBean()
     bean.name = json["tag"].toString()
@@ -112,29 +148,7 @@ fun parseWireGuardEndpoint(json: JSONMap): WireGuardBean? {
     bean.localAddress = listable<String>(json["address"])?.joinToString("\n").orEmpty()
     bean.listenPort = json["listen_port"]?.toString()?.toIntOrNull() ?: 0
     bean.privateKey = json["private_key"]?.toString().orEmpty()
+    bean.peers = parsedPeers
 
-    for (entry in peer) {
-        val value = entry.value ?: continue
-        when (entry.key) {
-            "address" -> bean.serverAddress = value.toString()
-            "port" -> bean.serverPort = value.toString().toInt()
-            "public_key" -> bean.publicKey = value.toString()
-            "pre_shared_key" -> bean.preSharedKey = value.toString()
-            "persistent_keepalive_interval" -> value.toString().toIntOrNull()?.let {
-                bean.persistentKeepaliveInterval = it
-            }
-
-            "reserved" -> bean.reserved = when (value) {
-                is String -> value
-
-                is List<*> -> value.joinToString(",") {
-                    it.toString().trim()
-                }
-
-                else -> ""
-            }
-        }
-    }
-
-    return bean
+    return bean.applyDefaultValues()
 }

@@ -25,6 +25,7 @@ import fr.husi.ui.jsoneditor.ConfigEditScreen
 import fr.husi.ui.profile.ProfileEditorResult
 import fr.husi.ui.profile.ProfileEditorScreen
 import fr.husi.ui.profile.SIP003EditorScreen
+import fr.husi.ui.profile.WireGuardPeerEditorScreen
 import fr.husi.ui.remote.RemoteControlScreen
 import fr.husi.ui.remote.RemoteServerEditScreen
 import fr.husi.ui.settings.SettingsPageScreen
@@ -228,6 +229,7 @@ internal val commonNavigationModule = module {
                 onOpenProfileSelect = profilePickerController::open,
                 onOpenConfigEditor = navigator::navigateTo,
                 onOpenSIP003Editor = navigator::navigateTo,
+                onOpenWireGuardPeerEditor = navigator::navigateTo,
                 onResult = { updated ->
                     resultBus.sendResult(result = ProfileEditorResult(profileId = route.id, updated = updated))
                     navigator.popBackStack()
@@ -273,6 +275,15 @@ internal val commonNavigationModule = module {
             SIP003EditorScreen(
                 pluginName = route.pluginName,
                 initialOpts = route.initialOpts,
+                resultKey = route.resultKey,
+                onBack = { navigator.popBackStack() },
+            )
+        }
+
+        navigation<NavRoutes.WireGuardPeerEditor> { route ->
+            val navigator = LocalNavigator.current
+            WireGuardPeerEditorScreen(
+                initialPeer = route.initialPeer,
                 resultKey = route.resultKey,
                 onBack = { navigator.popBackStack() },
             )
