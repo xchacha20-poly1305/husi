@@ -96,6 +96,24 @@ class VpnBrowserRequestStateTest {
     }
 
     @Test
+    fun `cookie request without final URL is valid for F5 SAML`() {
+        val mode = VpnBrowserMode.Cookie(
+            finalUrl = "",
+            names = listOf("MRHSession"),
+        )
+        val request = VpnBrowserRequestState(
+            url = "https://vpn.example.com",
+            mode = mode,
+        )
+
+        assertEquals(mode, request.validatedMode)
+        assertEquals(
+            VpnBrowserResultState("", mapOf("MRHSession" to "session-token"), emptyMap()),
+            request.buildResult("", mapOf("MRHSession" to "session-token"), emptyMap()),
+        )
+    }
+
+    @Test
     fun `a request the core would reject is invalid`() {
         assertEquals(
             VpnBrowserMode.Invalid,
@@ -128,14 +146,6 @@ class VpnBrowserRequestStateTest {
                 mode = VpnBrowserMode.Callback(listOf("http://127.0.0.1:", "http://127.0.0.1:")),
             ).validatedMode,
             "a duplicate callback prefix",
-        )
-        assertEquals(
-            VpnBrowserMode.Invalid,
-            VpnBrowserRequestState(
-                url = "https://login.example.com",
-                mode = VpnBrowserMode.Cookie(finalUrl = "", names = listOf("webvpn")),
-            ).validatedMode,
-            "cookie mode without its final URL",
         )
         assertEquals(
             VpnBrowserMode.Invalid,

@@ -49,14 +49,16 @@ fun VpnBrowserAuthContent(
             }
 
             is VpnBrowserMode.Cookie -> {
-                OutlinedTextField(
-                    value = finalUrl,
-                    onValueChange = onFinalUrlChange,
-                    label = { Text(stringResource(Res.string.auth_final_url)) },
-                    singleLine = true,
-                    enabled = enabled,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                if (mode.finalUrl.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = finalUrl,
+                        onValueChange = onFinalUrlChange,
+                        label = { Text(stringResource(Res.string.auth_final_url)) },
+                        singleLine = true,
+                        enabled = enabled,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 for (name in mode.names) {
                     OutlinedTextField(
                         value = cookies[name].orEmpty(),

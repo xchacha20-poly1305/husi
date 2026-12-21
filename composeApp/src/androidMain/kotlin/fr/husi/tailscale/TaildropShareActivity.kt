@@ -110,7 +110,7 @@ private sealed interface SharedItem {
                 ?: uri.lastPathSegment?.let(::sanitizeFileName)
                 ?: SHARED_TEXT_FALLBACK_NAME
             val statSize = descriptor.statSize
-            val fileSize = size ?: if (statSize >= 0) {
+            val fileSize = size?.takeIf { it >= 0 } ?: if (statSize >= 0) {
                 statSize
             } else {
                 TAILDROP_UNKNOWN_SIZE

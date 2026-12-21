@@ -543,10 +543,14 @@ private suspend fun promptBrowserCookies(
     printErrorLine("")
     printErrorLine(" 1. Open this URL in any browser:")
     printErrorLine("      $loginUrl")
-    printErrorLine(" 2. Sign in until the browser lands on:")
-    printErrorLine("      ${mode.finalUrl}")
-    printErrorLine(" 3. Open the developer tools (F12) > Application > Cookies, and read the")
-    printErrorLine("    value of the cookie listed below for that page.")
+    if (mode.finalUrl.isNotEmpty()) {
+        printErrorLine(" 2. Sign in and wait for the browser to reach:")
+        printErrorLine("      ${mode.finalUrl}")
+    } else {
+        printErrorLine(" 2. Sign in to the VPN gateway.")
+    }
+    printErrorLine(" 3. Open Developer Tools (F12) > Application > Cookies and enter")
+    printErrorLine("    each requested cookie value for that site.")
     printErrorLine("")
     val errorCookieName = mode.earlyNames.firstOrNull()
     val cookies = mutableMapOf<String, String>()

@@ -77,8 +77,7 @@ data class VpnBrowserRequestState(
                 }
 
                 is VpnBrowserMode.Cookie -> {
-                    val invalid = mode.finalUrl.isEmpty() ||
-                        mode.names.isEmpty() ||
+                    val invalid = mode.names.isEmpty() ||
                         mode.names.hasEmptyOrDuplicate() ||
                         mode.earlyNames.hasEmptyOrDuplicate() ||
                         mode.earlyNames.any { it in mode.names }

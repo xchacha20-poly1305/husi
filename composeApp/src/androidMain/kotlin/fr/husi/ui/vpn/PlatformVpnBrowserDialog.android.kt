@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import kotlin.time.Duration.Companion.milliseconds
+import androidx.core.net.toUri
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,13 +117,18 @@ private class VpnWebViewBrowser(
 ) {
     companion object {
         private const val COOKIE_RETRY_COUNT = 30
-        private val COOKIE_RETRY_DELAY = 100.milliseconds
+        private val COOKIE_POLL_DELAY = 100.milliseconds
     }
 
     private val mode = request.validatedMode
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var cookieCheckJob: Job? = null
+    private var cookiePollJob: Job? = null
     private var webView: WebView? = null
+    private var lastUrl: String? = null
+    private var loading = false
+    private var generation = 0
+    private val observedUrls = linkedSetOf<String>()
     private var completed = false
     private var closed = false
 
@@ -157,13 +163,37 @@ private class VpnWebViewBrowser(
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
-                if (completeCallback(url)) view.stopLoading()
+                if (completeCallback(url)) {
+                    view.stopLoading()
+                    return
+                }
+                val cookieMode = mode as? VpnBrowserMode.Cookie ?: return
+                if (!loading && captureCookies(lastUrl, cookieMode)) {
+                    view.stopLoading()
+                    return
+                }
+                lastUrl = url
+                generation++
+                loading = true
+                observeUrl(url, cookieMode)
             }
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
                 val cookieMode = mode as? VpnBrowserMode.Cookie ?: return
-                completeWhenCookiesAvailable(view, url, cookieMode)
+                loading = false
+                pollCookies(view, url, generation, cookieMode)
+            }
+        }
+        if (mode is VpnBrowserMode.Cookie) {
+            observeUrl(request.url, mode)
+            cookiePollJob = scope.launch {
+                while (!completed && !closed) {
+                    if (!loading && captureCookies(lastUrl, mode, includeObserved = true)) {
+                        return@launch
+                    }
+                    delay(COOKIE_POLL_DELAY)
+                }
             }
         }
         view.loadUrl(request.url)
@@ -181,43 +211,38 @@ private class VpnWebViewBrowser(
         webView = null
     }
 
-    private fun completeWhenCookiesAvailable(
+    private fun pollCookies(
         view: WebView,
         url: String,
+        expectedGeneration: Int,
         cookieMode: VpnBrowserMode.Cookie,
     ) {
         cookieCheckJob?.cancel()
         cookieCheckJob = scope.launch {
             for (attempt in 0..COOKIE_RETRY_COUNT) {
-                if (completed || closed || webView !== view) return@launch
-                val cookies = requestedCookies(url, cookieMode)
-                if (completeEarlyCookie(cookies, cookieMode)) return@launch
-                if (url != cookieMode.finalUrl) return@launch
-                val finalCookies = cookies.filterKeys {
-                    it in cookieMode.names && cookies[it].orEmpty().isNotEmpty()
-                }
-                if (finalCookies.isNotEmpty()) {
-                    completed = true
-                    onResult(VpnBrowserResultState(url, finalCookies, emptyMap()))
+                if (completed || closed || webView !== view || generation != expectedGeneration) return@launch
+                val reachedFinalUrl = cookieMode.finalUrl.isNotEmpty() && url == cookieMode.finalUrl
+                if (captureCookies(url, cookieMode, includeObserved = reachedFinalUrl) || !reachedFinalUrl) {
                     return@launch
                 }
                 if (attempt >= COOKIE_RETRY_COUNT) {
                     fail(missingCookieMessage)
                     return@launch
                 }
-                delay(COOKIE_RETRY_DELAY)
+                delay(COOKIE_POLL_DELAY)
             }
         }
     }
 
     private fun handleNavigation(view: WebView, url: String): Boolean {
+        if (completed || closed) return true
         val cookieMode = mode as? VpnBrowserMode.Cookie
-        if (
-            cookieMode != null &&
-            completeEarlyCookie(requestedCookies(view.url.orEmpty(), cookieMode), cookieMode)
-        ) {
-            view.stopLoading()
-            return true
+        if (cookieMode != null) {
+            if (!loading && captureCookies(lastUrl, cookieMode)) {
+                view.stopLoading()
+                return true
+            }
+            observeUrl(url, cookieMode)
         }
         return completeCallback(url)
     }
@@ -226,23 +251,43 @@ private class VpnWebViewBrowser(
         val callbackMode = mode as? VpnBrowserMode.Callback ?: return false
         if (completed || closed) return false
         if (callbackMode.prefixes.none { prefix -> url.startsWith(prefix) }) return false
-        completed = true
-        onResult(VpnBrowserResultState(url, emptyMap(), emptyMap()))
+        complete(VpnBrowserResultState(url, emptyMap(), emptyMap()))
         return true
     }
 
-    private fun completeEarlyCookie(
-        cookies: Map<String, String>,
+    private fun captureCookies(
+        url: String?,
         cookieMode: VpnBrowserMode.Cookie,
+        includeObserved: Boolean = false,
     ): Boolean {
+        if (completed || closed || url.isNullOrEmpty()) return false
+        val cookies = when {
+            cookieMode.finalUrl.isEmpty() -> requestedCookies(request.url, cookieMode)
+            includeObserved -> buildMap {
+                val snapshotUrls = linkedSetOf(url)
+                snapshotUrls.addAll(observedUrls.toList().asReversed())
+                for (snapshotUrl in snapshotUrls) {
+                    for ((key, value) in requestedCookies(snapshotUrl, cookieMode)) {
+                        putIfAbsent(key, value)
+                    }
+                }
+            }
+            else -> requestedCookies(url, cookieMode)
+        }
         for (name in cookieMode.earlyNames) {
-            val value = cookies[name].orEmpty()
-            if (value.isEmpty()) continue
-            completed = true
-            onResult(VpnBrowserResultState("", mapOf(name to value), emptyMap()))
+            val value = cookies[name] ?: continue
+            complete(VpnBrowserResultState("", mapOf(name to value), emptyMap()))
             return true
         }
-        return false
+        if (cookieMode.finalUrl.isNotEmpty() && url != cookieMode.finalUrl) return false
+        val result = buildMap(cookieMode.names.size) {
+            for (name in cookieMode.names) {
+                val value = cookies[name] ?: return false
+                put(name, value)
+            }
+        }
+        complete(VpnBrowserResultState(cookieMode.finalUrl, result, emptyMap()))
+        return true
     }
 
     private fun requestedCookies(
@@ -255,7 +300,7 @@ private class VpnWebViewBrowser(
             .split(';')
             .mapNotNull { entry ->
                 val separator = entry.indexOf('=')
-                if (separator <= 0) return@mapNotNull null
+                if (separator <= 0 || separator == entry.lastIndex) return@mapNotNull null
                 val name = entry.substring(0, separator).trim()
                 if (name !in requestedNames) return@mapNotNull null
                 name to entry.substring(separator + 1)
@@ -263,9 +308,32 @@ private class VpnWebViewBrowser(
             .toMap()
     }
 
+    private fun observeUrl(url: String, cookieMode: VpnBrowserMode.Cookie) {
+        if (cookieMode.finalUrl.isEmpty() || !isHttpUrl(url)) return
+        observedUrls.remove(url)
+        observedUrls.add(url)
+    }
+
+    private fun isHttpUrl(url: String): Boolean {
+        val parsed = url.toUri()
+        val scheme = parsed.scheme
+        return (scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true))
+            && parsed.host != null
+    }
+
+    private fun complete(result: VpnBrowserResultState) {
+        if (completed || closed) return
+        completed = true
+        cookieCheckJob?.cancel()
+        cookiePollJob?.cancel()
+        onResult(result)
+    }
+
     private fun fail(message: String) {
         if (completed || closed) return
         completed = true
+        cookieCheckJob?.cancel()
+        cookiePollJob?.cancel()
         onError(message)
     }
 }
