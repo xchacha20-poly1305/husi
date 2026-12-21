@@ -104,7 +104,6 @@
     <string name="action_import">Importar desde portapapeles</string>
     <string name="profile_config">Config. de perfil</string>
     <string name="delete_confirm_prompt">¿Realmente quieres eliminar este perfil?</string>
-    <string name="add_profile_methods_manual_settings">Ajustes manuales</string>
     <plurals name="removed">
         <item quantity="one">Eliminado</item>
         <item quantity="many">%1$d elementos eliminados</item>

@@ -104,7 +104,6 @@
     <string name="action_import">وارد کردن از کلیپ بورد</string>
     <string name="profile_config">پیکربندی پروفایل</string>
     <string name="delete_confirm_prompt">آیا مطمئنید که می خواهید این پروفایل را حذف کنید؟</string>
-    <string name="add_profile_methods_manual_settings">تنظیمات دستی</string>
     <plurals name="removed">
         <item quantity="one">حذف شد</item>
         <item quantity="other">%1$d مورد حذف شد</item>

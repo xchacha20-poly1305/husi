@@ -248,7 +248,6 @@
     <string name="ntp_server_address">Адреса сервера NTP</string>
     <string name="ntp_server_port">Порт сервера NTP</string>
     <string name="ntp_sync_interval">Інтервал синхронізації NTP</string>
-    <string name="add_profile_methods_manual_settings">Ручні налаштування</string>
     <string name="profile_empty">Будь ласка, оберіть профіль</string>
     <string name="clipboard_empty">Буфер обміну порожній</string>
     <string name="update_subscription_warning">Проксі не підключено, ви впевнені, що хочете продовжити оновлення?</string>

@@ -190,7 +190,6 @@
         <item quantity="many"/>
         <item quantity="other"/>
     </plurals>
-    <string name="add_profile_methods_manual_settings">الإعدادات اليدوية</string>
     <string name="experimental_settings">تجريبي</string>
     <string name="group_order">ترتيب</string>
     <string name="quic_disable_path_mtu_discovery">تعطيل اكتشاف MTU للمسار</string>

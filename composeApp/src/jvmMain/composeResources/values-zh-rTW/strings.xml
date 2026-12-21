@@ -51,7 +51,6 @@
     <plurals name="delete_profiles_confirm_prompt">
         <item quantity="other">您確定要刪除這 %1$d 個設定檔嗎？</item>
     </plurals>
-    <string name="add_profile_methods_manual_settings">手動設定</string>
     <plurals name="removed">
         <item quantity="other">已刪除 %1$d 項</item>
     </plurals>

@@ -116,6 +116,9 @@
     <string name="profile_empty">Please select a profile</string>
     <string name="clipboard_empty">Clipboard is empty</string>
     <string name="add_profile">Add Profile</string>
+    <string name="profile_category_proxy">Proxy Protocols</string>
+    <string name="profile_category_organization">Organization</string>
+    <string name="profile_category_custom">Custom</string>
     <string name="add_group">Add Group</string>
     <string name="add_proxy_set_members">Add Proxy Set Members</string>
     <string name="add_source">Add Source</string>
@@ -180,7 +183,6 @@
         <item quantity="one">Are you sure you want to remove this profile?</item>
         <item quantity="other">Are you sure you want to remove these %1$d profiles?</item>
     </plurals>
-    <string name="add_profile_methods_manual_settings">Manual Settings</string>
     <plurals name="removed">
         <item quantity="one">Removed</item>
         <item quantity="other">%1$d items removed</item>

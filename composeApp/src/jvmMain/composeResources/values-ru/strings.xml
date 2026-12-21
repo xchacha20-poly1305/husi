@@ -133,7 +133,6 @@
     <string name="deprecated">Устарело</string>
     <string name="insecure">Небезопасный</string>
     <string name="undo">Отменить</string>
-    <string name="add_profile_methods_manual_settings">Ручные настройки</string>
     <string name="delete_confirm_prompt">Вы уверены, что хотите удалить этот профиль?</string>
     <string name="profile_config">Конфигурация профиля</string>
     <string name="action_import">Импорт из буфера обмена</string>

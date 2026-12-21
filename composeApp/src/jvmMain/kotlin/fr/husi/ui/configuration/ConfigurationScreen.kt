@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-
 package fr.husi.ui.configuration
 
 import androidx.compose.foundation.layout.Box
@@ -22,8 +20,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExpandedFullScreenSearchBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
@@ -93,41 +89,14 @@ import fr.husi.compose.material3.SelectableDropdownMenuItem
 import fr.husi.compose.material3.Tab
 import fr.husi.compose.material3.Text
 import fr.husi.database.DataStore
-import fr.husi.database.ProxyEntity
 import fr.husi.database.displayType
 import fr.husi.keyevent.isTypeControlPressed
 import fr.husi.ktx.runOnIoDispatcher
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
-import fr.husi.resources.action_anytls
-import fr.husi.resources.action_direct
-import fr.husi.resources.action_http
-import fr.husi.resources.action_hysteria
-import fr.husi.resources.action_ikev2
 import fr.husi.resources.action_import
 import fr.husi.resources.action_import_file
-import fr.husi.resources.action_juicity
-import fr.husi.resources.action_masque
-import fr.husi.resources.action_mieru
-import fr.husi.resources.action_naive
-import fr.husi.resources.action_openconnect
-import fr.husi.resources.action_openvpn
-import fr.husi.resources.action_shadowquic
-import fr.husi.resources.action_shadowsocks
-import fr.husi.resources.action_shadowtls
-import fr.husi.resources.action_snell
-import fr.husi.resources.action_socks
-import fr.husi.resources.action_ssh
-import fr.husi.resources.action_sstp
-import fr.husi.resources.action_tailcat
-import fr.husi.resources.action_trojan
-import fr.husi.resources.action_trusttunnel
-import fr.husi.resources.action_tuic
-import fr.husi.resources.action_vless
-import fr.husi.resources.action_vmess
-import fr.husi.resources.action_wireguard
 import fr.husi.resources.add_profile
-import fr.husi.resources.add_profile_methods_manual_settings
 import fr.husi.resources.apply
 import fr.husi.resources.cancel
 import fr.husi.resources.clear_traffic_statistics
@@ -145,11 +114,11 @@ import fr.husi.resources.connection_test_tcp_ping_unavailable
 import fr.husi.resources.connection_test_timeout
 import fr.husi.resources.connection_test_unreachable
 import fr.husi.resources.connection_test_url_test
+import fr.husi.resources.content_paste
 import fr.husi.resources.copy_success
-import fr.husi.resources.custom_config
-import fr.husi.resources.custom_plugin
 import fr.husi.resources.delete_profiles_confirm_prompt
 import fr.husi.resources.ecg
+import fr.husi.resources.file_upload
 import fr.husi.resources.group_order_by_delay
 import fr.husi.resources.group_order_by_name
 import fr.husi.resources.group_order_origin
@@ -162,13 +131,10 @@ import fr.husi.resources.no_proxies_found_in_file
 import fr.husi.resources.note_add
 import fr.husi.resources.ok
 import fr.husi.resources.plugin_unknown
-import fr.husi.resources.proxy_chain
-import fr.husi.resources.proxy_set
 import fr.husi.resources.remove_duplicate
 import fr.husi.resources.removed
 import fr.husi.resources.search
 import fr.husi.resources.sort_mode
-import fr.husi.resources.tailscale
 import fr.husi.resources.undo
 import fr.husi.resources.view_list
 import fr.husi.compose.LocalSnackbarEmitter
@@ -258,8 +224,7 @@ fun ConfigurationScreen(
         },
     )
 
-    var showAddMenu by remember { mutableStateOf(false) }
-    var showAddManualMenu by remember { mutableStateOf(false) }
+    var showAddSheet by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showConnectionTestMenu by remember { mutableStateOf(false) }
     var showOrderMenu by remember { mutableStateOf(false) }
@@ -307,43 +272,7 @@ fun ConfigurationScreen(
         vm.scrollToProxy(DataStore.selectedProxy.get())
     }
 
-    val manualProfileEntries = remember {
-        listOf(
-            Res.string.proxy_set to ProxyEntity.TYPE_PROXY_SET,
-            Res.string.action_socks to ProxyEntity.TYPE_SOCKS,
-            Res.string.action_http to ProxyEntity.TYPE_HTTP,
-            Res.string.action_shadowsocks to ProxyEntity.TYPE_SS,
-            Res.string.action_vmess to ProxyEntity.TYPE_VMESS,
-            Res.string.action_vless to ProxyEntity.TYPE_VLESS,
-            Res.string.action_trojan to ProxyEntity.TYPE_TROJAN,
-            Res.string.action_mieru to ProxyEntity.TYPE_MIERU,
-            Res.string.action_naive to ProxyEntity.TYPE_NAIVE,
-            Res.string.action_hysteria to ProxyEntity.TYPE_HYSTERIA,
-            Res.string.action_tuic to ProxyEntity.TYPE_TUIC,
-            Res.string.action_juicity to ProxyEntity.TYPE_JUICITY,
-            Res.string.action_direct to ProxyEntity.TYPE_DIRECT,
-            Res.string.action_ssh to ProxyEntity.TYPE_SSH,
-            Res.string.action_wireguard to ProxyEntity.TYPE_WG,
-            Res.string.action_openconnect to ProxyEntity.TYPE_OPENCONNECT,
-            Res.string.action_openvpn to ProxyEntity.TYPE_OPENVPN,
-            Res.string.action_ikev2 to ProxyEntity.TYPE_IKEV2,
-            Res.string.action_sstp to ProxyEntity.TYPE_SSTP,
-            Res.string.action_masque to ProxyEntity.TYPE_MASQUE,
-            Res.string.tailscale to ProxyEntity.TYPE_TAILSCALE,
-            Res.string.action_tailcat to ProxyEntity.TYPE_TAILCAT,
-            Res.string.action_shadowtls to ProxyEntity.TYPE_SHADOWTLS,
-            Res.string.action_anytls to ProxyEntity.TYPE_ANYTLS,
-            Res.string.action_shadowquic to ProxyEntity.TYPE_SHADOWQUIC,
-            Res.string.action_trusttunnel to ProxyEntity.TYPE_TRUST_TUNNEL,
-            Res.string.action_snell to ProxyEntity.TYPE_SNELL,
-            Res.string.custom_config to ProxyEntity.TYPE_CONFIG,
-            Res.string.custom_plugin to ProxyEntity.TYPE_CUSTOM_PLUGIN,
-            Res.string.proxy_chain to ProxyEntity.TYPE_CHAIN,
-        )
-    }
-
     fun openProfileEditor(type: Int, id: Long = -1L, isSubscription: Boolean = false) {
-        showAddManualMenu = false
         onOpenProfileEditor?.invoke(
             NavRoutes.ProfileEditor(
                 type = type,
@@ -449,56 +378,11 @@ fun ConfigurationScreen(
                             )
                         }
                         CapsuleActionButton {
-                            Box {
-                                SimpleIconButton(
-                                    imageVector = vectorResource(Res.drawable.note_add),
-                                    contentDescription = stringResource(Res.string.add_profile),
-                                    onClick = { showAddMenu = true },
-                                )
-                                DropdownMenu(
-                                    expanded = showAddMenu,
-                                    onDismissRequest = { showAddMenu = false },
-                                ) {
-                                    DropdownMenuActions(
-                                        listOfNotNull(
-                                            scannerMenuAction(
-                                                onDismissMenu = { showAddMenu = false },
-                                            ),
-                                            DropdownMenuAction(
-                                                text = stringResource(Res.string.action_import),
-                                            ) {
-                                                showAddMenu = false
-                                                importFromClipboard()
-                                            },
-                                            DropdownMenuAction(
-                                                text = stringResource(Res.string.action_import_file),
-                                            ) {
-                                                showAddMenu = false
-                                                importFile.launch()
-                                            },
-                                            DropdownMenuAction(
-                                                text = stringResource(Res.string.add_profile_methods_manual_settings),
-                                                opensSubmenu = true,
-                                            ) {
-                                                showAddMenu = false
-                                                showAddManualMenu = true
-                                            },
-                                        ),
-                                    )
-                                }
-                                DropdownMenu(
-                                    expanded = showAddManualMenu,
-                                    onDismissRequest = { showAddManualMenu = false },
-                                ) {
-                                    DropdownMenuActions(
-                                        manualProfileEntries.map { [title, type] ->
-                                            DropdownMenuAction(text = stringResource(title)) {
-                                                openProfileEditor(type)
-                                            }
-                                        },
-                                    )
-                                }
-                            }
+                            SimpleIconButton(
+                                imageVector = vectorResource(Res.drawable.note_add),
+                                contentDescription = stringResource(Res.string.add_profile),
+                                onClick = { showAddSheet = true },
+                            )
                         }
 
                         CapsuleActionButton {
@@ -680,6 +564,26 @@ fun ConfigurationScreen(
         vm = vm,
         uiState = uiState,
     )
+
+    if (showAddSheet) {
+        AddProfileSheet(
+            importActions = listOfNotNull(
+                scannerImportAction(),
+                AddProfileImportAction(
+                    text = stringResource(Res.string.action_import),
+                    icon = Res.drawable.content_paste,
+                    onClick = ::importFromClipboard,
+                ),
+                AddProfileImportAction(
+                    text = stringResource(Res.string.action_import_file),
+                    icon = Res.drawable.file_upload,
+                    onClick = { importFile.launch() },
+                ),
+            ),
+            onDismiss = { showAddSheet = false },
+            onSelectType = { type -> openProfileEditor(type) },
+        )
+    }
 
     ExpandedFullScreenSearchBar(
         state = searchBarState,

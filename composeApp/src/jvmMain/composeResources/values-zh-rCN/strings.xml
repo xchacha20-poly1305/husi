@@ -47,6 +47,9 @@
     <string name="profile_empty">请选择一个服务器配置</string>
     <string name="clipboard_empty">剪切板没有内容</string>
     <string name="add_profile">添加服务器配置</string>
+    <string name="profile_category_proxy">代理协议</string>
+    <string name="profile_category_organization">组织方式</string>
+    <string name="profile_category_custom">自定义</string>
     <string name="action_export_file">导出到文件</string>
     <string name="action_export_clipboard">导出到剪切板</string>
     <string name="action_import">从剪切板导入</string>
@@ -55,7 +58,6 @@
     <plurals name="delete_profiles_confirm_prompt">
         <item quantity="other">您确定要删除这 %1$d 个服务器配置吗?</item>
     </plurals>
-    <string name="add_profile_methods_manual_settings">手动输入</string>
     <plurals name="removed">
         <item quantity="other">已删除 %1$d 个配置</item>
     </plurals>

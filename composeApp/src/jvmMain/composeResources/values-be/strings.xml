@@ -117,7 +117,6 @@
     <string name="action_import">Імпарт з буфера абмену</string>
     <string name="profile_config">Канфігурацыя профілю</string>
     <string name="delete_confirm_prompt">Вы ўпэўненыя, што хочаце выдаліць гэты профіль?</string>
-    <string name="add_profile_methods_manual_settings">Ручныя налады</string>
     <plurals name="removed">
         <item quantity="one">выдалены</item>
         <item quantity="few">%1$d элемента выдаленыя</item>
