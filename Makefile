@@ -231,3 +231,6 @@ web_zip:
 # commonTest plus wasmJsTest, in headless Chrome.
 test_web:
 	BUILD_PLUGIN=none ./gradlew :composeApp:wasmJsBrowserTest
+
+npm_lock:
+	BUILD_PLUGIN=none ./gradlew :kotlinWasmUpgradePackageLock
