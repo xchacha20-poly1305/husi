@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	daemonStopTimeout    = 2*C.FatalStopTimeout + 10*time.Second
+	daemonStopTimeout    = 2*C.StopTimeout + 10*time.Second
 	stopProgressInterval = 1 * time.Second
 	stopWaitHint         = 2 * stopProgressInterval
 	exitCodeStopTimeout  = 2

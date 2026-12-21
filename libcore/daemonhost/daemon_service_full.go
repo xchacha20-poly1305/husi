@@ -364,7 +364,7 @@ func (s *daemonDaemonService) stopLocked(clearPersistence bool) error {
 	s.plugins = s.newPluginPool()
 
 	if s.host != nil {
-		if err := s.host.CloseService(C.FatalStopTimeout); err != nil {
+		if err := s.host.CloseService(C.StopTimeout); err != nil {
 			errs = append(errs, E.Cause(err, "stop service"))
 		}
 	}

@@ -87,7 +87,7 @@ func (s *Service) StopService() error {
 	if host == nil || !host.HasInstance() {
 		return nil
 	}
-	return host.CloseService(C.FatalStopTimeout)
+	return host.CloseService(C.StopTimeout)
 }
 
 func (s *Service) closePluginPoolLocked() {

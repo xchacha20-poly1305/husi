@@ -254,7 +254,7 @@ func (h *Host) StartOrReloadWithPlatform(ctx context.Context, config string, pla
 		return ErrHostStuck
 	}
 	if h.platformInterface != nil || platformInterface != nil {
-		if err := h.closePlatformServiceLocked(C.FatalStopTimeout); err != nil {
+		if err := h.closePlatformServiceLocked(C.StopTimeout); err != nil {
 			_ = common.Close(platformInterface)
 			return err
 		}
@@ -349,7 +349,7 @@ func (h *Host) markStuck(err error) {
 
 func closeWithWatchdog(closeFn func() error, timeout time.Duration) error {
 	if timeout <= 0 {
-		timeout = C.FatalStopTimeout
+		timeout = C.StopTimeout
 	}
 	done := make(chan error, 1)
 	go func() {
@@ -378,7 +378,7 @@ func (h *Host) Close() error {
 	}
 	if h.started != nil {
 		// Close box may hang.
-		err := h.CloseService(C.FatalStopTimeout)
+		err := h.CloseService(C.StopTimeout)
 		if errors.Is(err, ErrHostStuck) {
 			log.Warn("closing a stuck host: the running instance goes down with this process")
 		}

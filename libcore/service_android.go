@@ -46,19 +46,19 @@ func (s *Service) StartService(ctx context.Context, request []byte, pluginWorkin
 
 	if len(req.GetPlugins()) > 0 {
 		if err := ctx.Err(); err != nil {
-			_ = host.CloseService(C.FatalStopTimeout)
+			_ = host.CloseService(C.StopTimeout)
 			return err
 		}
 		pool := pluginpool.NewPluginPool(pluginWorkingDir, s.handlePluginFatal)
 		err := pool.StartAll(req.GetPlugins())
 		if err != nil {
 			_ = pool.Close()
-			_ = host.CloseService(C.FatalStopTimeout)
+			_ = host.CloseService(C.StopTimeout)
 			return E.Cause(err, "start plugins")
 		}
 		if err := ctx.Err(); err != nil {
 			_ = pool.Close()
-			_ = host.CloseService(C.FatalStopTimeout)
+			_ = host.CloseService(C.StopTimeout)
 			return err
 		}
 		s.access.Lock()

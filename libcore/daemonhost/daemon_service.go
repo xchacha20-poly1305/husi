@@ -131,7 +131,7 @@ func (s *sessionDaemonService) stopLocked() error {
 	}
 	s.plugins = pluginpool.NewPluginPool(s.workingDir, s.handlePluginFatal)
 	if s.host != nil {
-		if err := s.host.CloseService(C.FatalStopTimeout); err != nil {
+		if err := s.host.CloseService(C.StopTimeout); err != nil {
 			errs = append(errs, E.Cause(err, "stop service"))
 		}
 	}

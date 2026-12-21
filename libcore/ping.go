@@ -100,7 +100,7 @@ func closeBoxTimeout(instance *box.Box, cancel context.CancelFunc) {
 	}()
 	select {
 	case <-done:
-	case <-time.After(C.FatalStopTimeout):
+	case <-time.After(C.StopTimeout):
 		// What can I do?
 	}
 }
