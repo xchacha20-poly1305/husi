@@ -98,6 +98,7 @@ import io.grpc.health.v1.HealthCheckRequest
 import io.grpc.health.v1.HealthCheckResponse.ServingStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ClosedSendChannelException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -376,10 +377,14 @@ class WireCoreClient internal constructor(
         coroutineScope {
             val [outbound, inbound] = call.executeIn(this)
             val sender = launch {
-                requests.collect {
-                    outbound.send(it)
+                try {
+                    requests.collect { request ->
+                        outbound.send(request)
+                    }
+                    outbound.close()
+                } catch (_: ClosedSendChannelException) {
+                    // Server closed the stream; inbound delivers the gRPC status.
                 }
-                outbound.close()
             }
             try {
                 emitAll(

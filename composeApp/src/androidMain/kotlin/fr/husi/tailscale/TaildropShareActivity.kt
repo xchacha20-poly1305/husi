@@ -55,8 +55,10 @@ class TaildropShareActivity : ComposeActivity() {
                     sessions = sessions,
                     onDismiss = ::finish,
                     onSelect = { endpoint, peer ->
-                        val sources = shared.mapNotNull { item -> item.open(contentResolver) }
-                        val _ = sendManager.send(endpoint.endpointTag, peer.stableId, peer.displayName, sources)
+                        val sources = openSharedItems(shared, contentResolver)
+                        if (sources.isNotEmpty()) {
+                            val _ = sendManager.send(endpoint.endpointTag, peer.stableId, peer.displayName, sources)
+                        }
                     },
                     onCancelSession = sendManager::cancel,
                     onDismissSession = sendManager::dismiss,
@@ -84,12 +86,6 @@ private sealed interface SharedItem {
 
     class Content(private val uri: Uri) : SharedItem {
         override fun open(contentResolver: ContentResolver): TaildropSource? {
-            val descriptor = try {
-                contentResolver.openFileDescriptor(uri, "r")
-            } catch (e: Exception) {
-                Logs.w("open shared $uri", e)
-                null
-            } ?: return null
             var name: String? = null
             var size: Long? = null
             contentResolver.query(
@@ -109,15 +105,24 @@ private sealed interface SharedItem {
             val fileName = name?.let(::sanitizeFileName)
                 ?: uri.lastPathSegment?.let(::sanitizeFileName)
                 ?: SHARED_TEXT_FALLBACK_NAME
+            val descriptor = try {
+                contentResolver.openFileDescriptor(uri, "r")
+            } catch (e: Exception) {
+                Logs.w("open shared $uri", e)
+                null
+            } ?: return null
             val statSize = descriptor.statSize
             val fileSize = size?.takeIf { it >= 0 } ?: if (statSize >= 0) {
                 statSize
             } else {
                 TAILDROP_UNKNOWN_SIZE
             }
-            return TaildropSource(fileName, fileSize) {
-                ParcelFileDescriptor.AutoCloseInputStream(descriptor).source()
-            }
+            return TaildropSource(
+                name = fileName,
+                size = fileSize,
+                onClose = { val _ = runCatching { descriptor.close() } },
+                openSource = { ParcelFileDescriptor.AutoCloseInputStream(descriptor).source() },
+            )
         }
     }
 
@@ -130,6 +135,24 @@ private sealed interface SharedItem {
             return TaildropSource("$baseName.txt", text)
         }
     }
+}
+
+private fun openSharedItems(
+    items: List<SharedItem>,
+    contentResolver: ContentResolver,
+): List<TaildropSource> {
+    val sources = mutableListOf<TaildropSource>()
+    try {
+        for (item in items) {
+            item.open(contentResolver)?.let { sources += it }
+        }
+    } catch (e: Exception) {
+        for (source in sources) {
+            val _ = runCatching { source.close() }
+        }
+        throw e
+    }
+    return sources
 }
 
 private fun sharedItems(intent: Intent): List<SharedItem> {

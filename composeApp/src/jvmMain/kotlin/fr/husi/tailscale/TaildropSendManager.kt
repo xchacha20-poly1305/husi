@@ -18,6 +18,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,6 +61,12 @@ class TaildropSendManager(
             runSession(sessionId, target, tag, peerStableId, files)
         }
         jobs[sessionId] = job
+        job.invokeOnCompletion {
+            jobs.remove(sessionId)
+            for (file in files) {
+                val _ = runCatching { file.close() }
+            }
+        }
         job.start()
         return sessionId
     }
@@ -89,17 +97,21 @@ class TaildropSendManager(
         files: List<TaildropSource>,
     ) {
         try {
+            for (file in files) {
+                if (file.size < TAILDROP_UNKNOWN_SIZE) {
+                    throw IllegalArgumentException("invalid file size")
+                }
+            }
             val client = (target ?: throw CoreNotRunningException()).client
             client.sendTaildropFiles(requestFlow(tag, peerStableId, files)).collect { message ->
                 message.applyProgress(sessionId)
             }
             updateSession(sessionId) { copy(finished = true) }
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             updateSession(sessionId) { copy(finished = true, errorMessage = e.readableMessage) }
-        } finally {
-            jobs.remove(sessionId)
         }
     }
 

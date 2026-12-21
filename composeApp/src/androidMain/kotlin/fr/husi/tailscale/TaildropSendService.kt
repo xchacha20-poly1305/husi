@@ -9,6 +9,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import fr.husi.ktx.Logs
 import fr.husi.lib.R
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
@@ -45,10 +46,14 @@ class TaildropSendService : Service() {
                     .distinctUntilChanged()
                     .collect { running ->
                         if (running) {
-                            ContextCompat.startForegroundService(
-                                appContext,
-                                Intent(appContext, TaildropSendService::class.java),
-                            )
+                            try {
+                                ContextCompat.startForegroundService(
+                                    appContext,
+                                    Intent(appContext, TaildropSendService::class.java),
+                                )
+                            } catch (e: Exception) {
+                                Logs.w("start taildrop send service", e)
+                            }
                         }
                     }
             }

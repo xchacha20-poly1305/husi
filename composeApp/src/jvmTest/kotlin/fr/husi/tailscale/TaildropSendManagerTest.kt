@@ -177,36 +177,72 @@ class TaildropSendManagerTest {
     }
 
     @Test
-    fun `cancel stops the upload and removes the session`() = runTest {
+    fun `cancel stops the upload, closes unopened sources, and removes the session`() = runTest {
         val channel = ScriptedCoreClient()
         channel.pauseAfterEachRequest = true
         val manager = TaildropSendManager(runningTarget(channel), this)
         var opened = false
+        var closed = false
         val sessionId = manager.send(
             tag = "ts",
             peerStableId = "peer-stable",
             peerName = "Laptop",
             files = listOf(
-                TaildropSource("big.bin", TAILDROP_CHUNK_SIZE.toLong()) {
-                    opened = true
-                    Buffer().write(ByteArray(TAILDROP_CHUNK_SIZE))
-                },
+                TaildropSource(
+                    name = "big.bin",
+                    size = TAILDROP_CHUNK_SIZE.toLong(),
+                    openSource = {
+                        opened = true
+                        Buffer().write(ByteArray(TAILDROP_CHUNK_SIZE))
+                    },
+                    onClose = { closed = true },
+                ),
             ),
         )
         advanceUntilIdle()
 
         assertEquals(listOf("start"), channel.clientMessages().map { it.kind() })
         assertFalse(opened)
+        assertFalse(closed)
         assertEquals(sessionId, manager.sessions.value.single().id)
 
         manager.cancel(sessionId)
         advanceUntilIdle()
         assertEquals(emptyList(), manager.sessions.value)
+        assertTrue(closed)
 
         channel.continueRequests.complete(Unit)
         advanceUntilIdle()
         assertEquals(listOf("start"), channel.clientMessages().map { it.kind() })
         assertFalse(opened)
+    }
+
+    @Test
+    fun `send with invalid file size fails the session and closes sources`() = runTest {
+        val channel = ScriptedCoreClient()
+        val manager = TaildropSendManager(runningTarget(channel), this)
+        var closed = false
+
+        manager.send(
+            tag = "ts",
+            peerStableId = "peer-stable",
+            peerName = "Laptop",
+            files = listOf(
+                TaildropSource(
+                    name = "bad.bin",
+                    size = TAILDROP_UNKNOWN_SIZE - 1,
+                    openSource = { Buffer() },
+                    onClose = { closed = true },
+                ),
+            ),
+        )
+        advanceUntilIdle()
+
+        assertEquals(0, channel.sendCalls)
+        assertTrue(closed)
+        val session = manager.sessions.value.single()
+        assertTrue(session.finished)
+        assertEquals("invalid file size", session.errorMessage)
     }
 }
 
