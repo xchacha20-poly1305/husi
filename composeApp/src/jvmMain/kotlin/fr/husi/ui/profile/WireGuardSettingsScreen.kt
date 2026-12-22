@@ -2,17 +2,14 @@ package fr.husi.ui.profile
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -20,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.result.ResultEffect
@@ -34,8 +30,8 @@ import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.PasswordPreference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextFieldPreference
-import fr.husi.compose.TooltipIconButton
 import fr.husi.compose.UIntegerTextField
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Text
@@ -215,21 +211,11 @@ private fun LazyListScope.wireGuardSettings(
         PreferenceCategory(text = { Text(stringResource(Res.string.peers)) })
     }
     item("add_peer") {
-        ElevatedCard(
+        ProfileListAddButton(
+            text = stringResource(Res.string.custom_plugin_approved_ids_add),
             onClick = onAddPeer,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
-        ) {
-            Text(
-                text = stringResource(Res.string.custom_plugin_approved_ids_add),
-                modifier = Modifier.padding(16.dp),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-            )
-        }
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
     }
     item("peers_list") {
         val density = LocalDensity.current
@@ -271,12 +257,13 @@ private fun WireGuardPeerCard(
     dragHandleModifier: Modifier,
     modifier: Modifier = Modifier,
 ) {
-    ElevatedCard(
+    OutlinedCard(
         onClick = onEdit,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        elevation = CardDefaults.elevatedCardElevation(),
+        border = CardDefaults.outlinedCardBorder(),
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Icon(
@@ -304,38 +291,32 @@ private fun WireGuardPeerCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    TooltipIconButton(
-                        onClick = onEdit,
-                        icon = vectorResource(Res.drawable.edit),
+                    SimpleIconButton(
+                        imageVector = vectorResource(Res.drawable.edit),
                         contentDescription = stringResource(Res.string.edit),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
+                        modifier = Modifier.size(40.dp),
+                        onClick = onEdit,
                     )
-                    TooltipIconButton(
-                        onClick = onRemove,
-                        icon = vectorResource(Res.drawable.delete),
+                    SimpleIconButton(
+                        imageVector = vectorResource(Res.drawable.delete),
                         contentDescription = stringResource(Res.string.delete),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
+                        modifier = Modifier.size(40.dp),
+                        onClick = onRemove,
                     )
                 }
 
                 if (peerTag.isNotEmpty() && displayAddress.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = displayAddress,
                         modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = MaterialTheme.colorScheme.tertiary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
 
                 if (peer.publicKey.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = peer.publicKey,
                         modifier = Modifier.fillMaxWidth().padding(end = 16.dp),

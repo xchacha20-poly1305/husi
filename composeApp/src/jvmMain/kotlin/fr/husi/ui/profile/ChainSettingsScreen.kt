@@ -4,17 +4,14 @@ package fr.husi.ui.profile
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ernestoyaquello.dragdropswipelazycolumn.AllowedSwipeDirections
@@ -34,8 +30,8 @@ import com.ernestoyaquello.dragdropswipelazycolumn.DragDropSwipeLazyColumn
 import com.ernestoyaquello.dragdropswipelazycolumn.DraggableSwipeableItem
 import com.ernestoyaquello.dragdropswipelazycolumn.config.DraggableSwipeableItemColors
 import fr.husi.compose.MaskedIcon
+import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextFieldPreference
-import fr.husi.compose.TooltipIconButton
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
@@ -190,20 +186,11 @@ private fun LazyListScope.chainSettings(
     }
 
     item("add_profile") {
-        ElevatedCard(
+        ProfileListAddButton(
+            text = stringResource(Res.string.add_profile),
             onClick = onAdd,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            colors =
-                CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        ) {
-            Text(
-                text = stringResource(Res.string.add_profile),
-                modifier = Modifier.padding(16.dp),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-            )
-        }
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
     }
 
     item("list") {
@@ -261,11 +248,12 @@ private fun ChainProfileCard(
     } else {
         profile.displayType()
     }
-    ElevatedCard(
+    OutlinedCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        elevation = CardDefaults.elevatedCardElevation(),
+        border = CardDefaults.outlinedCardBorder(),
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Icon(
@@ -292,36 +280,26 @@ private fun ChainProfileCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (onEditParameters != null) {
-                        TooltipIconButton(
-                            onClick = onEditParameters,
-                            icon = vectorResource(Res.drawable.settings),
+                        SimpleIconButton(
+                            imageVector = vectorResource(Res.drawable.settings),
                             contentDescription = stringResource(Res.string.outbound_parameters),
-                            colors = IconButtonDefaults.iconButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
+                            modifier = Modifier.size(40.dp),
+                            onClick = onEditParameters,
                         )
                     }
-                    TooltipIconButton(
-                        onClick = onReplace,
-                        icon = vectorResource(Res.drawable.edit),
+                    SimpleIconButton(
+                        imageVector = vectorResource(Res.drawable.edit),
                         contentDescription = stringResource(Res.string.edit),
-                        colors =
-                            IconButtonDefaults.iconButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
+                        modifier = Modifier.size(40.dp),
+                        onClick = onReplace,
                     )
-                    TooltipIconButton(
-                        onClick = onRemove,
-                        icon = vectorResource(Res.drawable.delete),
+                    SimpleIconButton(
+                        imageVector = vectorResource(Res.drawable.delete),
                         contentDescription = stringResource(Res.string.delete),
-                        colors =
-                            IconButtonDefaults.iconButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
+                        modifier = Modifier.size(40.dp),
+                        onClick = onRemove,
                     )
                 }
-
-                Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
                     text = summary,
@@ -332,6 +310,7 @@ private fun ChainProfileCard(
                 if (invalidPosition) {
                     Text(
                         text = stringResource(Res.string.chain_first_hop_only),
+                        modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )

@@ -4,6 +4,8 @@ package fr.husi.ui.profile
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,14 +13,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,9 +37,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastCoerceAtLeast
+import androidx.compose.ui.util.fastCoerceIn
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ernestoyaquello.dragdropswipelazycolumn.AllowedSwipeDirections
 import com.ernestoyaquello.dragdropswipelazycolumn.DragDropSwipeLazyColumn
@@ -48,11 +60,11 @@ import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.ListPreference
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.ScrollableDialog
+import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
-import fr.husi.compose.TooltipIconButton
 import fr.husi.compose.UIntegerTextField
-import fr.husi.compose.material3.DropdownMenu
+import fr.husi.compose.material3.HusiMenuDefaults
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
@@ -79,6 +91,8 @@ import fr.husi.resources.drag_indicator
 import fr.husi.resources.edit
 import fr.husi.resources.emoji_emotions
 import fr.husi.resources.emoji_symbols
+import fr.husi.resources.expand_less
+import fr.husi.resources.expand_more
 import fr.husi.resources.filter_regex
 import fr.husi.resources.flip_camera_android
 import fr.husi.resources.group_settings
@@ -347,7 +361,7 @@ private fun LazyListScope.proxySetSettings(
     }
 
     item("add_source") {
-        AddSourceCard(
+        AddSourceButton(
             onAddProfile = onAddProfile,
             onAddGroup = { onEditProvider(ProviderEdit.Group(index = -1, item = null)) },
             onAddMembers = { onEditProvider(ProviderEdit.Members(index = -1, item = null)) },
@@ -465,30 +479,27 @@ private fun IntervalPreference(
 }
 
 @Composable
-private fun AddSourceCard(
+private fun AddSourceButton(
     onAddProfile: () -> Unit,
     onAddGroup: () -> Unit,
     onAddMembers: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        ElevatedCard(
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        ProfileListAddButton(
+            text = stringResource(Res.string.add_source),
             onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
-        ) {
-            Text(
-                text = stringResource(Res.string.add_source),
-                modifier = Modifier.padding(16.dp),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-            )
-        }
-        DropdownMenu(
+            trailingIcon = if (expanded) {
+                Res.drawable.expand_less
+            } else {
+                Res.drawable.expand_more
+            },
+        )
+        CenteredDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
@@ -515,6 +526,74 @@ private fun AddSourceCard(
                     onAddMembers()
                 },
                 shape = MenuDefaults.itemShape(2, 3).shape,
+            )
+        }
+    }
+}
+
+private class CenteredDropdownMenuPositionProvider(
+    private val verticalMarginPx: Int,
+    private val horizontalMarginPx: Int,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val maxX = (windowSize.width - popupContentSize.width - horizontalMarginPx)
+            .fastCoerceAtLeast(horizontalMarginPx)
+        val x = (anchorBounds.left + (anchorBounds.width - popupContentSize.width) / 2)
+            .fastCoerceIn(horizontalMarginPx, maxX)
+
+        val belowY = anchorBounds.bottom + verticalMarginPx
+        val aboveY = anchorBounds.top - popupContentSize.height - verticalMarginPx
+        val y = when {
+            belowY + popupContentSize.height <= windowSize.height -> belowY
+            aboveY >= 0 -> aboveY
+            else -> belowY.fastCoerceIn(
+                0,
+                (windowSize.height - popupContentSize.height).fastCoerceAtLeast(0),
+            )
+        }
+        return IntOffset(x, y)
+    }
+}
+
+@Composable
+private fun CenteredDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (!expanded) return
+    val density = LocalDensity.current
+    val positionProvider = remember(density) {
+        with(density) {
+            CenteredDropdownMenuPositionProvider(
+                verticalMarginPx = 4.dp.roundToPx(),
+                horizontalMarginPx = 16.dp.roundToPx(),
+            )
+        }
+    }
+    Popup(
+        popupPositionProvider = positionProvider,
+        onDismissRequest = onDismissRequest,
+        properties = PopupProperties(focusable = true),
+    ) {
+        Surface(
+            modifier = Modifier.widthIn(min = 112.dp),
+            shape = MenuDefaults.standaloneGroupShape,
+            color = HusiMenuDefaults.containerColor,
+            tonalElevation = MenuDefaults.TonalElevation,
+            shadowElevation = HusiMenuDefaults.ShadowElevation,
+            border = HusiMenuDefaults.border,
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(IntrinsicSize.Max)
+                    .padding(MenuDefaults.DropdownMenuGroupContentPadding),
+                content = content,
             )
         }
     }
@@ -640,9 +719,12 @@ private fun ProxySetSourceCard(
     modifier: Modifier = Modifier,
     onEditParameters: (() -> Unit)? = null,
 ) {
-    ElevatedCard(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    OutlinedCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        elevation = CardDefaults.elevatedCardElevation(),
+        border = CardDefaults.outlinedCardBorder(),
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Icon(
@@ -669,35 +751,26 @@ private fun ProxySetSourceCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (onEditParameters != null) {
-                        TooltipIconButton(
-                            onClick = onEditParameters,
-                            icon = vectorResource(Res.drawable.settings),
+                        SimpleIconButton(
+                            imageVector = vectorResource(Res.drawable.settings),
                             contentDescription = stringResource(Res.string.outbound_parameters),
-                            colors = IconButtonDefaults.iconButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
+                            modifier = Modifier.size(40.dp),
+                            onClick = onEditParameters,
                         )
                     }
-                    TooltipIconButton(
-                        onClick = onEdit,
-                        icon = vectorResource(Res.drawable.edit),
+                    SimpleIconButton(
+                        imageVector = vectorResource(Res.drawable.edit),
                         contentDescription = stringResource(Res.string.edit),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
+                        modifier = Modifier.size(40.dp),
+                        onClick = onEdit,
                     )
-                    TooltipIconButton(
-                        onClick = onRemove,
-                        icon = vectorResource(Res.drawable.delete),
+                    SimpleIconButton(
+                        imageVector = vectorResource(Res.drawable.delete),
                         contentDescription = stringResource(Res.string.delete),
-                        colors =
-                            IconButtonDefaults.iconButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
+                        modifier = Modifier.size(40.dp),
+                        onClick = onRemove,
                     )
                 }
-
-                Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
                     text = summary,
