@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.repository
 
 import fr.husi.CORE_SOCKET_NAME
@@ -114,7 +116,7 @@ internal class CoreHostController(
     },
 ) {
     private val systemProxyBackend: SystemProxyBackend = systemProxyBackend
-        ?: platformSystemProxyBackend(daemonClient = { if (connectedToDaemon) coreClient else null })
+        ?: platformSystemProxyBackend(daemonClient = { ifOrNull(connectedToDaemon) { coreClient } })
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val access = Mutex()
 

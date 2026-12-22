@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalWasmJsInterop::class)
+@file:OptIn(ExperimentalStdlibApi::class, ExperimentalWasmJsInterop::class)
 
 package fr.husi.remote
 
@@ -378,7 +378,7 @@ internal class ClashConnectionTracker {
                 outbound = chain.firstOrNull().orEmpty(),
                 chain = chain.joinToString(" => "),
                 processes = metadata.processPath.blankAsNull()?.let(::listOf),
-                smart = if (connection.isSmart) {
+                smart = ifOrNull(connection.isSmart) {
                     SmartConnectionInfo(
                         blockState = metadata.smartBlock,
                         target = metadata.smartTarget,
@@ -386,8 +386,6 @@ internal class ClashConnectionTracker {
                         exitGeoIP = metadata.exitGeoIP,
                         exitIPASN = metadata.exitIPASN,
                     )
-                } else {
-                    null
                 },
             )
             active[id] = upload to download

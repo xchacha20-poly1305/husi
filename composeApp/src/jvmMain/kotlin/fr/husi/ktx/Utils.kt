@@ -1,4 +1,6 @@
 
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ktx
 
 import androidx.compose.runtime.Composable
@@ -129,10 +131,8 @@ fun ByteArray.sha256Hex(): String = toByteString().sha256().hex()
 
 inline fun <E> MutableList<E>.removeFirstMatched(match: (E) -> Boolean): E? {
     val index = indexOfFirst(match)
-    return if (index >= 0) {
+    return ifOrNull(index >= 0) {
         removeAt(index)
-    } else {
-        null
     }
 }
 

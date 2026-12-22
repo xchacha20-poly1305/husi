@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.compose
 
 import androidx.compose.foundation.text.input.TextFieldState
@@ -39,10 +41,8 @@ fun LinkOrContentTextField(
             errors.add(e.readableMessage)
         }
 
-        return if (errors.isNotEmpty()) {
+        return ifOrNull(errors.isNotEmpty()) {
             errors.joinToString("\n")
-        } else {
-            null
         }
     }
     ValidatedTextField(state, onOk, false, validator = ::validate)
@@ -67,10 +67,8 @@ fun DurationTextField(
 
         return try {
             val duration = parseGoDuration(text)
-            if (minimum != null && duration < minimum) {
+            ifOrNull(minimum != null && duration < minimum) {
                 minimumError
-            } else {
-                null
             }
         } catch (e: Exception) {
             e.readableMessage

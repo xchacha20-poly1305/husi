@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.di
 
 import fr.husi.bg.ServiceEventMirror
@@ -64,12 +66,11 @@ internal actual fun platformDirectCallFactory(repository: LocalRepository): susp
     val context = (repository as AndroidRepository).context
     val factory by lazy { createHttpEngineCallFactory(context) }
     return { isHttps ->
-        if (!isHttps
-            || canUseHttpEngineForCert(DataStore.certProvider.get(), DataStore.httpEngineAllowSystemCert.get())
+        ifOrNull(
+            !isHttps
+                || canUseHttpEngineForCert(DataStore.certProvider.get(), DataStore.httpEngineAllowSystemCert.get()),
         ) {
             factory
-        } else {
-            null
         }
     }
 }

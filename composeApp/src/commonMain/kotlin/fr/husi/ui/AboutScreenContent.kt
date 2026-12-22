@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui
 
 import androidx.compose.foundation.Image
@@ -180,12 +182,10 @@ fun AboutScreenContent(
                                     )
                                 },
                                 title = stringResource(Res.string.app_name),
-                                titleTextStyle = if (isChinese) {
+                                titleTextStyle = ifOrNull(isChinese) {
                                     MaterialTheme.typography.titleMedium.copy(
                                         fontFamily = FontFamily(Font(Res.font.shuowenxiaozhuan_husi)),
                                     )
-                                } else {
-                                    null
                                 },
                                 description = displayVersion,
                                 onClick = { putToClipboard(displayVersion) },

@@ -28,13 +28,15 @@ object LocalResolver : LocalDNSTransport {
     }
 
     private val resolverInstance: DnsResolver? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-            DnsResolver(resolveAndroidRepository().context, null)
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            @Suppress("DEPRECATION")
-            DnsResolver.getInstance()
-        } else {
-            null
+        when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN -> {
+                DnsResolver(resolveAndroidRepository().context, null)
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
+                @Suppress("DEPRECATION")
+                DnsResolver.getInstance()
+            }
+            else -> null
         }
 
     @RequiresApi(Build.VERSION_CODES.Q)

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.tools
 
 import androidx.compose.foundation.layout.Arrangement
@@ -160,7 +162,7 @@ private fun ResultValue(
                         } else {
                             MaterialTheme.typography.titleMedium
                         },
-                    fontWeight = if (highlight) FontWeight.Bold else null,
+                    fontWeight = ifOrNull(highlight) { FontWeight.Bold },
                 )
             }
         }

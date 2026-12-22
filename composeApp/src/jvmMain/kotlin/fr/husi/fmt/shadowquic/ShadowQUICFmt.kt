@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.fmt.shadowquic
 
 import fr.husi.database.DataStore
@@ -237,12 +239,10 @@ fun ShadowQUICBean.buildShadowQUICConfig(
     logLevel: Int,
     cacheFile: ((type: String) -> PlatformFile)?,
 ): String {
-    val paths = if (subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) {
+    val paths = ifOrNull(subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) {
         parseSunnyQUICExtraPaths(extraPaths).takeIf { it.isNotEmpty() }
-    } else {
-        null
     }
-    val certPath = if (subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) {
+    val certPath = ifOrNull(subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) {
         cacheFile?.let {
             certificates.blankAsNull()?.let { certs ->
                 val certFile = cacheFile("cert.pem")
@@ -250,8 +250,6 @@ fun ShadowQUICBean.buildShadowQUICConfig(
                 certFile.absolutePath()
             }
         }
-    } else {
-        null
     }
     // v0.4.0 added tag, which not adapt with old versions. Keep no tag until breaking change.
     return buildJsonObject {

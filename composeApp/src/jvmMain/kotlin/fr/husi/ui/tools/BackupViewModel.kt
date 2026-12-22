@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.tools
 
 import androidx.compose.runtime.Immutable
@@ -288,7 +290,7 @@ internal class BackupViewModel(
 
     private fun input(bytes: ByteArray) {
         val encrypted = EncryptedBackup.detect(bytes)
-        val backup = if (encrypted == null) decodeBackup(bytes) else null
+        val backup = ifOrNull(encrypted == null) { decodeBackup(bytes) }
         uiState.update { state -> state.copy(inputResult = backup, encryptedInput = encrypted) }
     }
 
@@ -463,34 +465,24 @@ internal class BackupViewModel(
         val profile = state.backupGroupsAndConfig
         val rule = state.backupRules
         val setting = state.backupSettings
-        val profiles = if (profile) {
+        val profiles = ifOrNull(profile) {
             SagerDatabase.proxyDao.getAll()
                 .filterNot { it.type == ProxyEntity.TYPE_CUSTOM_PLUGIN }
                 .map { it.toBase64Str() }
-        } else {
-            null
         }
-        val groups = if (profile) {
+        val groups = ifOrNull(profile) {
             SagerDatabase.groupDao.allGroups().first().map {
                 it.toBase64Str()
             }
-        } else {
-            null
         }
-        val rules = if (rule) {
+        val rules = ifOrNull(rule) {
             SagerDatabase.rulesDao.allRules().first()
-        } else {
-            null
         }
-        val assets = if (rule) {
+        val assets = ifOrNull(rule) {
             SagerDatabase.assetDao.getAll().first()
-        } else {
-            null
         }
-        val settings = if (setting) {
+        val settings = ifOrNull(setting) {
             DataStore.configurationStore.exportToJson(excludeKeys = localSettings)
-        } else {
-            null
         }
         val backup = BackupPayload(
             version = BACKUP_VERSION,

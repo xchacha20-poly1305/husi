@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.profile
 
 import androidx.compose.foundation.layout.Arrangement
@@ -116,9 +118,7 @@ private fun PluginIdDialog(
                 }
             }
         },
-        dismissButton = if (options.isEmpty()) {
-            null
-        } else {
+        dismissButton = ifOrNull(options.isNotEmpty()) {
             {
                 TextButton(onClick = onDismiss) {
                     Text(stringResource(Res.string.cancel))

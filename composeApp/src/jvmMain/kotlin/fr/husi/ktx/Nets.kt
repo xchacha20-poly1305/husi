@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ktx
 
 import fr.husi.DOMAIN_STRATEGY_AUTO
@@ -38,9 +40,7 @@ suspend fun localProxyURL(scheme: String): Url {
     }
 }
 
-suspend fun currentSocks5(): Url? = if (!DataStore.serviceState.connected) {
-    null
-} else {
+suspend fun currentSocks5(): Url? = ifOrNull(DataStore.serviceState.connected) {
     localProxyURL("socks5")
 }
 

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.tailscale
 
 import androidx.compose.foundation.layout.Box
@@ -195,10 +197,8 @@ private fun ReceivingRow(
     onCancel: () -> Unit,
 ) {
     val fraction =
-        if (file.size > 0L) {
+        ifOrNull(file.size > 0L) {
             (file.receivedBytes.toFloat() / file.size.toFloat()).coerceIn(0f, 1f)
-        } else {
-            null
         }
     Preference(
         title = { Text(file.name) },
@@ -252,7 +252,7 @@ private fun FileRow(
         .joinToString(separator = " · ")
     Preference(
         title = { Text(file.name) },
-        summary = if (summary.isEmpty()) null else ({ Text(summary) }),
+        summary = ifOrNull(summary.isNotEmpty()) { { Text(summary) } },
         icon = {
             MaskedIcon(
                 resource = Res.drawable.description,

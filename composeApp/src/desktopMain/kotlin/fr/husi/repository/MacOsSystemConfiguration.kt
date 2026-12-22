@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.repository
 
 import com.sun.jna.Library
@@ -171,10 +173,8 @@ internal object MacOsSystemConfiguration : MacOsProxyReader {
 
     private fun readInt(value: Pointer): Int? {
         val result = IntByReference()
-        return if (cf.CFNumberGetValue(value, signedInt32, result) != 0.toByte()) {
+        return ifOrNull(cf.CFNumberGetValue(value, signedInt32, result) != 0.toByte()) {
             result.value
-        } else {
-            null
         }
     }
 

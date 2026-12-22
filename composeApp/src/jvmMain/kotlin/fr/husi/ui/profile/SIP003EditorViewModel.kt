@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.profile
 
 import androidx.compose.runtime.Immutable
@@ -97,7 +99,7 @@ internal class SIP003EditorViewModel(
 
             SIP003_V2RAY_PLUGIN -> serializeSIP003(
                 listOf(
-                    SIP003Keys.TLS to if (state.tls) "1" else null,
+                    SIP003Keys.TLS to ifOrNull(state.tls) { "1" },
                     SIP003Keys.MODE to state.mode.value,
                     SIP003Keys.HOST to state.host,
                     SIP003Keys.PATH to state.path,

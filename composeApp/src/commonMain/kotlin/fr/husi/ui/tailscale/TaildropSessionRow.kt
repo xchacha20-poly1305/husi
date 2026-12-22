@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.tailscale
 
 import androidx.compose.foundation.layout.Arrangement
@@ -30,9 +32,9 @@ import org.jetbrains.compose.resources.vectorResource
 /** Null while the size is unknown and the send is still running, so the bar stays indeterminate. */
 internal fun TaildropSendSession.progressFraction(): Float? {
     val known = files.filter { file -> file.size > 0L }
-    if (known.isEmpty()) return if (finished) 1f else null
+    if (known.isEmpty()) return ifOrNull(finished) { 1f }
     val total = known.sumOf { file -> file.size }
-    if (total <= 0L) return if (finished) 1f else null
+    if (total <= 0L) return ifOrNull(finished) { 1f }
     val sent = known.sumOf { file -> file.sentBytes.coerceAtMost(file.size) }
     return (sent.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
 }

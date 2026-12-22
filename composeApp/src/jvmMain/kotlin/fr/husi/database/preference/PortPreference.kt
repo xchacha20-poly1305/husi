@@ -23,21 +23,12 @@ fun DataStorePreferenceDataStore.port(
         key = name,
         defaultValue = { effectiveDefault },
         read = {
-            val raw = readValue(preferenceKey)
-            if (raw == null) {
-                null
-            } else {
-                parsePort(raw, effectiveDefault)
-            }
+            readValue(preferenceKey)?.let { parsePort(it, effectiveDefault) }
         },
         write = { writeValue(preferenceKey, "$it") },
         observe = {
             valueFlow(preferenceKey).map { raw ->
-                if (raw == null) {
-                    null
-                } else {
-                    parsePort(raw, effectiveDefault)
-                }
+                raw?.let { parsePort(it, effectiveDefault) }
             }
         },
         updateAtomic = { transform ->

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.tools
 
 import androidx.compose.foundation.text.input.TextFieldState
@@ -295,11 +297,9 @@ internal class BackupViewModel(
 
     private suspend fun createBackupPayload(): WebBackupPayload {
         val state = uiState.value
-        val servers = if (state.backupServers) remote.listServers() else null
-        val settings = if (state.backupSettings) {
+        val servers = ifOrNull(state.backupServers) { remote.listServers() }
+        val settings = ifOrNull(state.backupSettings) {
             preferencesStore.exportToJson(excludeKeys = EXCLUDED_SETTING_KEYS)
-        } else {
-            null
         }
         return WebBackupPayload(
             version = BACKUP_VERSION,

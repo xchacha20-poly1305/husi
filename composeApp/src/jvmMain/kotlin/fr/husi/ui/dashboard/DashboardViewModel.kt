@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalAtomicApi::class)
+@file:OptIn(ExperimentalAtomicApi::class, ExperimentalStdlibApi::class)
 
 package fr.husi.ui.dashboard
 
@@ -442,7 +442,7 @@ class DashboardViewModel(
         val snapshot = synchronized(connectionLock) {
             val isPause = !uiState.value.isPause
             uiState.update { state -> state.copy(isPause = isPause) }
-            if (isPause) null else snapshotConnectionsLocked()
+            ifOrNull(!isPause) { snapshotConnectionsLocked() }
         }
         if (snapshot != null) {
             connectionSnapshot.value = snapshot

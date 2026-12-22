@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi
 
 import androidx.compose.runtime.DisposableEffect
@@ -334,7 +336,7 @@ class DesktopMain(
         // either: hosts do not share a socket, and the one under `core/` belongs
         // to whoever holds the single-instance lock.
         val repository = createDesktopRepository(
-            instanceId = if (many) DesktopRepository.currentInstanceId() else null,
+            instanceId = ifOrNull(many) { DesktopRepository.currentInstanceId() },
         )
 
         if (!many && !acquireSingleInstanceLock(repository, deepLinks)) {

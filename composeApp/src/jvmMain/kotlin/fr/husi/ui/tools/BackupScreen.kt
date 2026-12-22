@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.tools
 
 import androidx.compose.foundation.clickable
@@ -199,7 +201,7 @@ internal fun BackupScreen(
         uiState.exported?.let { backup ->
             exportFileLauncher.launch(
                 suggestedName = if (backup.encrypted) backup.name else backup.name.substringBeforeLast('.'),
-                defaultExtension = if (backup.encrypted) null else BackupViewModel.BACKUP_FILE_EXTENSION,
+                defaultExtension = ifOrNull(!backup.encrypted) { BackupViewModel.BACKUP_FILE_EXTENSION },
             )
         }
     }

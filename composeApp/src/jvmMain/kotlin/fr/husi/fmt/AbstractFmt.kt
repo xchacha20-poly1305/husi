@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalStdlibApi::class)
 @file:Suppress("UNCHECKED_CAST")
 
 package fr.husi.fmt
@@ -132,7 +133,7 @@ fun migrateLegacyTlsFragment(fragment: Boolean, recordFragment: Boolean): String
 
 private fun parseTlsFragmentOption(value: Any): String? {
     if (value is Boolean) {
-        return if (value) SingBoxConstants.TLS_FRAGMENT_SEGMENT else null
+        return ifOrNull(value) { SingBoxConstants.TLS_FRAGMENT_SEGMENT }
     }
     return when (val raw = value.toString()) {
         "true" -> SingBoxConstants.TLS_FRAGMENT_SEGMENT
@@ -272,10 +273,8 @@ suspend fun buildSingBoxMux(bean: AbstractBean): OutboundMultiplexOptions? {
 fun buildHeader(raw: String): Map<String, MutableList<String>> {
     return raw.lines().mapNotNull { line ->
         val pair = line.split(":", limit = 2)
-        if (pair.size == 2) {
+        ifOrNull(pair.size == 2) {
             pair[0].trim() to mutableListOf(pair[1].trim())
-        } else {
-            null
         }
     }.toMap()
 }

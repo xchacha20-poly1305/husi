@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.dashboard
 
 import fr.husi.tailscale.TailscaleEndpointState
@@ -172,7 +174,7 @@ internal fun DashboardContent(
             leadingIcon = {
                 Icon(vectorResource(Res.drawable.search), null)
             },
-            trailingIcon = if (searchBarState.currentValue == SearchBarValue.Expanded) {
+            trailingIcon = ifOrNull(searchBarState.currentValue == SearchBarValue.Expanded) {
                 {
                     SimpleIconButton(
                         imageVector = vectorResource(Res.drawable.close),
@@ -183,8 +185,6 @@ internal fun DashboardContent(
                         },
                     )
                 }
-            } else {
-                null
             },
         )
     }
@@ -215,7 +215,7 @@ internal fun DashboardContent(
                     onClick = dashboardViewModel::toggleProxySetSearchMode,
                 )
             },
-            trailingIcon = if (proxySetSearchBarState.currentValue == SearchBarValue.Expanded) {
+            trailingIcon = ifOrNull(proxySetSearchBarState.currentValue == SearchBarValue.Expanded) {
                 {
                     SimpleIconButton(
                         imageVector = vectorResource(Res.drawable.close),
@@ -226,8 +226,6 @@ internal fun DashboardContent(
                         },
                     )
                 }
-            } else {
-                null
             },
         )
     }

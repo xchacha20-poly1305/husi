@@ -13,6 +13,7 @@ class HusiRuleSetProvider : RuleSetProvider {
             ::NoFullyQualifiedName,
             ::PreferExplicitBackingField,
             ::PreferDurationOverload,
+            ::PreferIfOrNull,
             ::NoPathStringConcatenation,
         ),
     )

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.log
 
 internal class TerminalLogWriter<Level> {
@@ -17,7 +19,7 @@ internal class TerminalLogWriter<Level> {
         searchQuery: String?,
     ): String? {
         val sameFilter = written && logLevel == this.logLevel && searchQuery == this.searchQuery
-        val appendFrom = if (sameFilter) appendStart(logs) else null
+        val appendFrom = ifOrNull(sameFilter) { appendStart(logs) }
         written = true
         this.logLevel = logLevel
         this.searchQuery = searchQuery

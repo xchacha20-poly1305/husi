@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.tailscale
 
 import androidx.compose.foundation.lazy.LazyListScope
@@ -105,14 +107,12 @@ internal fun LazyListScope.tailscaleEndpointContent(
                         current.taildropFileCount,
                     )
                 val unread =
-                    if (current.unreadFileCount > 0) {
+                    ifOrNull(current.unreadFileCount > 0) {
                         pluralStringResource(
                             Res.plurals.tailscale_unread_count,
                             current.unreadFileCount,
                             current.unreadFileCount,
                         )
-                    } else {
-                        null
                     }
                 Text(listOfNotNull(count, unread).joinToString(separator = " · "))
             },

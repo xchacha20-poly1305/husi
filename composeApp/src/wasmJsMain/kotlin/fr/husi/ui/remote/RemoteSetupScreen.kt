@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.remote
 
 import androidx.compose.foundation.BorderStroke
@@ -128,10 +130,8 @@ internal fun RemoteSetupScreen(
                         lineLimits = TextFieldLineLimits.SingleLine,
                         shape = RoundedCornerShape(16.dp),
                         isError = uiState.urlError,
-                        supportingText = if (uiState.urlError) {
+                        supportingText = ifOrNull(uiState.urlError) {
                             { Text(stringResource(Res.string.remote_server_url_invalid)) }
-                        } else {
-                            null
                         },
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Uri,

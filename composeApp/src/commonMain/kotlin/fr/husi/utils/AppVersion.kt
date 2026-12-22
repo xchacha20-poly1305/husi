@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.utils
 
 enum class PreReleaseChannel(val label: String) {
@@ -45,10 +47,8 @@ data class AppVersion(
                 .split(".")
                 .takeIf { it.size == 3 }
                 ?: return null
-            val preRelease = if (PRE_RELEASE_SEPARATOR in version) {
+            val preRelease = ifOrNull(PRE_RELEASE_SEPARATOR in version) {
                 parsePreRelease(version.substringAfter(PRE_RELEASE_SEPARATOR)) ?: return null
-            } else {
-                null
             }
             return AppVersion(
                 major = core[0].toVersionNumber() ?: return null,

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalCoroutinesApi::class)
+@file:OptIn(ExperimentalCoroutinesApi::class, ExperimentalStdlibApi::class)
 
 package fr.husi.ui.configuration
 
@@ -589,12 +589,10 @@ class ConfigurationScreenViewModel(
         viewModelScope.launch {
             val profiles = withContext(Dispatchers.IO) { SagerDatabase.proxyDao.getByGroup(groupId).first() }
             val toClear = profiles.mapNotNull {
-                if (it.tx != 0L || it.rx != 0L) {
+                ifOrNull(it.tx != 0L || it.rx != 0L) {
                     it.tx = 0L
                     it.rx = 0L
                     it
-                } else {
-                    null
                 }
             }
             if (toClear.isNotEmpty()) withContext(Dispatchers.IO) {
@@ -607,13 +605,11 @@ class ConfigurationScreenViewModel(
         viewModelScope.launch {
             val profiles = withContext(Dispatchers.IO) { SagerDatabase.proxyDao.getByGroup(groupId).first() }
             val toClear = profiles.mapNotNull {
-                if (it.status != ProxyEntity.STATUS_INITIAL) {
+                ifOrNull(it.status != ProxyEntity.STATUS_INITIAL) {
                     it.status = ProxyEntity.STATUS_INITIAL
                     it.ping = 0
                     it.error = null
                     it
-                } else {
-                    null
                 }
             }
             if (toClear.isNotEmpty()) withContext(Dispatchers.IO) {
@@ -661,9 +657,7 @@ class ConfigurationScreenViewModel(
             val toDelete = profiles.mapNotNull {
                 val bean = it.requireBean()
                 val deduplication = Deduplication(bean, bean.javaClass.name)
-                if (uniqueProxies.add(deduplication)) {
-                    null
-                } else {
+                ifOrNull(!uniqueProxies.add(deduplication)) {
                     it
                 }
             }

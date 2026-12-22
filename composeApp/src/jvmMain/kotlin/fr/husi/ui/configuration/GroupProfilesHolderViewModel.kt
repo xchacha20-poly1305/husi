@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.configuration
 
 import androidx.compose.runtime.Immutable
@@ -133,10 +135,8 @@ class GroupProfilesHolderViewModel(
             val toChange = reordered.mapIndexedNotNull { index, item ->
                 val newOrder = (index + 1).toLong()
                 val profile = item.profile
-                if (profile.userOrder != newOrder) {
+                ifOrNull(profile.userOrder != newOrder) {
                     profile.copy(userOrder = newOrder)
-                } else {
-                    null
                 }
             }
             if (toChange.isNotEmpty()) withContext(Dispatchers.IO) {

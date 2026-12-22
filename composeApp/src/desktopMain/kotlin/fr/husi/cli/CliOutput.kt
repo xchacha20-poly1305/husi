@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.cli
 
 val stdoutIsTerminal: Boolean by lazy { isTerminal(StandardStream.Output) }
@@ -102,7 +104,7 @@ internal class TableWriter(
         }
     }
 
-    fun renderEmptyMessage(): String? = if (rows.isEmpty()) emptyMessage else null
+    fun renderEmptyMessage(): String? = ifOrNull(rows.isEmpty()) { emptyMessage }
 
     fun flush() {
         if (rows.isEmpty()) {

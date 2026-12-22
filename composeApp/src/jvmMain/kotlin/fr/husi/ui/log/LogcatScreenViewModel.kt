@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.log
 
 import androidx.compose.foundation.text.input.TextFieldState
@@ -290,7 +292,7 @@ class LogcatScreenViewModel(
     }
 
     fun togglePause() {
-        pausedLogs.update { snapshot -> if (snapshot == null) liveLogs.value else null }
+        pausedLogs.update { snapshot -> ifOrNull(snapshot == null) { liveLogs.value } }
     }
 
     fun clearLog() {

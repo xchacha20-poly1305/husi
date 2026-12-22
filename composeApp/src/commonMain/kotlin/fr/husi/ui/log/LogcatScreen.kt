@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.log
 
 import androidx.compose.foundation.layout.Arrangement
@@ -121,7 +123,7 @@ fun <Level> LogcatContent(
     var expandMenu by remember { mutableStateOf(false) }
     var showBottomSheet by remember { mutableStateOf(false) }
 
-    val terminalSession = if (terminalMode) rememberLogcatTerminalSession() else null
+    val terminalSession = ifOrNull(terminalMode) { rememberLogcatTerminalSession() }
     val terminalState = rememberLogcatTerminalState()
     val queryLowerCase = remember(uiState.searchQuery) {
         uiState.searchQuery?.lowercase()
@@ -170,7 +172,7 @@ fun <Level> LogcatContent(
                 Icon(vectorResource(Res.drawable.search), null)
             },
             trailingIcon =
-                if (searchBarState.currentValue == SearchBarValue.Expanded) {
+                ifOrNull(searchBarState.currentValue == SearchBarValue.Expanded) {
                     {
                         SimpleIconButton(
                             imageVector = vectorResource(Res.drawable.close),
@@ -181,8 +183,6 @@ fun <Level> LogcatContent(
                             },
                         )
                     }
-                } else {
-                    null
                 },
         )
     }

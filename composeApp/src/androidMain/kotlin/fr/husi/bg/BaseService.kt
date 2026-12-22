@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.bg
 
 import android.Manifest
@@ -179,13 +181,11 @@ class BaseService {
             }
         }
 
-        fun onBind(intent: Intent): IBinder? = if (intent.action == Action.SERVICE) {
+        fun onBind(intent: Intent): IBinder? = ifOrNull(intent.action == Action.SERVICE) {
             if (data.state == ServiceState.Stopped) {
                 clearStaleForegroundState()
             }
             data.binder
-        } else {
-            null
         }
 
         fun reload() {

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.log
 
 import androidx.compose.foundation.text.input.TextFieldState
@@ -41,7 +43,7 @@ internal class RemoteLogViewModel(private val remote: RemoteState) : ViewModel()
         }
 
     fun togglePause() {
-        paused = if (currentPause == null) liveEntries() else null
+        paused = ifOrNull(currentPause == null) { liveEntries() }
         pausedSession = remote.currentSession
     }
 

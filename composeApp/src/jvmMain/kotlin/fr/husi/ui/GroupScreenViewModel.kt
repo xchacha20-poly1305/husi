@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui
 
 import androidx.compose.runtime.Immutable
@@ -96,11 +98,7 @@ class GroupScreenViewModel : ViewModel() {
             uiState.update { state ->
                 state.copy(
                     groups = groupsWithCounts.mapNotNull { [group, counts] ->
-                        if (group.ungrouped && counts == 0L) {
-                            null
-                        } else if (group.id in hiddenGroup) {
-                            null
-                        } else {
+                        ifOrNull(!(group.ungrouped && counts == 0L) && group.id !in hiddenGroup) {
                             buildItem(group, counts)
                         }
                     },
@@ -166,10 +164,8 @@ class GroupScreenViewModel : ViewModel() {
             val toUpdate = reordered.mapIndexedNotNull { index, groupState ->
                 val newUserOrder = (index + 1).toLong()
                 val group = groupState.group
-                if (group.userOrder != newUserOrder) {
+                ifOrNull(group.userOrder != newUserOrder) {
                     group.copy(userOrder = newUserOrder)
-                } else {
-                    null
                 }
             }
             if (toUpdate.isNotEmpty()) withContext(Dispatchers.IO) {

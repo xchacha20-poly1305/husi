@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.tasker
 
 import android.content.Intent
@@ -204,10 +206,8 @@ class TaskerActivity : ComposeActivity() {
         settings.profileId = profileId
         val blurb = when (action) {
             TaskerBundle.ACTION_START -> {
-                val entity = if (profileId > 0) {
+                val entity = ifOrNull(profileId > 0) {
                     ProfileManager.getProfile(profileId)
-                } else {
-                    null
                 }
                 if (entity != null) {
                     resolveRepository().getString(

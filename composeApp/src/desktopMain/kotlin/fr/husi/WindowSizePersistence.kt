@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi
 
 import androidx.compose.runtime.Composable
@@ -40,10 +42,8 @@ internal fun RecordWindowSizeEffect(windowState: WindowState) {
             val isFloating = windowState.isInitialized
                     && windowState.placement == WindowPlacement.Floating
                     && !windowState.isMinimized
-            if (isFloating) {
+            ifOrNull(isFloating) {
                 windowState.size
-            } else {
-                null
             }
         }.filterNotNull()
 

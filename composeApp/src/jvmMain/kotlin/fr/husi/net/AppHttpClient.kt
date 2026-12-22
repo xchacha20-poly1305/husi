@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalAtomicApi::class)
+@file:OptIn(ExperimentalAtomicApi::class, ExperimentalStdlibApi::class)
 
 package fr.husi.net
 
@@ -176,12 +176,10 @@ internal class AppHttpClient(
             val needsConnectAuth = route?.proxy == address &&
                 outgoing.method == HttpMethod.CONNECT &&
                 outgoing.header(PROXY_AUTHORIZATION) == null
-            if (needsConnectAuth) {
+            ifOrNull(needsConnectAuth) {
                 outgoing.newBuilder()
                     .header(PROXY_AUTHORIZATION, credentials)
                     .build()
-            } else {
-                null
             }
         }
     }
@@ -415,10 +413,8 @@ internal const val STATUS_ERROR_PREVIEW_BYTES = 100
 internal fun HttpUrl.withoutCredentials(): HttpUrl = newBuilder().username("").password("").build()
 
 internal fun HttpUrl.basicAuthorization(): String? {
-    return if (encodedUsername.isNotEmpty() || encodedPassword.isNotEmpty()) {
+    return ifOrNull(encodedUsername.isNotEmpty() || encodedPassword.isNotEmpty()) {
         Credentials.basic(username, password, UTF_8)
-    } else {
-        null
     }
 }
 

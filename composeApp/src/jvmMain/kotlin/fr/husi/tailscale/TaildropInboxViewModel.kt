@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.tailscale
 
 import androidx.lifecycle.ViewModel
@@ -126,7 +128,7 @@ class TaildropInboxViewModel(
     }
 
     private fun receiveDirectoryOf(target: CoreTarget): PlatformFile? =
-        if (target.isRemote) null else localReceiveDirectory
+        ifOrNull(!target.isRemote) { localReceiveDirectory }
 
     private fun filesDirectoryOf(target: CoreTarget): TaildropFilesDirectory =
         receiveDirectoryOf(target)

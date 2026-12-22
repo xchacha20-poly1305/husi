@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.clash
 
 import androidx.compose.foundation.layout.Column
@@ -90,7 +92,7 @@ internal fun ClashRulesScreen(
             onSearch = { focusManager.clearFocus() },
             placeholder = { Text(stringResource(Res.string.clash_rules)) },
             leadingIcon = { Icon(vectorResource(Res.drawable.search), stringResource(Res.string.search)) },
-            trailingIcon = if (searchBarState.currentValue == SearchBarValue.Expanded) {
+            trailingIcon = ifOrNull(searchBarState.currentValue == SearchBarValue.Expanded) {
                 {
                     SimpleIconButton(
                         imageVector = vectorResource(Res.drawable.close),
@@ -101,8 +103,6 @@ internal fun ClashRulesScreen(
                         },
                     )
                 }
-            } else {
-                null
             },
         )
     }
@@ -227,7 +227,7 @@ private fun LazyListScope.rulesList(
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     supportingContent = summary,
-                    trailingContent = if (rule.toggleable) {
+                    trailingContent = ifOrNull(rule.toggleable) {
                         {
                             Switch(
                                 modifier = Modifier.semantics {
@@ -244,8 +244,6 @@ private fun LazyListScope.rulesList(
                                         && !state.toggleUnsupported,
                             )
                         }
-                    } else {
-                        null
                     },
                 ) {
                     Text(rule.payload.ifBlank { rule.type })

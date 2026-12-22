@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.fmt
 
 import fr.husi.CUSTOM_CA_FILE
@@ -615,14 +617,10 @@ suspend fun buildConfig(
     val protectedPluginPorts = HashSet<Int>()
     val bypassPluginPaths = LinkedHashSet<String>()
     val networkStrategy = DataStore.networkStrategy.get()
-    val fakeDNSRange4 = if (!useFakeDns || networkStrategy == SingBoxConstants.STRATEGY_IPV6_ONLY) {
-        null
-    } else {
+    val fakeDNSRange4 = ifOrNull(useFakeDns && networkStrategy != SingBoxConstants.STRATEGY_IPV6_ONLY) {
         DataStore.fakeDNSRange4.get().blankAsNull()
     }
-    val fakeDNSRange6 = if (!useFakeDns || networkStrategy == SingBoxConstants.STRATEGY_IPV4_ONLY) {
-        null
-    } else {
+    val fakeDNSRange6 = ifOrNull(useFakeDns && networkStrategy != SingBoxConstants.STRATEGY_IPV4_ONLY) {
         DataStore.fakeDNSRange6.get().blankAsNull()
     }
     val networkInterfaceStrategy = DataStore.networkInterfaceType.get()
@@ -894,10 +892,8 @@ suspend fun buildConfig(
 
                 val tagOut = reserveTag(entry)
 
-                val pluginPort = if (proxyEntity.needExternal()) {
+                val pluginPort = ifOrNull(proxyEntity.needExternal()) {
                     mkPort()
-                } else {
-                    null
                 }
                 if (pluginPort != null) { // external outbound
                     externalChainMap[pluginPort] = proxyEntity
@@ -1336,9 +1332,7 @@ suspend fun buildConfig(
                             makeResponseRule(responseDNSRules)
                         }
                         this.action = terminalAction
-                        this.server = if (terminalAction == SingBoxConstants.ACTION_RESPOND) {
-                            null
-                        } else {
+                        this.server = ifOrNull(terminalAction != SingBoxConstants.ACTION_RESPOND) {
                             group?.primaryTag
                         }
                     }
@@ -1723,9 +1717,7 @@ suspend fun buildConfig(
 
             addPreferredDNSRule(
                 TAG_DNS_LOCAL,
-                if (localDNSSupportRaw) {
-                    null
-                } else {
+                ifOrNull(!localDNSSupportRaw) {
                     DNS_QUERY_TYPE_ADDRESS.toMutableList()
                 },
             )
@@ -1853,11 +1845,9 @@ suspend fun buildConfig(
             )
         }
 
-        val ruleSetSource = (if (forExport) {
+        val ruleSetSource = ifOrNull(forExport) {
             exportRuleSetSource()
-        } else {
-            null
-        }) ?: RuleSetSource.Local(
+        } ?: RuleSetSource.Local(
             geoDir = routeGeoDir(repository.externalAssetsDir).invariantPathString(),
             customGeoDir = routeCustomGeoDir(repository.externalAssetsDir).invariantPathString(),
             assets = SagerDatabase.assetDao.getAll().first(),
@@ -1939,13 +1929,11 @@ internal fun buildExportCertificateOptions(
         CertProvider.MOZILLA -> SingBoxConstants.CERTIFICATE_STORE_MOZILLA
         else -> null
     }
-    val customCertificate = if (isAndroid) {
+    val customCertificate = ifOrNull(isAndroid) {
         externalAssetsDir.resolve(CUSTOM_CA_FILE)
             .takeIf { it.isRegularFile() }
             ?.readText()
             ?.blankAsNull()
-    } else {
-        null
     }
     if (storeName == null && customCertificate == null) return null
     return SingBoxOptions.CertificateOptions().apply {

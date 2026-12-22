@@ -31,5 +31,7 @@ husi:
     active: true
   PreferDurationOverload:
     active: true
+  PreferIfOrNull:
+    active: true
   NoPathStringConcatenation:
     active: true

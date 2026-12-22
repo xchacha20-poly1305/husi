@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.net
 
 import okhttp3.Credentials
@@ -80,10 +82,8 @@ internal class RetrofitWebDAVClient(private val api: WebDAVApi) : WebDAVClient {
 
     private inner class Session(server: WebDAVServer) {
         val directory = server.url.toHttpUrl().withoutCredentials().asDirectory()
-        private val authorization = if (server.username.isNotEmpty() || server.password.isNotEmpty()) {
+        private val authorization = ifOrNull(server.username.isNotEmpty() || server.password.isNotEmpty()) {
             Credentials.basic(server.username, server.password, UTF_8)
-        } else {
-            null
         }
         private val options = HttpRequestOptions(
             proxy = server.proxy,

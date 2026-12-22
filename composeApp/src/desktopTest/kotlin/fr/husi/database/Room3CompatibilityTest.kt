@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.database
 
 import androidx.room3.Room
@@ -63,17 +65,17 @@ class Room3CompatibilityTest {
                 val socks = SOCKSBean().also { it.serverAddress = "proxy.example.com" }
                 val subscription = SubscriptionBean().also { it.link = "https://example.com/sub" }
                 for (startWithNull in listOf(true, false)) {
-                    val group = ProxyGroup(subscription = if (startWithNull) null else subscription)
+                    val group = ProxyGroup(subscription = ifOrNull(!startWithNull) { subscription })
                     group.id = database.groupDao().createGroup(group)
                     val proxy = ProxyEntity(
                         groupId = group.id,
-                        socksBean = if (startWithNull) null else socks,
+                        socksBean = ifOrNull(!startWithNull) { socks },
                     )
                     proxy.id = database.proxyDao().addProxy(proxy)
                     verifyStoredBeans(proxy, group)
 
-                    proxy.socksBean = if (startWithNull) socks else null
-                    group.subscription = if (startWithNull) subscription else null
+                    proxy.socksBean = ifOrNull(startWithNull) { socks }
+                    group.subscription = ifOrNull(startWithNull) { subscription }
                     database.proxyDao().updateProxy(proxy)
                     database.groupDao().updateGroup(group)
                     verifyStoredBeans(proxy, group)

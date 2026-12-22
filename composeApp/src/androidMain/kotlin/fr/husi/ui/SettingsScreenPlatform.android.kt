@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui
 
 import android.app.Activity
@@ -150,10 +152,8 @@ internal actual fun PlatformGeneralOptions(needReload: () -> Unit) {
             state = state,
             onOk = onOk,
             validator = { text ->
-                if (text.lines().size > 1) {
+                ifOrNull(text.lines().size > 1) {
                     "Unexpected new line"
-                } else {
-                    null
                 }
             },
         )

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.compose
 
 import androidx.compose.material3.MaterialTheme
@@ -122,15 +124,13 @@ private fun parseAnsiCode(code: String): SpanStyle? {
         }
     }
 
-    return if (color != null || fontWeight != null || fontStyle != null || textDecoration != null) {
+    return ifOrNull(color != null || fontWeight != null || fontStyle != null || textDecoration != null) {
         SpanStyle(
             color = color ?: Color.Unspecified,
             fontWeight = fontWeight,
             fontStyle = fontStyle,
             textDecoration = textDecoration,
         )
-    } else {
-        null
     }
 }
 

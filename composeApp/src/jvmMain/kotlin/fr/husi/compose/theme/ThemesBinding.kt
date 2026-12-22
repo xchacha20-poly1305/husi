@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.compose.theme
 
 import androidx.compose.runtime.Composable
@@ -18,10 +20,8 @@ fun AppTheme(content: @Composable () -> Unit) {
         }
     }
     val appTheme by DataStore.appTheme.collectAsStateWithLifecycle()
-    val dynamicScheme = if (appTheme == DYNAMIC) {
+    val dynamicScheme = ifOrNull(appTheme == DYNAMIC) {
         rememberDynamicColorScheme(isDarkMode)
-    } else {
-        null
     }
     AppTheme(appTheme = appTheme, isDarkMode = isDarkMode, dynamicScheme = dynamicScheme, content = content)
 }

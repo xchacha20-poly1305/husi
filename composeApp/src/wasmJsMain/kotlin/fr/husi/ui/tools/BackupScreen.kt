@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.tools
 
 import androidx.compose.foundation.layout.Column
@@ -526,10 +528,8 @@ private fun ClashStorageCard(
                 label = { Text(stringResource(Res.string.web_clash_storage_key)) },
                 placeholder = { Text(BackupViewModel.DEFAULT_CLASH_STORAGE_KEY) },
                 isError = !keyValid,
-                supportingText = if (!keyValid) {
+                supportingText = ifOrNull(!keyValid) {
                     { Text(stringResource(Res.string.web_clash_storage_key_invalid)) }
-                } else {
-                    null
                 },
                 lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),

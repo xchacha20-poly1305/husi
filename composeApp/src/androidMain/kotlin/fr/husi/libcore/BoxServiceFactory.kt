@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.libcore
 
 import fr.husi.BuildConfig
@@ -9,7 +11,7 @@ import io.github.vinceglb.filekit.createDirectories
 import io.github.vinceglb.filekit.resolve
 
 fun createBoxService(isBgProcess: Boolean): Service? {
-    return if (isBgProcess) {
+    return ifOrNull(isBgProcess) {
         val service = checkNotNull(newService(BuildConfig.VERSION_NAME, AndroidPlatformInterface()))
         // Same parent directory StartService uses for the long-lived pool; URL
         // tests create transient subdirs under it via pluginpool.RunWithPlugins.
@@ -17,8 +19,6 @@ fun createBoxService(isBgProcess: Boolean): Service? {
         pluginDir.createDirectories()
         service.setPluginWorkingDir(pluginDir.absolutePath())
         service
-    } else {
-        null
     }
 }
 

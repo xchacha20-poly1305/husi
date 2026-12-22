@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.utils.appicon
 
 import fr.husi.ui.dashboard.ProcessInfo
@@ -25,7 +27,7 @@ class ProcessInfoResolverCacheTest {
         val info = ProcessInfo(packageName = present, label = "Firefox")
         val resolver = ProcessInfoResolver { path ->
             lookups += 1
-            if (path == present) info else null
+            ifOrNull(path == present) { info }
         }
 
         assertNull(resolver.resolve(missing, 0))

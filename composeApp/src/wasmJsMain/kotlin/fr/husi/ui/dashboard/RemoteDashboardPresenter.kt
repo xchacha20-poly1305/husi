@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.dashboard
 
 import androidx.compose.foundation.text.input.TextFieldState
@@ -216,10 +218,8 @@ internal class RemoteDashboardPresenter(
     override suspend fun resolveProcessInfo(process: String?, uid: Int): ProcessInfo? = null
 
     override fun togglePause() {
-        paused = if (paused == null) {
+        paused = ifOrNull(paused == null) {
             state.dashboard
-        } else {
-            null
         }
     }
 

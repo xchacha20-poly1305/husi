@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.bg
 
 import android.annotation.SuppressLint
@@ -71,9 +73,7 @@ class TileService : BaseTileService() {
 
     private suspend fun updateTile(serviceState: ServiceState, profileName: String?) {
         val tile = qsTile ?: return
-        val defaultLabel = if (serviceState == ServiceState.Connected && profileName != null) {
-            null
-        } else {
+        val defaultLabel = ifOrNull(serviceState != ServiceState.Connected || profileName == null) {
             resolveRepository().getString(Res.string.app_name)
         }
         tile.apply {
@@ -177,17 +177,13 @@ class TileService : BaseTileService() {
     private fun refreshTile() {
         scope.launch {
             val state = DataStore.serviceState
-            val profileName = if (state.connected) {
+            val profileName = ifOrNull(state.connected) {
                 withContext(Dispatchers.IO) {
                     val profileId = DataStore.currentProfile.get()
-                    if (profileId <= 0L) {
-                        null
-                    } else {
+                    ifOrNull(profileId > 0L) {
                         SagerDatabase.proxyDao.getById(profileId)?.displayNameForService()
                     }
                 }
-            } else {
-                null
             }
             updateTile(state, profileName)
         }

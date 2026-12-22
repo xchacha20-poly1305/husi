@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.remote
 
 import androidx.compose.runtime.getValue
@@ -281,7 +283,7 @@ internal class RemoteState(
         val sameEndpoint = selected?.sameEndpointAs(server) == true
         stopSession(preserveServerContext = sameEndpoint)
         selected = server
-        activeNativeServer.value = if (server.backend == RemoteBackend.CLASH) null else server
+        activeNativeServer.value = ifOrNull(server.backend != RemoteBackend.CLASH) { server }
         connecting = true
         error = ""
         session = scope.launch {

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.remote
 
 import androidx.compose.foundation.clickable
@@ -151,7 +153,7 @@ fun RemoteControlContent(
                         title = server.name.ifBlank { server.url },
                         subtitle = server.url,
                         selected = selected,
-                        status = if (selected) uiState.sessionState else null,
+                        status = ifOrNull(selected) { uiState.sessionState },
                         onClick = { scope.launch { onSelectServer(server.id) } },
                         onEdit = { onEditServer(server.id) },
                         onDelete = { pendingDelete = server },

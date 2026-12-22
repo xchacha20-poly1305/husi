@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.utils.appicon
 
 import fr.husi.ktx.blankAsNull
@@ -20,10 +22,8 @@ internal object MacAppBundles {
         val resourcesDir = PlatformFile(contentsDir, "Resources")
         val infoPlist = PlatformFile(contentsDir, "Info.plist")
 
-        val parsed = if (infoPlist.isRegularFile()) {
+        val parsed = ifOrNull(infoPlist.isRegularFile()) {
             readBundleInfo(infoPlist)
-        } else {
-            null
         }
 
         val label = parsed?.displayName.blankAsNull()

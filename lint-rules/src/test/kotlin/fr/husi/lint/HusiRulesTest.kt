@@ -6,10 +6,56 @@ import dev.detekt.test.lint
 import dev.detekt.test.lintWithContext
 import dev.detekt.test.utils.KotlinEnvironmentContainer
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @KotlinCoreEnvironmentTest
 class HusiRulesTest(private val env: KotlinEnvironmentContainer) {
+
+    @Test
+    fun `PreferIfOrNull flags a null else branch and visits nested expressions`() {
+        val findings = PreferIfOrNull(Config.empty).lint(
+            """
+            fun value(ready: Boolean, visible: Boolean) = if (ready) {
+                println("ready")
+                if (visible) "value" else null
+            } else {
+                (null)
+            }
+            """.trimIndent(),
+        )
+        assertEquals(2, findings.size)
+        assertTrue(findings.all { "ifOrNull" in it.message && "invert" !in it.message })
+    }
+
+    @Test
+    fun `PreferIfOrNull suggests inverting the condition when the then branch is null`() {
+        val findings = PreferIfOrNull(Config.empty).lint(
+            """
+            fun value(hidden: Boolean) = if (hidden) null else "value"
+            fun action(a: Boolean, b: Boolean) = if (a || b) { null } else { { println("go") } }
+            """.trimIndent(),
+        )
+        assertEquals(2, findings.size)
+        assertTrue(findings.all { "invert" in it.message && "ifOrNull" in it.message })
+    }
+
+    @Test
+    fun `PreferIfOrNull requires exactly one branch containing only a null literal`() {
+        val findings = PreferIfOrNull(Config.empty).lint(
+            """
+            fun check(ready: Boolean, fallback: String?) {
+                if (ready) println("ready")
+                val both = if (ready) null else { null }
+                val neither = if (ready) "null" else fallback
+                val logged = if (ready) "value" else { println("missing"); null }
+                val pair = if (ready) "key" to 1 else null to 2
+                val already = ifOrNull(ready) { "value" }
+            }
+            """.trimIndent(),
+        )
+        assertEquals(0, findings.size)
+    }
 
     @Test
     fun `NoFullyQualifiedName flags package-qualified references and types`() {

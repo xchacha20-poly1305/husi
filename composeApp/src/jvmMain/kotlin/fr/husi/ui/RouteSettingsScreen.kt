@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui
 
 import androidx.compose.foundation.layout.Box
@@ -1229,9 +1231,7 @@ private fun ClientAutoCompleteTextField(
     val text = state.text.toString()
     val selection = state.selection
     val token = remember(text, selection) {
-        if (text.isEmpty()) {
-            null
-        } else {
+        ifOrNull(text.isNotEmpty()) {
             selectedLine(text, selection)?.clientSuggestionToken()
         }
     }

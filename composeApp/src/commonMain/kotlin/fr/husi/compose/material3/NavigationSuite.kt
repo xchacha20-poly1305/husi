@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.compose.material3
 
 import androidx.compose.foundation.layout.Arrangement
@@ -216,7 +218,7 @@ private fun NavigationSuiteItems(
                     MaterialIcon(vectorResource(item.icon), contentDescription = null)
                 },
                 label = { MaterialText(stringResource(item.label)) },
-                badge = if (item.badgeCount > 0) {
+                badge = ifOrNull(item.badgeCount > 0) {
                     {
                         Badge {
                             MaterialText(
@@ -228,8 +230,6 @@ private fun NavigationSuiteItems(
                             )
                         }
                     }
-                } else {
-                    null
                 },
             )
         }

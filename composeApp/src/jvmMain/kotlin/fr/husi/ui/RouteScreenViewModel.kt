@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui
 
 import androidx.compose.runtime.Immutable
@@ -100,10 +102,8 @@ class RouteScreenViewModel : ViewModel() {
 
             val toUpdate = reordered.mapIndexedNotNull { index, rule ->
                 val newUserOrder = (index + 1).toLong()
-                if (rule.userOrder != newUserOrder) {
+                ifOrNull(rule.userOrder != newUserOrder) {
                     rule.copy(userOrder = newUserOrder)
-                } else {
-                    null
                 }
             }
             if (toUpdate.isNotEmpty()) withContext(Dispatchers.IO) {

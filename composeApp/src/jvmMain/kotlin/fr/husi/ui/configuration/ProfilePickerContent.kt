@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalStdlibApi::class)
 
 package fr.husi.ui.configuration
 
@@ -148,7 +148,7 @@ fun ProfilePickerContent(
             leadingIcon = {
                 Icon(vectorResource(Res.drawable.search), null)
             },
-            trailingIcon = if (searchBarState.currentValue == SearchBarValue.Expanded) {
+            trailingIcon = ifOrNull(searchBarState.currentValue == SearchBarValue.Expanded) {
                 {
                     SimpleIconButton(
                         imageVector = vectorResource(Res.drawable.close),
@@ -159,8 +159,6 @@ fun ProfilePickerContent(
                         },
                     )
                 }
-            } else {
-                null
             },
         )
     }

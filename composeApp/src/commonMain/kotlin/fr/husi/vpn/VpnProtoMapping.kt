@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.vpn
 
 import fr.husi.proto.daemon.VPNAuthChallenge
@@ -129,5 +131,5 @@ fun buildVpnAuthSubmission(
     endpointTag = endpointTag,
     challengeID = challengeId,
     form = formValues?.let { VPNAuthFormResponse(values = it) },
-    browser = if (formValues == null) browserResult?.toProto() else null,
+    browser = ifOrNull(formValues == null) { browserResult?.toProto() },
 )

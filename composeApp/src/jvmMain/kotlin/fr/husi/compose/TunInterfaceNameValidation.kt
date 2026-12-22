@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.compose
 
 import fr.husi.platform.Platform
@@ -6,9 +8,7 @@ import fr.husi.platform.PlatformInfo
 internal fun validateMacOsTunInterfaceName(value: String): String? {
     if (value.isBlank()) return null
     if (value.lines().size > 1) return "Unexpected new line"
-    return if (value.matches(Regex("""utun\d+"""))) {
-        null
-    } else {
+    return ifOrNull(!value.matches(Regex("""utun\d+"""))) {
         "Must match utun<number>"
     }
 }

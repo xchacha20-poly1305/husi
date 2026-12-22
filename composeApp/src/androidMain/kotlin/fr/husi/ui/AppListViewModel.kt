@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui
 
 import android.content.pm.PackageManager
@@ -74,7 +76,7 @@ internal class AppListViewModel(
     fun allPackages(): ArrayList<String> {
         return cachedApps.mapNotNullTo(ArrayList()) { [packageName, packageInfo] ->
             val uid = packageInfo.applicationInfo!!.uid
-            if (uid in proxiedUids) packageName else null
+            ifOrNull(uid in proxiedUids) { packageName }
         }
     }
 

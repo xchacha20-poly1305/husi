@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.clash
 
 import androidx.compose.foundation.layout.Arrangement
@@ -245,10 +247,8 @@ internal fun ClashSmartScreen(
                 enabled = !flushConfigBusy && !flushConfigUnavailable,
                 label = { Text(stringResource(Res.string.clash_smart_config_name)) },
                 isError = configName.isNotEmpty() && !configValid,
-                supportingText = if (configName.isNotEmpty() && !configValid) {
+                supportingText = ifOrNull(configName.isNotEmpty() && !configValid) {
                     { Text(stringResource(Res.string.clash_smart_config_name_invalid)) }
-                } else {
-                    null
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),

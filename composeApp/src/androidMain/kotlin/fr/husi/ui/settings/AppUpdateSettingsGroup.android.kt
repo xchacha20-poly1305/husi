@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.settings
 
 import androidx.compose.animation.AnimatedVisibility
@@ -194,9 +196,7 @@ private fun AppUpdateSettingsGroup() {
                     shape = IconMaskShapes.risk(),
                 )
             },
-            summary = if (installPermissionGranted) {
-                null
-            } else {
+            summary = ifOrNull(!installPermissionGranted) {
                 { Text(stringResource(Res.string.app_update_install_permission_sum)) }
             },
             onClick = {

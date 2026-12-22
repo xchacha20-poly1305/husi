@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui
 
 import android.content.pm.ApplicationInfo
@@ -368,7 +370,7 @@ internal fun AppListScaffold(
             leadingIcon = {
                 Icon(vectorResource(Res.drawable.search), null)
             },
-            trailingIcon = if (searchBarState.currentValue == SearchBarValue.Expanded) {
+            trailingIcon = ifOrNull(searchBarState.currentValue == SearchBarValue.Expanded) {
                 {
                     SimpleIconButton(
                         imageVector = vectorResource(Res.drawable.close),
@@ -379,8 +381,6 @@ internal fun AppListScaffold(
                         },
                     )
                 }
-            } else {
-                null
             },
         )
     }

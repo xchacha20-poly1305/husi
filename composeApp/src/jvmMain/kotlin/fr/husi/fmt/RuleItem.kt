@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.fmt
 
 class RuleItem(val type: String = "", val content: String) {
@@ -55,10 +57,8 @@ class RuleItem(val type: String = "", val content: String) {
             return rules
         }
 
-        private fun String.tryRemoveSuffix(suffix: String): String? = if (this.endsWith(suffix)) {
+        private fun String.tryRemoveSuffix(suffix: String): String? = ifOrNull(this.endsWith(suffix)) {
             this.substring(0, this.length - suffix.length)
-        } else {
-            null
         }
     }
 

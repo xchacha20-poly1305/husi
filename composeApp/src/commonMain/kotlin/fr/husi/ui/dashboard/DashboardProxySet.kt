@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.dashboard
 
 import androidx.compose.foundation.BorderStroke
@@ -464,7 +466,7 @@ private fun ProxyGrid(
                 selectable = proxySet.selectable,
                 select = { selectProxy(proxySet.tag, proxy.tag) },
                 urlTest = { urlTestSingle(proxy.tag) },
-                clearFixed = if (isFixed) ({ clearFixedProxy(proxySet.tag) }) else null,
+                clearFixed = ifOrNull(isFixed) { { clearFixedProxy(proxySet.tag) } },
             )
         }
     }

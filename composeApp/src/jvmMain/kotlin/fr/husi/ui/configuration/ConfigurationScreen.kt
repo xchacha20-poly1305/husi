@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.configuration
 
 import androidx.compose.foundation.layout.Box
@@ -239,7 +241,7 @@ fun ConfigurationScreen(
             leadingIcon = {
                 Icon(vectorResource(Res.drawable.search), null)
             },
-            trailingIcon = if (searchBarState.currentValue == SearchBarValue.Expanded) {
+            trailingIcon = ifOrNull(searchBarState.currentValue == SearchBarValue.Expanded) {
                 {
                     SimpleIconButton(
                         imageVector = vectorResource(Res.drawable.close),
@@ -250,8 +252,6 @@ fun ConfigurationScreen(
                         },
                     )
                 }
-            } else {
-                null
             },
         )
     }

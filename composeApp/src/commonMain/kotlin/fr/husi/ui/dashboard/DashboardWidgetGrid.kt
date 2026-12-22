@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.dashboard
 
 import androidx.compose.animation.animateBounds
@@ -166,7 +168,7 @@ internal fun DashboardWidgetGrid(
                             }
                     }
 
-                    val dragShieldModifier: Modifier? = if (isReorderable) {
+                    val dragShieldModifier: Modifier? = ifOrNull(isReorderable) {
                         Modifier.pointerInput(widget) {
                             val onDragStart: (Offset) -> Unit = { offset ->
                                 grabOffset = offset
@@ -204,8 +206,6 @@ internal fun DashboardWidgetGrid(
                                 )
                             }
                         }
-                    } else {
-                        null
                     }
 
                     Box(

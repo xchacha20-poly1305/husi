@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalStdlibApi::class)
 @file:Suppress("UNCHECKED_CAST")
 
 package fr.husi.ktx
@@ -69,9 +70,7 @@ private fun shouldAsMap(value: Any?): Boolean = when (value) {
 private fun mappedValue(value: Any?): Any? = when (value) {
     null -> null
 
-    is List<*> -> if (value.isEmpty()) {
-        null
-    } else {
+    is List<*> -> ifOrNull(value.isNotEmpty()) {
         value.map {
             if (shouldAsMap(it)) {
                 it?.asMap()

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.dashboard
 
 import androidx.compose.foundation.BorderStroke
@@ -496,10 +498,8 @@ private fun ClashModeCard(
                                 MaterialTheme.colorScheme.onSurface
                             },
                         ),
-                        border = if (!selected) {
+                        border = ifOrNull(!selected) {
                             BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                        } else {
-                            null
                         },
                     ) {
                         Text(mode)

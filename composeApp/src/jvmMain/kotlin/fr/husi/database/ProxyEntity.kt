@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.database
 
 import androidx.room3.Dao as RoomDao
@@ -274,10 +276,10 @@ data class ProxyEntity(
     fun displayAddress() = requireBean().displayAddress()
     fun displayNameForService(): String {
         val profileName = displayName()
-        val groupName = if (DataStore.showGroupInNotification.getBlocking()) runBlocking {
-            SagerDatabase.groupDao.getById(groupId).firstOrNull()?.displayName()
-        } else {
-            null
+        val groupName = ifOrNull(DataStore.showGroupInNotification.getBlocking()) {
+            runBlocking {
+                SagerDatabase.groupDao.getById(groupId).firstOrNull()?.displayName()
+            }
         }
         return if (groupName == null) profileName else "[$groupName] $profileName"
     }

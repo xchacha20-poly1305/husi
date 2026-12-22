@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.bg
 
 import android.content.pm.PackageManager
@@ -163,13 +165,11 @@ class AndroidPlatformInterface : PlatformInterface {
         return defaultOr(
             "",
             {
-                if (SDK_INT >= Build.VERSION_CODES.N_MR1) {
+                ifOrNull(SDK_INT >= Build.VERSION_CODES.N_MR1) {
                     Settings.Global.getString(
                         resolveAndroidRepository().context.contentResolver,
                         Settings.Global.DEVICE_NAME,
                     ).blankAsNull()
-                } else {
-                    null
                 }
             },
             {
