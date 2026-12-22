@@ -48,6 +48,7 @@ class WireGuardFmtTest {
                     preSharedKey = "psk-base64",
                     persistentKeepaliveInterval = 25,
                     reserved = "AAEC",
+                    tag = "  primary  ",
                 ),
             )
         }
@@ -60,11 +61,12 @@ class WireGuardFmtTest {
         assertEquals(listOf("10.0.0.2/32", "fc00::2/128"), endpoint.address?.toList())
 
         val peer = assertNotNull(endpoint.peers?.singleOrNull())
+        assertEquals("primary", peer.tag)
         assertEquals("vpn.example.com", peer.address)
         assertEquals(51820, peer.port)
         assertEquals("pub-key-base64", peer.public_key)
         assertEquals("psk-base64", peer.pre_shared_key)
-        assertEquals(listOf("0.0.0.0/0", "::/0"), peer.allowed_ips?.toList())
+        assertNull(peer.allowed_ips)
         assertEquals(25, peer.persistent_keepalive_interval)
         assertEquals("AAEC", peer.reserved)
     }
@@ -83,6 +85,7 @@ class WireGuardFmtTest {
                     preSharedKey = "psk-1",
                     persistentKeepaliveInterval = 15,
                     reserved = "0,1,2",
+                    tag = "jp",
                 ),
                 WireGuardPeer(
                     address = "vpn2.example.com",
@@ -96,19 +99,21 @@ class WireGuardFmtTest {
         val peers = assertNotNull(endpoint.peers)
         assertEquals(2, peers.size)
 
+        assertEquals("jp", peers[0].tag)
         assertEquals("vpn1.example.com", peers[0].address)
         assertEquals(51820, peers[0].port)
         assertEquals("pub-1", peers[0].public_key)
         assertEquals("psk-1", peers[0].pre_shared_key)
-        assertEquals(listOf("0.0.0.0/0", "::/0"), peers[0].allowed_ips?.toList())
+        assertNull(peers[0].allowed_ips)
         assertEquals(15, peers[0].persistent_keepalive_interval)
         assertEquals("AAEC", peers[0].reserved)
 
+        assertNull(peers[1].tag)
         assertEquals("vpn2.example.com", peers[1].address)
         assertEquals(51821, peers[1].port)
         assertEquals("pub-2", peers[1].public_key)
         assertNull(peers[1].pre_shared_key)
-        assertEquals(listOf("0.0.0.0/0", "::/0"), peers[1].allowed_ips?.toList())
+        assertNull(peers[1].allowed_ips)
         assertNull(peers[1].persistent_keepalive_interval)
         assertNull(peers[1].reserved)
     }
@@ -142,6 +147,7 @@ class WireGuardFmtTest {
             "private_key" to "priv-key-base64",
             "peers" to listOf(
                 mutableMapOf(
+                    "tag" to "peer-1",
                     "address" to "vpn1.example.com",
                     "port" to 51820L,
                     "public_key" to "pub-key-1",
@@ -167,12 +173,15 @@ class WireGuardFmtTest {
         assertEquals("priv-key-base64", bean.privateKey)
         assertEquals(2, bean.peers.size)
 
+        assertEquals("peer-1", bean.peers[0].tag)
         assertEquals("vpn1.example.com", bean.peers[0].address)
         assertEquals(51820, bean.peers[0].port)
         assertEquals("pub-key-1", bean.peers[0].publicKey)
         assertEquals("psk-1", bean.peers[0].preSharedKey)
         assertEquals(25, bean.peers[0].persistentKeepaliveInterval)
         assertEquals("AAEC", bean.peers[0].reserved)
+
+        assertEquals("", bean.peers[1].tag)
 
         assertEquals("vpn2.example.com", bean.peers[1].address)
         assertEquals(51821, bean.peers[1].port)
@@ -247,11 +256,13 @@ class WireGuardFmtTest {
                     preSharedKey = "psk-a",
                     reserved = "AAEC",
                     persistentKeepaliveInterval = 20,
+                    tag = "tokyo",
                 ),
                 WireGuardPeer(
                     address = "b.example.com",
                     port = 51821,
                     publicKey = "pub-b",
+                    tag = "osaka",
                 ),
             )
         }
@@ -265,6 +276,51 @@ class WireGuardFmtTest {
         assertEquals(original.mtu, restored.mtu)
         assertEquals(original.listenPort, restored.listenPort)
         assertEquals(original.peers, restored.peers)
+    }
+
+    @Test
+    fun `deserialize should read version 3 peers with empty tags`() {
+        val output = BinaryOutput()
+        output.writeInt(3)
+        output.writeString("127.0.0.1")
+        output.writeInt(51820)
+        output.writeString("10.0.0.5/32")
+        output.writeString("v3-priv")
+        output.writeInt(1420)
+        output.writeInt(0)
+        output.writeInt(2)
+        output.writeString("a.example.com")
+        output.writeInt(51820)
+        output.writeString("pub-a")
+        output.writeString("psk-a")
+        output.writeString("AAEC")
+        output.writeInt(25)
+        output.writeString("b.example.com")
+        output.writeInt(51821)
+        output.writeString("pub-b")
+        output.writeString("")
+        output.writeString("")
+        output.writeInt(0)
+        // AbstractBean extra metadata
+        output.writeInt(4)
+        output.writeString("v3-wg")
+        output.writeString("")
+        output.writeString("")
+        output.writeBoolean(false)
+        output.writeBoolean(false)
+        output.writeInt(0)
+        output.writeInt(8)
+        output.writeBoolean(false)
+        output.writeInt(0)
+
+        val restored = BeanConverters.deserialize(WireGuardBean(), output.toByteArray())
+
+        assertEquals("v3-wg", restored.name)
+        assertEquals(2, restored.peers.size)
+        assertEquals("", restored.peers[0].tag)
+        assertEquals("a.example.com", restored.peers[0].address)
+        assertEquals("", restored.peers[1].tag)
+        assertEquals("b.example.com", restored.peers[1].address)
     }
 
     @Test

@@ -47,6 +47,7 @@ import fr.husi.resources.copyright
 import fr.husi.resources.directions_boat
 import fr.husi.resources.done
 import fr.husi.resources.fingerprint
+import fr.husi.resources.label
 import fr.husi.resources.no
 import fr.husi.resources.ok
 import fr.husi.resources.persistent_keepalive_interval
@@ -60,6 +61,7 @@ import fr.husi.resources.server_port
 import fr.husi.resources.peers
 import fr.husi.resources.unsaved_changes_prompt
 import fr.husi.resources.vpn_key
+import fr.husi.resources.wireguard_peer_tag
 import fr.husi.resources.wireguard_public_key
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -135,6 +137,20 @@ fun WireGuardPeerEditorScreen(
                 contentPadding = innerPadding.withNavigation(),
             ) {
                 preferenceGroup {
+                    TextFieldPreference(
+                        value = uiState.tag,
+                        onValueChange = viewModel::setTag,
+                        title = { Text(stringResource(Res.string.wireguard_peer_tag)) },
+                        textToValue = { it.trim() },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.label,
+                                color = IconMaskColors.IconLavender,
+                            )
+                        },
+                        summary = { Text(contentOrUnset(uiState.tag)) },
+                        valueToText = { it },
+                    )
                     TextFieldPreference(
                         value = uiState.address,
                         onValueChange = viewModel::setAddress,

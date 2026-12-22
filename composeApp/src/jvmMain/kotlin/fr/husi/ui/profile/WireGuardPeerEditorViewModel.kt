@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 
 @Immutable
 internal data class WireGuardPeerEditorUiState(
+    val tag: String = "",
     val address: String = "",
     val port: Int = DEFAULT_WIREGUARD_PORT,
     val publicKey: String = "",
@@ -29,6 +30,7 @@ internal class WireGuardPeerEditorViewModel(
 ) : ViewModel() {
 
     private val initialState = WireGuardPeerEditorUiState(
+        tag = initialPeer.tag.trim(),
         address = initialPeer.address,
         port = initialPeer.port,
         publicKey = initialPeer.publicKey,
@@ -57,7 +59,12 @@ internal class WireGuardPeerEditorViewModel(
             preSharedKey = state.preSharedKey,
             reserved = state.reserved,
             persistentKeepaliveInterval = state.persistentKeepaliveInterval,
+            tag = state.tag.trim(),
         )
+    }
+
+    fun setTag(tag: String) {
+        uiState.update { it.copy(tag = tag.trim()) }
     }
 
     fun setAddress(address: String) {

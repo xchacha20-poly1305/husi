@@ -290,12 +290,14 @@ private fun WireGuardPeerCard(
                     .then(dragHandleModifier),
             )
             Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
+                val peerTag = peer.tag.trim()
+                val displayAddress = peer.displayAddress()
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(start = 0.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = contentOrUnset(peer.displayAddress()),
+                        text = peerTag.ifEmpty { contentOrUnset(displayAddress) },
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -317,6 +319,18 @@ private fun WireGuardPeerCard(
                         colors = IconButtonDefaults.iconButtonColors(
                             contentColor = MaterialTheme.colorScheme.onSurface,
                         ),
+                    )
+                }
+
+                if (peerTag.isNotEmpty() && displayAddress.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = displayAddress,
+                        modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.outline,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 

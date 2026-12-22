@@ -10,11 +10,13 @@ import (
 	"github.com/sagernet/sing-box/adapter"
 	"github.com/sagernet/sing-box/adapter/outbound"
 	"github.com/sagernet/sing-box/log"
+	"github.com/sagernet/sing-box/option"
 	E "github.com/sagernet/sing/common/exceptions"
 	M "github.com/sagernet/sing/common/metadata"
 	"github.com/sagernet/sing/service"
 
 	"github.com/xchacha20-poly1305/husi/libcore/v2/plugin/pluginoption"
+	"golang.org/x/exp/collection/set"
 )
 
 func RegisterOutbound(registry *outbound.Registry) {
@@ -37,9 +39,30 @@ type Outbound struct {
 	cancel    context.CancelFunc
 }
 
-func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options pluginoption.BalancerOutboundOptions) (adapter.Outbound, error) {
-	if len(options.Outbounds) == 0 {
+func bindMembers(ctx context.Context, references []option.OutboundReference) ([]string, error) {
+	if len(references) == 0 {
 		return nil, E.New("missing tags")
+	}
+	tags := make([]string, len(references))
+	seen := set.Of[string]()
+	for i, reference := range references {
+		if len(reference.Parameters) == 0 {
+			if !seen.Insert(reference.Tag) {
+				return nil, E.New("duplicate tag: ", reference.Tag)
+			}
+		}
+		err := adapter.BindOutboundReference(ctx, reference, &tags[i])
+		if err != nil {
+			return nil, E.Cause(err, "outbounds[", i, "]")
+		}
+	}
+	return tags, nil
+}
+
+func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextLogger, tag string, options pluginoption.BalancerOutboundOptions) (adapter.Outbound, error) {
+	tags, err := bindMembers(ctx, options.Outbounds)
+	if err != nil {
+		return nil, err
 	}
 	interval := options.Interval.Build()
 	if interval <= 0 {
@@ -47,10 +70,10 @@ func NewOutbound(ctx context.Context, router adapter.Router, logger log.ContextL
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	return &Outbound{
-		Adapter:  outbound.NewAdapter(pluginoption.TypeBalancer, tag, nil, options.Outbounds),
+		Adapter:  outbound.NewAdapter(pluginoption.TypeBalancer, tag, nil, tags),
 		ctx:      ctx,
 		outbound: service.FromContext[adapter.OutboundManager](ctx),
-		tags:     options.Outbounds,
+		tags:     tags,
 		interval: interval,
 		cancel:   cancel,
 	}, nil

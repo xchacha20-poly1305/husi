@@ -53,6 +53,7 @@ fun parseWireGuardConfig(conf: String): WireGuardBean {
                 }
 
                 "reserved" -> peer.reserved = keyValue
+                "tag" -> peer.tag = keyValue.orEmpty()
             }
         }
         bean.peers.add(peer)
@@ -88,14 +89,11 @@ fun buildSingBoxEndpointWireGuardBean(bean: WireGuardBean): SingBoxOptions.Endpo
         type = SingBoxConstants.TYPE_WIREGUARD
         peers = bean.peers.map { peer ->
             SingBoxOptions.WireGuardPeer().apply {
+                tag = peer.tag.trim().blankAsNull()
                 address = peer.address
                 port = peer.port
                 public_key = peer.publicKey
                 pre_shared_key = peer.preSharedKey.blankAsNull()
-                allowed_ips = mutableListOf(
-                    "0.0.0.0/0",
-                    "::/0",
-                )
                 peer.persistentKeepaliveInterval.takeIf { it > 0 }?.let {
                     persistent_keepalive_interval = it
                 }
@@ -119,6 +117,7 @@ fun parseWireGuardEndpoint(json: JSONMap): WireGuardBean? {
         for ((key, value) in peerMap) {
             if (value == null) continue
             when (key) {
+                "tag" -> peer.tag = value.toString()
                 "address" -> peer.address = value.toString()
                 "port" -> peer.port = value.toString().toIntOrNull() ?: DEFAULT_WIREGUARD_PORT
                 "public_key" -> peer.publicKey = value.toString()

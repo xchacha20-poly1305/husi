@@ -518,7 +518,7 @@ fun proxyDisplayName(type: String): String = when (type) {
  */
 fun buildDNSServer(
     link: String,
-    out: String?,
+    out: OutboundReference?,
     tag: String,
     domainResolver: DomainResolveOptions,
 ): NewDNSServerOptions {
@@ -532,7 +532,8 @@ fun buildDNSServer(
     } else {
         Url.parse(link)
     }
-    val resolver = domainResolver.takeIf { out.isNullOrBlank() }
+    val detourRef = out?.takeIf { it.tag.isNotBlank() }
+    val resolver = domainResolver.takeIf { detourRef == null }
 
     return when (val scheme = url.scheme.orEmpty()) {
         SingBoxConstants.DNS_TYPE_TLS -> NewDNSServerOptions_RemoteTLSDNSServerOptions().apply {
@@ -543,7 +544,7 @@ fun buildDNSServer(
             tls = OutboundTLSOptions().apply {
                 enabled = true
             }
-            detour = out
+            detour = detourRef
         }
 
         SingBoxConstants.DNS_TYPE_QUIC -> NewDNSServerOptions_RemoteTLSDNSServerOptions().apply {
@@ -554,7 +555,7 @@ fun buildDNSServer(
             tls = OutboundTLSOptions().apply {
                 enabled = true
             }
-            detour = out
+            detour = detourRef
         }
 
         "http3", SingBoxConstants.DNS_TYPE_HTTPS, SingBoxConstants.DNS_TYPE_H3 -> NewDNSServerOptions_RemoteHTTPSDNSServerOptions().apply {
@@ -570,7 +571,7 @@ fun buildDNSServer(
                 enabled = true
             }
             path = url.path
-            detour = out
+            detour = detourRef
         }
 
         SingBoxConstants.DNS_TYPE_TCP -> NewDNSServerOptions_RemoteDNSServerOptions()
@@ -579,7 +580,7 @@ fun buildDNSServer(
                 server = url.host.orEmpty()
                 server_port = url.port?.toIntOrNull()
                 domain_resolver = resolver
-                detour = out
+                detour = detourRef
             }
 
         // "", SingBoxConstants.DNS_TYPE_UDP ->
@@ -590,7 +591,7 @@ fun buildDNSServer(
             server = url.host.orEmpty()
             server_port = url.port?.toIntOrNull()
             domain_resolver = resolver
-            detour = out
+            detour = detourRef
         }
 
     }.also {

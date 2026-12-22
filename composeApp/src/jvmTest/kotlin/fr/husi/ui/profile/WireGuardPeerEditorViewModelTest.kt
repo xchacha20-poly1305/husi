@@ -23,10 +23,12 @@ class WireGuardPeerEditorViewModelTest : MainDispatcherTest() {
             preSharedKey = "psk",
             reserved = "0,1,2",
             persistentKeepaliveInterval = 25,
+            tag = "jp",
         )
         val viewModel = WireGuardPeerEditorViewModel(peer)
         val state = viewModel.uiState.value
 
+        assertEquals("jp", state.tag)
         assertEquals("vpn.example.com", state.address)
         assertEquals(51821, state.port)
         assertEquals("pub-key", state.publicKey)
@@ -59,6 +61,7 @@ class WireGuardPeerEditorViewModelTest : MainDispatcherTest() {
     fun `setters update toPeer result`() {
         val viewModel = WireGuardPeerEditorViewModel(WireGuardPeer())
 
+        viewModel.setTag("  sg  ")
         viewModel.setAddress("peer.example.com")
         viewModel.setPort(51900)
         viewModel.setPublicKey("pub")
@@ -74,6 +77,7 @@ class WireGuardPeerEditorViewModelTest : MainDispatcherTest() {
                 preSharedKey = "psk",
                 reserved = "AAEC",
                 persistentKeepaliveInterval = 15,
+                tag = "sg",
             ),
             viewModel.toPeer(),
         )

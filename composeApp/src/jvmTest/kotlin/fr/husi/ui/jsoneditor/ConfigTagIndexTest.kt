@@ -154,4 +154,141 @@ class ConfigTagIndexTest {
             strayClosingBracket.tags.values.toList(),
         )
     }
+
+    @Test
+    fun `records outbound types and wireguard peer tags regardless of field order`() {
+        val text = """
+            {
+              "endpoints": [
+                {
+                  "type": "wireguard",
+                  "tag": "wg-before",
+                  "peers": [
+                    {"tag": "jp"},
+                    {"tag": "us", "tag": "us-east"},
+                    {"tag": "cleared", "tag": ""},
+                    {"tag": "cleared-null", "tag": null},
+                    {"tag": "jp"},
+                    {"\u0074ag": "eu \"1\""}
+                  ]
+                },
+                {
+                  "peers": [
+                    {"tag": "sg"},
+                    {"nested": {"tag": "ignored-nested-peer-tag"}}
+                  ],
+                  "tag": "wg-after",
+                  "type": "wireguard"
+                },
+                {
+                  "type": "tailscale",
+                  "tag": "ts"
+                }
+              ],
+              "outbounds": [
+                {
+                  "type": "direct",
+                  "tag": "direct",
+                  "peers": [{"tag": "not-wireguard"}]
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val document = ConfigJsonDocument.parse(text)
+
+        assertEquals(
+            mapOf(
+                "wg-before" to ConfigOutboundInfo(
+                    type = "wireguard",
+                    peerTags = listOf("jp", "us-east", "eu \"1\""),
+                ),
+                "wg-after" to ConfigOutboundInfo(
+                    type = "wireguard",
+                    peerTags = listOf("sg"),
+                ),
+                "ts" to ConfigOutboundInfo(type = "tailscale", peerTags = emptyList()),
+                "direct" to ConfigOutboundInfo(type = "direct", peerTags = emptyList()),
+            ),
+            document.outboundsByTag,
+        )
+    }
+
+    @Test
+    fun `nested outbound reference objects never pollute tag index`() {
+        val text = """
+            {
+              "endpoints": [
+                {
+                  "type": "wireguard",
+                  "tag": "wg",
+                  "peers": [{"tag": "jp"}]
+                }
+              ],
+              "outbounds": [
+                {
+                  "type": "shadowsocks",
+                  "tag": "proxy",
+                  "detour": {"tag": "wg", "peer": "jp"}
+                },
+                {
+                  "type": "selector",
+                  "tag": "group",
+                  "outbounds": [
+                    {"tag": "wg", "peer": "jp"},
+                    "proxy"
+                  ]
+                }
+              ],
+              "route": {
+                "final": {"tag": "wg", "peer": "jp"},
+                "rules": [
+                  {
+                    "action": "route",
+                    "outbound": {"tag": "wg", "peer": "jp"}
+                  }
+                ]
+              }
+            }
+        """.trimIndent()
+
+        val document = ConfigJsonDocument.parse(text)
+
+        assertEquals(
+            listOf(
+                ConfigTag("outbound", "wg"),
+                ConfigTag("outbound", "proxy"),
+                ConfigTag("outbound", "group"),
+            ),
+            document.tags.values.toList(),
+        )
+        assertEquals(setOf("wg", "proxy", "group"), document.outboundsByTag.keys)
+    }
+
+    @Test
+    fun `non-array peers value clears earlier peer tags`() {
+        val text = """
+            {
+              "endpoints": [
+                {
+                  "type": "wireguard",
+                  "tag": "wg-null",
+                  "peers": [{"tag": "old"}],
+                  "peers": null
+                },
+                {
+                  "type": "wireguard",
+                  "tag": "wg-obj",
+                  "peers": [{"tag": "old"}],
+                  "peers": {"tag": "not-array"}
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val document = ConfigJsonDocument.parse(text)
+
+        assertEquals(emptyList(), document.outboundsByTag["wg-null"]?.peerTags)
+        assertEquals(emptyList(), document.outboundsByTag["wg-obj"]?.peerTags)
+    }
 }

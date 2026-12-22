@@ -11,7 +11,7 @@ tool (
 )
 
 replace (
-	github.com/sagernet/sing-vmess => github.com/xchacha20-poly1305/sing-vmess v0.2.9-0.20261221071741-5e443c85ffe5
+	github.com/sagernet/sing-vmess => github.com/xchacha20-poly1305/sing-vmess v0.2.9-0.20261222113636-6d44eb91300e
 
 // github.com/sagernet/sing-box => ../../sing-box
 )
@@ -28,11 +28,11 @@ require (
 	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1.0.20261130042949-65dfae751cb1
 	github.com/sagernet/sing v0.9.7-0.20261221092956-36ef201ba833
 	github.com/sagernet/sing-anytls v0.0.0-20261130041010-3d7db6ab4eb1
-	github.com/sagernet/sing-box v1.14.11-0.20261221093404-fe5efd28ae7d
-	github.com/sagernet/sing-mux v0.3.10-0.20261221041304-1497c778e184
+	github.com/sagernet/sing-box v1.14.11-0.20261222103046-cc9605359138
+	github.com/sagernet/sing-mux v0.3.10-0.20261222102955-c9a25c75944c
 	github.com/sagernet/sing-quic v0.7.2-0.20261221041236-e658fbbcc04c
-	github.com/sagernet/sing-snell v0.0.0-20261221041426-c84923fb9d52
-	github.com/sagernet/sing-tun v0.9.7-0.20261221070108-ebc7b80c02a7
+	github.com/sagernet/sing-snell v0.0.0-20261222102955-6be4ed9421fb
+	github.com/sagernet/sing-tun v0.9.7-0.20261222081548-f52e7506fe1f
 	github.com/sagernet/sing-vmess v0.2.9-0.20261221041236-5114bdb3fcd9
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
@@ -86,6 +86,7 @@ require (
 	github.com/google/certificate-transparency-go v1.3.2 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/google/gopacket v1.1.19 // indirect
+	github.com/hashicorp/yamux v0.1.2 // indirect
 	github.com/hdevalence/ed25519consensus v0.2.0 // indirect
 	github.com/huin/goupnp v1.3.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
@@ -159,12 +160,11 @@ require (
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261130040933-46f0d2cda3d6 // indirect
 	github.com/sagernet/sing-shadowtls v0.2.2-0.20261130041900-48a23e99c5db // indirect
 	github.com/sagernet/sing-sstp v0.0.0-20261221022145-6364445b0f84 // indirect
-	github.com/sagernet/sing-tailscale v0.0.0-20261221093111-db122ca8a27b // indirect
+	github.com/sagernet/sing-tailscale v0.0.0-20261222081628-062206fc4668 // indirect
 	github.com/sagernet/sing-usbip v0.0.0-20261221003954-546702904739 // indirect
-	github.com/sagernet/sing-wireguard v0.0.0-20261221093013-4349b1b1f38b // indirect
+	github.com/sagernet/sing-wireguard v0.0.0-20261222081551-31c33b456d95 // indirect
 	github.com/sagernet/smux v1.5.50-sing-box-mod.1 // indirect
 	github.com/sagernet/ws v0.0.0-20231204124109-acfe8907c854 // indirect
-	github.com/sagernet/yamux v0.1.3-0.20261221040945-3fea98fd96e3 // indirect
 	github.com/smallstep/pkcs7 v0.1.1 // indirect
 	github.com/spf13/pflag v1.0.10 // indirect
 	github.com/tjfoc/gmsm v1.4.1 // indirect

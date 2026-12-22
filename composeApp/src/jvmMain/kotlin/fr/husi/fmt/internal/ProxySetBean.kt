@@ -2,6 +2,7 @@ package fr.husi.fmt.internal
 
 import fr.husi.CONNECTION_TEST_URL
 import fr.husi.fmt.BeanConverters
+import fr.husi.fmt.OutboundRefParameters
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
 import fr.husi.io.readList
@@ -16,6 +17,8 @@ class ProxySetBean : InternalBean() {
         const val MANAGEMENT_SELECTOR = 0
         const val MANAGEMENT_URLTEST = 1
         const val MANAGEMENT_BALANCER = 2
+
+        private const val SERIALIZE_VERSION = 3
 
         val MANAGEMENTS = listOf(
             MANAGEMENT_SELECTOR,
@@ -45,9 +48,9 @@ class ProxySetBean : InternalBean() {
             const val TYPE_GROUP = 1.toByte()
             const val TYPE_MEMBERS = 2.toByte()
 
-            fun deserialize(input: BinaryInput): Provider {
+            fun deserialize(input: BinaryInput, version: Int = SERIALIZE_VERSION): Provider {
                 return when (val type = input.readByte()) {
-                    TYPE_SINGLE -> Single.deserialize(input)
+                    TYPE_SINGLE -> Single.deserialize(input, version)
                     TYPE_GROUP -> Group.deserialize(input)
                     TYPE_MEMBERS -> Members.deserialize(input)
                     else -> error("Unsupported type: $type")
@@ -62,11 +65,19 @@ class ProxySetBean : InternalBean() {
         }
 
         @KxsSerializable
-        data class Single(val id: Long) : Provider {
+        data class Single(
+            val id: Long,
+            val outboundParameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
+        ) : Provider {
             companion object {
-                fun deserialize(input: BinaryInput): Single {
+                fun deserialize(input: BinaryInput, version: Int = SERIALIZE_VERSION): Single {
                     val id = input.readLong()
-                    return Single(id)
+                    val outboundParameters = if (version >= 3) {
+                        OutboundRefParameters.deserialize(input)
+                    } else {
+                        OutboundRefParameters.EMPTY
+                    }
+                    return Single(id, outboundParameters)
                 }
             }
 
@@ -75,6 +86,7 @@ class ProxySetBean : InternalBean() {
             override fun serialize(output: BinaryOutput) {
                 super.serialize(output)
                 output.writeLong(id)
+                outboundParameters.serialize(output)
             }
         }
 
@@ -155,7 +167,7 @@ class ProxySetBean : InternalBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(2)
+        output.writeInt(SERIALIZE_VERSION)
         output.writeInt(management)
         output.writeBoolean(interruptExistConnections)
         output.writeString(testURL)
@@ -176,7 +188,9 @@ class ProxySetBean : InternalBean() {
         testTolerance = input.readInt()
 
         if (version >= 2) {
-            providers = input.readList(Provider::deserialize)
+            providers = input.readList {
+                Provider.deserialize(it, version)
+            }
         } else {
             val type = input.readInt()
             providers = when (type) {

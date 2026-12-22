@@ -170,6 +170,7 @@
     <string name="action_balancer" translatable="false">Balancer</string>
     <string name="proxy_chain">Proxy Chain</string>
     <string name="custom_config">Custom Config</string>
+    <string name="chain_first_hop_only">Tailscale and Tailcat can only be the first hop.</string>
     <string name="chain_settings">Chain Settings</string>
     <string name="circular_reference">Circular reference</string>
     <string name="circular_reference_sum">The route cannot contain itself.</string>
@@ -637,4 +638,9 @@
     <string name="sstp_auth_methods">Authentication Methods</string>
     <string name="sstp_mppe" translatable="false">MPPE</string>
     <string name="sstp_eap_identity">EAP Identity</string>
+    <string name="wireguard_peer_tag">Peer Tag</string>
+    <string name="wireguard_peer">Peer</string>
+    <string name="wireguard_peer_in_use">Peer tag “%1$s” is still used by “%2$s”. Update that reference before renaming or deleting the tag.</string>
+    <string name="wireguard_duplicate_peer_tag">Duplicate peer tag: %1$s</string>
+    <string name="outbound_parameters">Outbound Parameters</string>
 </resources>

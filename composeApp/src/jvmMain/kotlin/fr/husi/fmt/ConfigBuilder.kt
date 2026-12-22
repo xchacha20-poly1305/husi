@@ -50,7 +50,7 @@ import fr.husi.fmt.hysteria.buildSingBoxOutboundHysteriaBean
 import fr.husi.fmt.internal.ChainBean
 import fr.husi.fmt.internal.ProxySetBean
 import fr.husi.fmt.internal.buildSingBoxOutboundProxySetBean
-import fr.husi.fmt.internal.resolveMembers
+import fr.husi.fmt.internal.resolveMemberReferences
 import fr.husi.fmt.juicity.JuicityBean
 import fr.husi.fmt.juicity.buildSingBoxOutboundJuicityBean
 import fr.husi.fmt.masque.MASQUEBean
@@ -290,8 +290,8 @@ suspend fun buildConfig(
     }
 
     val trafficProfiles = LinkedHashMap<Long, ProxyEntity>()
-    // Rules target the root tag returned by each independently built profile or chain.
-    val rootTagMap = HashMap<Long, String>()
+    // Rules target the root reference returned by each independently built profile or chain.
+    val rootRefMap = HashMap<Long, OutboundReference>()
     val tagToID = HashMap<String, Long>()
     val trafficGraph = HashMap<String, TrafficNode>()
     val ruleAppPackageNames = LinkedHashSet<String>()
@@ -311,14 +311,24 @@ suspend fun buildConfig(
         )
     }
 
-    data class ChainLink(val from: ChainEntryKey, val to: ChainEntryKey)
+    data class ChainLink(
+        val from: ChainEntryKey,
+        val to: ChainEntryKey,
+        val toParameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
+    )
+
+    data class ProxySetMemberRef(
+        val target: ChainEntry,
+        val parameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
+    )
 
     data class ResolvedChain(
         val entries: List<ChainEntry> = emptyList(),
         val root: ChainEntry? = null,
+        val rootParameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
         val exits: List<ChainEntry> = emptyList(),
         val links: List<ChainLink> = emptyList(),
-        val proxySetMembers: Map<ChainEntryKey, List<ChainEntry>> = emptyMap(),
+        val proxySetMembers: Map<ChainEntryKey, List<ProxySetMemberRef>> = emptyMap(),
         /**
          * Profiles that own hops but emit no outbound of their own, such as chains.
          * They carry the traffic of the hops they expand to.
@@ -338,18 +348,20 @@ suspend fun buildConfig(
         val entries = LinkedHashMap<ChainEntryKey, ChainEntry>()
         val containers = LinkedHashMap<ChainEntryKey, ChainEntry>()
         val links = LinkedHashSet<ChainLink>()
-        val continuationByFrom = HashMap<ChainEntryKey, ChainEntryKey>()
-        val proxySetMembers = LinkedHashMap<ChainEntryKey, MutableList<ChainEntry>>()
+        val continuationByFrom = HashMap<ChainEntryKey, Pair<ChainEntryKey, OutboundRefParameters>>()
+        val proxySetMembers = LinkedHashMap<ChainEntryKey, MutableList<ProxySetMemberRef>>()
         var root: ChainEntry? = null
+        var rootParameters = OutboundRefParameters.EMPTY
         var exits = emptyList<ChainEntry>()
 
         fun addLink(link: ChainLink) {
             if (link.from == link.to) return
-            val previousTarget = continuationByFrom.putIfAbsent(link.from, link.to)
-            if (previousTarget != null && previousTarget != link.to) {
+            val target = link.to to link.toParameters
+            val previousTarget = continuationByFrom.putIfAbsent(link.from, target)
+            if (previousTarget != null && previousTarget != target) {
                 error(
                     "Conflicting proxy continuation: ${link.from.describe()} -> " +
-                        "${previousTarget.describe()} and ${link.to.describe()}",
+                        "${previousTarget.first.describe()} and ${link.to.describe()}",
                 )
             }
             links.add(link)
@@ -372,7 +384,10 @@ suspend fun buildConfig(
             for ([proxySet, members] in chain.proxySetMembers) {
                 val mergedMembers = proxySetMembers.getOrPut(proxySet) { mutableListOf() }
                 for (member in members) {
-                    if (mergedMembers.none { it.key == member.key }) {
+                    if (mergedMembers.none {
+                            it.target.key == member.target.key && it.parameters == member.parameters
+                        }
+                    ) {
                         mergedMembers.add(member)
                     }
                 }
@@ -380,11 +395,12 @@ suspend fun buildConfig(
 
             if (root == null) {
                 root = chainRoot
+                rootParameters = chain.rootParameters
             }
             if (connect) {
                 for (exit in exits) {
                     if (exit.key != chainRoot.key) {
-                        addLink(ChainLink(exit.key, chainRoot.key))
+                        addLink(ChainLink(exit.key, chainRoot.key, chain.rootParameters))
                     }
                 }
                 exits = chain.exits
@@ -396,6 +412,7 @@ suspend fun buildConfig(
         return ResolvedChain(
             entries = entries.values.toList(),
             root = root,
+            rootParameters = rootParameters,
             exits = exits.distinctBy { it.key },
             links = links.toList(),
             proxySetMembers = proxySetMembers,
@@ -413,7 +430,7 @@ suspend fun buildConfig(
                 val key = pending.removeFirst()
                 if (!reached.add(key)) continue
                 pending += continuations[key].orEmpty()
-                pending += proxySetMembers[key].orEmpty().map { it.key }
+                pending += proxySetMembers[key].orEmpty().map { it.target.key }
             }
             return reached
         }
@@ -427,7 +444,7 @@ suspend fun buildConfig(
             val members = proxySetMembers[key].orEmpty()
             if (members.isNotEmpty()) {
                 pending += members
-                    .map { reachableFrom(it.key) }
+                    .map { reachableFrom(it.target.key) }
                     .reduce { shared, memberKeys -> shared intersect memberKeys }
             }
         }
@@ -454,7 +471,10 @@ suspend fun buildConfig(
             when (val bean = requireBean()) {
                 is ChainBean -> {
                     bean.proxies.requireNoDuplicateReferences("chain $id")
-                    val requestedProxyIds = bean.proxies.asReversed()
+                    val requestedHops = bean.proxies.indices.reversed().map { index ->
+                        bean.proxies[index] to bean.hopParametersAt(index)
+                    }
+                    val requestedProxyIds = requestedHops.map { [proxyId, _] -> proxyId }
                     val beans = SagerDatabase.proxyDao.getEntities(requestedProxyIds)
                     val beansMap = beans.associateBy { it.id }
                     val missingProxyIds = requestedProxyIds.filterNot(beansMap::containsKey)
@@ -465,8 +485,19 @@ suspend fun buildConfig(
                         )
                     }
                     val resolved = mergeResolvedChains(
-                        requestedProxyIds.map { proxyId ->
-                            beansMap.getValue(proxyId).resolveChain(referencePath + id)
+                        requestedHops.map { [proxyId, hopParams] ->
+                            val hopChain = beansMap.getValue(proxyId).resolveChain(referencePath + id)
+                            val hopRoot = hopChain.root
+                            val effectiveParams = if (hopRoot != null && !hopParams.isEmpty()) {
+                                hopParams.checkedFor(hopRoot.entity, "Chain '${displayName()}'")
+                            } else {
+                                OutboundRefParameters.EMPTY
+                            }
+                            if (!effectiveParams.isEmpty()) {
+                                hopChain.copy(rootParameters = effectiveParams)
+                            } else {
+                                hopChain
+                            }
                         },
                         connect = true,
                     )
@@ -479,29 +510,44 @@ suspend fun buildConfig(
                 }
 
                 is ProxySetBean -> {
-                    val memberProfiles = bean.resolveMembers(id, strict = true)
+                    val resolvedMembers = bean.resolveMemberReferences(id, strict = true)
 
-                    val memberChains = mutableListOf<ResolvedChain>()
-                    for (member in memberProfiles) {
-                        memberChains.add(
-                            member.resolveChain(referencePath + id),
-                        )
+                    // Resolve each distinct underlying entity once so a parameterized endpoint
+                    // referenced multiple times (e.g. different WG peers / Tailscale exit nodes)
+                    // emits a single endpoint definition.
+                    val uniqueEntityChains = LinkedHashMap<Long, ResolvedChain>()
+                    for (member in resolvedMembers) {
+                        if (member.entity.id !in uniqueEntityChains) {
+                            uniqueEntityChains[member.entity.id] =
+                                member.entity.resolveChain(referencePath + id)
+                        }
                     }
 
-                    if (memberChains.isEmpty()) {
+                    if (uniqueEntityChains.isEmpty()) {
                         error("Proxy set $id has no usable members")
                     }
 
-                    val members = mergeResolvedChains(memberChains, connect = false)
+                    val members = mergeResolvedChains(uniqueEntityChains.values.toList(), connect = false)
                     val proxySetEntry = ChainEntry(this, referencePath)
+                    val memberRefs = resolvedMembers.mapNotNull { member ->
+                        val memberChain = uniqueEntityChains[member.entity.id] ?: return@mapNotNull null
+                        val target = memberChain.root ?: return@mapNotNull null
+                        val effectiveParams = if (!member.parameters.isEmpty()) {
+                            member.parameters.effectiveFor(target.entity)
+                        } else {
+                            memberChain.rootParameters.effectiveFor(target.entity)
+                        }
+                        ProxySetMemberRef(target, effectiveParams)
+                    }.distinctBy { ref ->
+                        ref.target.key to ref.parameters.canonicalForDedup(ref.target.entity)
+                    }
                     ResolvedChain(
                         entries = members.entries + proxySetEntry,
                         root = proxySetEntry,
                         exits = members.exits,
                         links = members.links,
                         proxySetMembers = members.proxySetMembers + mapOf(
-                            proxySetEntry.key to memberChains.mapNotNull { it.root }
-                                .distinctBy { it.key },
+                            proxySetEntry.key to memberRefs,
                         ),
                         containers = members.containers,
                     )
@@ -537,6 +583,21 @@ suspend fun buildConfig(
                 }.toHashSet().toList(),
             ).associateBy { it.id }
         }
+    val ruleParameters = mutableMapOf<Long, OutboundRefParameters>()
+    val parametersByTarget = mutableMapOf<Long, MutableSet<OutboundRefParameters>>()
+    for (rule in extraRules) {
+        val params = rule.referenceParameters()
+        if (params.isEmpty()) continue
+        val target = if (rule.outbound == proxy.id) {
+            proxy
+        } else {
+            extraProxies[rule.outbound] ?: continue
+        }
+        val effective = params.checkedFor(target, "Rule '${rule.displayName()}'")
+        if (effective.isEmpty()) continue
+        ruleParameters[rule.id] = effective
+        parametersByTarget.getOrPut(target.id) { mutableSetOf() }.add(effective)
+    }
     val userDNSRuleList = mutableListOf<JSONMap>()
     val serverDomainProfiles = mutableListOf<ProxyEntity>()
     val isVPN = DataStore.serviceMode.get() == Key.MODE_VPN
@@ -632,8 +693,9 @@ suspend fun buildConfig(
     val tcpKeepAliveInterval = DataStore.tcpKeepAliveInterval.get().blankAsNull()
     val mixedPort = DataStore.mixedPort.get()
     lateinit var mainTag: String
+    lateinit var mainRef: OutboundReference
 
-    val readableNames = mutableSetOf(TAG_DIRECT, TAG_BLOCK)
+    val allocatedTags = mutableSetOf(TAG_DIRECT, TAG_BLOCK, TAG_BRIDGE)
     // server+port:tags
     // This structure may reduce rules when multiple rules share the same server+port.
     val mappingOverride: LinkedHashMap<Pair<String, Int>, MutableList<String>> =
@@ -801,9 +863,9 @@ suspend fun buildConfig(
             }
         }
 
-        // returns outbound tag
+        // returns root outbound reference
         // chainId == 0L => main proxy
-        suspend fun buildChain(chainId: Long, entity: ProxyEntity): String {
+        suspend fun buildChain(chainId: Long, entity: ProxyEntity): OutboundReference {
             // Builders update finalAddress/finalPort for external plugins. Keep those
             // mutations local to this occurrence even when the same profile is expanded
             // more than once or also built for a routing rule.
@@ -821,34 +883,42 @@ suspend fun buildConfig(
             val mappingInboundTags = HashMap<ChainEntryKey, String>()
             val outboundChunkStart = outbounds!!.size
 
-            fun addReadableName(name: String): String {
-                if (readableNames.add(name)) {
-                    return name
+            // sing-box derives tags from the final base tag. Reserve the whole family together
+            // before serializing any references, including those from rules built later.
+            val rootEntry = checkNotNull(resolvedChain.root)
+            val parameters = mutableMapOf<ChainEntryKey, MutableSet<OutboundRefParameters>>()
+            fun track(key: ChainEntryKey, params: OutboundRefParameters) {
+                if (!params.isEmpty()) {
+                    parameters.getOrPut(key) { mutableSetOf() }.add(params)
                 }
-                var count = 0
-                var newName = "$name-$count"
-                while (!readableNames.add(newName)) {
-                    count++
-                    newName = "$name-$count"
+            }
+            track(rootEntry.key, resolvedChain.rootParameters)
+            for (params in parametersByTarget[entity.id].orEmpty()) {
+                track(rootEntry.key, params)
+            }
+            for (link in resolvedChain.links) {
+                track(link.to, link.toParameters)
+            }
+            for (members in resolvedChain.proxySetMembers.values) {
+                for (member in members) {
+                    track(member.target.key, member.parameters)
                 }
-                return newName
             }
 
-            val reservedTags = HashMap<ChainEntryKey, String>()
-
-            fun reserveTag(entry: ChainEntry): String {
-                reservedTags[entry.key]?.let { return it }
-                val tag = addReadableName(entry.entity.displayName())
-                reservedTags[entry.key] = tag
-                return tag
+            val reservedTags = profileList.associate { entry ->
+                val name = entry.entity.displayName()
+                val refs = parameters[entry.key].orEmpty()
+                var tag = name
+                var suffix = 0
+                while (tag in allocatedTags || refs.any { it.derivedTag(tag, entry.entity) in allocatedTags }) {
+                    tag = "$name-${suffix++}"
+                }
+                allocatedTags.add(tag)
+                for (ref in refs) allocatedTags.add(ref.derivedTag(tag, entry.entity))
+                entry.key to tag
             }
 
-            fun JSONMap.detourTo(tag: String) {
-                this["detour"] = tag
-                remove("domain_resolver")
-            }
-
-            suspend fun connectChainNode(previousEntry: ChainEntry, currentTag: String) {
+            suspend fun connectChainNode(previousEntry: ChainEntry, targetRef: OutboundReference) {
                 val previousEntity = previousEntry.entity
                 if (previousEntity.needExternal()) {
                     route!!.rules!!.add(
@@ -856,12 +926,17 @@ suspend fun buildConfig(
                             inbound = mutableListOf(
                                 checkNotNull(mappingInboundTags[previousEntry.key]),
                             )
-                            outbound = currentTag
+                            outbound = targetRef
                         }.asKxsMap(),
                     )
                 } else {
                     val previousTag = checkNotNull(reservedTags[previousEntry.key])
-                    checkNotNull(outboundsByTag[previousTag]).detourTo(currentTag)
+                    val outbound = outboundsByTag.getValue(previousTag)
+                    val type = outbound["type"]
+                    check(type != SingBoxConstants.TYPE_TAILSCALE && type != SingBoxConstants.TYPE_TAILCAT) {
+                        "${previousEntity.displayName()} ($type) can only be the first hop"
+                    }
+                    outbound["detour"] = targetRef.toAnyKxs()
                 }
             }
 
@@ -890,7 +965,7 @@ suspend fun buildConfig(
                 val proxyEntity = entry.entity
                 val bean = proxyEntity.requireBean()
 
-                val tagOut = reserveTag(entry)
+                val tagOut = reservedTags.getValue(entry.key)
 
                 val pluginPort = ifOrNull(proxyEntity.needExternal()) {
                     mkPort()
@@ -971,12 +1046,18 @@ suspend fun buildConfig(
                         is TrustTunnelBean -> buildSingBoxOutboundTrustTunnelBean(bean).asKxsMap()
 
                         is ProxySetBean -> {
-                            val memberTags = LinkedHashSet<String>()
-                            for (member in resolvedChain.proxySetMembers[entry.key].orEmpty()) {
-                                memberTags.add(reserveTag(member))
+                            val memberRefs = resolvedChain.proxySetMembers[entry.key].orEmpty()
+                            val outboundRefs = LinkedHashMap<Pair<String, OutboundRefParameters>, OutboundReference>()
+                            for (member in memberRefs) {
+                                val targetTag = reservedTags.getValue(member.target.key)
+                                if (targetTag == tagOut) continue
+                                val dedupKey = targetTag to member.parameters.canonicalForDedup(member.target.entity)
+                                outboundRefs.putIfAbsent(
+                                    dedupKey,
+                                    OutboundReference.of(targetTag, member.parameters),
+                                )
                             }
-                            val tags = memberTags.toList().filterNot { it == tagOut }
-                            buildSingBoxOutboundProxySetBean(bean, tags).asKxsMap()
+                            buildSingBoxOutboundProxySetBean(bean, outboundRefs.values.toList()).asKxsMap()
                         }
 
                         else -> throw IllegalStateException("can't reach")
@@ -1032,9 +1113,6 @@ suspend fun buildConfig(
                     bean.customOutboundJson.blankAsNull()?.toJsonMapKxs()?.let {
                         mergeJson(it, currentOutbound)
                     }
-                    if (this["detour"] != null) {
-                        remove("domain_resolver")
-                    }
                 }
 
                 currentOutbound["tag"] = tagOut
@@ -1085,7 +1163,7 @@ suspend fun buildConfig(
                                     route!!.rules!!.add(
                                         Rule_Default().apply {
                                             inbound = mutableListOf(tag!!)
-                                            outbound = TAG_DIRECT
+                                            outbound = OutboundReference(TAG_DIRECT)
                                         }.asKxsMap(),
                                     )
                                 }
@@ -1108,19 +1186,16 @@ suspend fun buildConfig(
             for (link in resolvedChain.links) {
                 val previousEntry = checkNotNull(profileEntriesByKey[link.from])
                 val currentTag = checkNotNull(reservedTags[link.to])
-                connectChainNode(previousEntry, currentTag)
+                val targetRef = OutboundReference.of(currentTag, link.toParameters)
+                connectChainNode(previousEntry, targetRef)
             }
 
-            // Tailcat fetches its DERP map with its own HTTP client, which must leave through
-            // the same detour as the DERP connections.
             for (outbound in outboundsByTag.values) {
-                if (outbound["type"] != SingBoxConstants.TYPE_TAILCAT) continue
-                val detour = outbound["detour"] ?: continue
-
-                @Suppress("UNCHECKED_CAST")
-                val httpClient = outbound["http_client"] as? JSONMap ?: mutableMapOf()
-                httpClient.putIfAbsent("detour", detour)
-                outbound["http_client"] = httpClient
+                // Tailscale and Tailcat still resolve domains with a custom detour.
+                when (outbound["type"]) {
+                    SingBoxConstants.TYPE_TAILSCALE, SingBoxConstants.TYPE_TAILCAT -> continue
+                }
+                if (outbound["detour"] != null) outbound.remove("domain_resolver")
             }
 
             // Mirror the shape of what was just emitted, so traffic accounting can walk
@@ -1128,27 +1203,40 @@ suspend fun buildConfig(
             // includes mutable bean state (finalAddress/finalPort), so profiles are
             // collected by their stable database id.
             val chainIDs = resolvedChain.containers.mapTo(HashSet()) { it.entity.id }
-            val detourByFrom = resolvedChain.links.associate { it.from to it.to }
+            val detourLinkByFrom = resolvedChain.links.associateBy { it.from }
             for (entry in profileList) {
                 trafficProfiles.putIfAbsent(entry.entity.id, entry.entity)
                 val owners = entry.referencePath.filterTo(LinkedHashSet()) { it in chainIDs }
                 owners.add(entry.entity.id)
-                trafficGraph[checkNotNull(reservedTags[entry.key])] = TrafficNode(
-                    profileIDs = owners,
-                    detour = detourByFrom[entry.key]?.let { checkNotNull(reservedTags[it]) },
-                    memberTags = resolvedChain.proxySetMembers[entry.key].orEmpty().map {
-                        checkNotNull(reservedTags[it.key])
-                    },
-                )
+                val detourTag = detourLinkByFrom[entry.key]?.let { link ->
+                    val targetTag = checkNotNull(reservedTags[link.to])
+                    val targetEntity = checkNotNull(profileEntriesByKey[link.to]).entity
+                    link.toParameters.derivedTag(targetTag, targetEntity)
+                }
+                val memberTags = resolvedChain.proxySetMembers[entry.key].orEmpty().map { member ->
+                    val memberTag = checkNotNull(reservedTags[member.target.key])
+                    member.parameters.derivedTag(memberTag, member.target.entity)
+                }.distinct()
+                val baseTag = reservedTags.getValue(entry.key)
+                val node = TrafficNode(profileIDs = owners, detour = detourTag, memberTags = memberTags)
+                trafficGraph[baseTag] = node
+                for (ref in parameters[entry.key].orEmpty()) {
+                    val derived = ref.derivedTag(baseTag, entry.entity)
+                    tagToID[derived] = entry.entity.id
+                    trafficGraph[derived] = node
+                }
             }
+
             for (container in resolvedChain.containers) {
                 trafficProfiles.putIfAbsent(container.entity.id, container.entity)
             }
             trafficProfiles.putIfAbsent(entity.id, entity)
 
-            val firstChainTag = checkNotNull(reservedTags[checkNotNull(resolvedChain.root).key])
+            val firstChainTag = reservedTags.getValue(rootEntry.key)
+            val rootRef = OutboundReference.of(firstChainTag, resolvedChain.rootParameters)
             if (chainId == 0L) {
-                mainTag = firstChainTag
+                mainRef = rootRef
+                mainTag = resolvedChain.rootParameters.derivedTag(firstChainTag, rootEntry.entity)
             }
             if (isProxySet) {
                 val proxySetEntry = profileList.first {
@@ -1163,14 +1251,14 @@ suspend fun buildConfig(
                 }
             }
 
-            return firstChainTag
+            return rootRef
         }
 
         // build outbounds
-        rootTagMap[proxy.id] = buildChain(0, proxy)
+        rootRefMap[proxy.id] = buildChain(0, proxy)
         // build outbounds from route item
         extraProxies.forEach { [key, p] ->
-            rootTagMap[key] = buildChain(key, p)
+            rootRefMap[key] = buildChain(key, p)
         }
 
         // apply user rules
@@ -1355,6 +1443,12 @@ suspend fun buildConfig(
                     )
                 }
 
+                fun resolveCustomRuleOutbound(outID: Long): OutboundReference? {
+                    val baseRef = rootRefMap[outID] ?: return null
+                    val params = ruleParameters[rule.id] ?: return baseRef
+                    return OutboundReference.of(baseRef.tag, params)
+                }
+
                 var dnsRuleList: MutableList<JSONMap>? = null
                 when (val ruleAction = rule.action) {
                     "", SingBoxConstants.ACTION_ROUTE -> {
@@ -1372,7 +1466,7 @@ suspend fun buildConfig(
                                         },
                                     )
                                 }
-                                outbound = TAG_DIRECT
+                                outbound = OutboundReference(TAG_DIRECT)
                             }
 
                             RuleEntity.OUTBOUND_PROXY -> {
@@ -1387,7 +1481,7 @@ suspend fun buildConfig(
                                         useFakeQueryScope = useFakeDns,
                                     )
                                 }
-                                outbound = mainTag
+                                outbound = mainRef
                             }
 
                             RuleEntity.OUTBOUND_BLOCK -> {
@@ -1396,33 +1490,25 @@ suspend fun buildConfig(
                                         action = SingBoxConstants.ACTION_REJECT,
                                     )
                                 }
-                                outbound = TAG_BLOCK
+                                outbound = OutboundReference(TAG_BLOCK)
                             }
 
                             RuleEntity.OUTBOUND_BRIDGE -> {
-                                outbound = TAG_BRIDGE
+                                outbound = OutboundReference(TAG_BRIDGE)
                             }
 
-                            else -> outbound = if (outID == proxy.id) {
-                                mainTag
-                            } else {
-                                rootTagMap[outID] ?: ""
-                            }
+                            else -> outbound = resolveCustomRuleOutbound(outID)
                         }
                     }
 
                     SingBoxConstants.ACTION_BYPASS -> {
                         action = ruleAction
                         outbound = when (val outID = rule.outbound) {
-                            RuleEntity.OUTBOUND_PROXY -> mainTag
-                            RuleEntity.OUTBOUND_DIRECT -> TAG_DIRECT
-                            RuleEntity.OUTBOUND_BLOCK -> TAG_BLOCK
-                            RuleEntity.OUTBOUND_BRIDGE -> TAG_BRIDGE
-                            else -> if (outID == proxy.id) {
-                                mainTag
-                            } else {
-                                rootTagMap[outID] ?: ""
-                            }
+                            RuleEntity.OUTBOUND_PROXY -> mainRef
+                            RuleEntity.OUTBOUND_DIRECT -> OutboundReference(TAG_DIRECT)
+                            RuleEntity.OUTBOUND_BLOCK -> OutboundReference(TAG_BLOCK)
+                            RuleEntity.OUTBOUND_BRIDGE -> OutboundReference(TAG_BRIDGE)
+                            else -> resolveCustomRuleOutbound(outID)
                         }
                     }
 
@@ -1504,7 +1590,7 @@ suspend fun buildConfig(
                         null, "", SingBoxConstants.ACTION_ROUTE -> true
                         else -> false
                     }
-                    if (needOutbound && ruleObj.outbound.isNullOrBlank()) {
+                    if (needOutbound && ruleObj.outbound?.tag.isNullOrBlank()) {
                         showToast(
                             "Warning: " + rule.displayName() + ": A non-existent outbound was specified.",
                             long = true,
@@ -1601,7 +1687,7 @@ suspend fun buildConfig(
             dns!!.servers!!.add(
                 buildDNSServer(
                     link,
-                    mainTag,
+                    mainRef,
                     tag,
                     DomainResolveOptions().apply {
                         server = TAG_DNS_DIRECT
@@ -1804,7 +1890,7 @@ suspend fun buildConfig(
                 dns!!.rules!!.addAll(remoteDNSGroup.routeRules {})
             }
         }
-        route!!.final_ = mainTag
+        route!!.final_ = mainRef
         if (!forTest) dns!!.final_ = remoteDNSGroup.primaryTag
 
         if (forExport) {
@@ -1815,7 +1901,7 @@ suspend fun buildConfig(
             http_clients = mutableListOf(
                 SingBoxOptions.HTTPClient().apply {
                     tag = TAG_HTTP_CLIENT_DEFAULT
-                    detour = mainTag
+                    detour = mainRef
                 },
             )
             route!!.default_http_client = TAG_HTTP_CLIENT_DEFAULT
@@ -1840,7 +1926,7 @@ suspend fun buildConfig(
                 Rule_Default().apply {
                     action = SingBoxConstants.ACTION_BYPASS
                     process_path = bypassPluginPaths.toMutableList()
-                    outbound = TAG_DIRECT
+                    outbound = OutboundReference(TAG_DIRECT)
                 }.asKxsMap(),
             )
         }

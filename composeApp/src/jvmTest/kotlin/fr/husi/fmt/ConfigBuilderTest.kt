@@ -32,6 +32,8 @@ import fr.husi.fmt.socks.SOCKSBean
 import fr.husi.fmt.sstp.SSTPBean
 import fr.husi.fmt.tailscale.TailcatBean
 import fr.husi.fmt.tailscale.TailscaleBean
+import fr.husi.fmt.wireguard.WireGuardBean
+import fr.husi.fmt.wireguard.WireGuardPeer
 import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.invariantPathString
 import fr.husi.platform.PlatformInfo
@@ -141,7 +143,7 @@ class ConfigBuilderTest : HusiKoinTest() {
     }
 
     @Test
-    fun `buildConfig should send Tailcat HTTP client through the chain detour`() = runBlocking {
+    fun `buildConfig rejects Tailcat after another hop`() = runBlocking {
         val group = ProxyGroup(name = "group").applyDefaultValues()
         group.id = SagerDatabase.groupDao.createGroup(group)
 
@@ -167,13 +169,8 @@ class ConfigBuilderTest : HusiKoinTest() {
             proxies = listOf(local.id, tailcat.id),
         )
 
-        val outbound = assertNotNull(parseOutbounds(buildConfig(chain))["tailcat"])
-
-        assertEquals("local", outbound["detour"]?.jsonPrimitive?.content)
-        assertEquals(
-            "local",
-            outbound["http_client"]?.jsonObject?.get("detour")?.jsonPrimitive?.content,
-        )
+        val error = assertFailsWith<IllegalStateException> { buildConfig(chain) }
+        assertTrue("tailcat" in error.message.orEmpty())
     }
 
     @Test
@@ -3722,6 +3719,280 @@ class ConfigBuilderTest : HusiKoinTest() {
         }
     }
 
+    @Test
+    fun `buildConfig should emit parameterized outbound reference for route rules`() = runBlocking {
+        val group = ProxyGroup(name = "group").applyDefaultValues()
+        group.id = SagerDatabase.groupDao.createGroup(group)
+        val main = createSocksProxy(group.id, 1, "main", "127.0.0.1", 1080)
+        val wg = createWireGuardProxy(group.id, 2, "wg", listOf("p0", "jp"))
+        val ts = createTailscaleProxy(group.id, 3, "ts")
+        val socks = createSocksProxy(group.id, 4, "plain", "1.1.1.1", 1081)
+
+        SagerDatabase.rulesDao.createRule(
+            RuleEntity(
+                name = "wg-peer-rule",
+                enabled = true,
+                domains = "full:jp.example",
+                outbound = wg.id,
+                outboundParameters = OutboundRefParameters(peer = "jp").toJsonString(),
+            ),
+        )
+        SagerDatabase.rulesDao.createRule(
+            RuleEntity(
+                name = "ts-exit-rule",
+                enabled = true,
+                domains = "full:us.example",
+                outbound = ts.id,
+                outboundParameters = OutboundRefParameters(exitNode = "us-exit").toJsonString(),
+            ),
+        )
+        SagerDatabase.rulesDao.createRule(
+            RuleEntity(
+                name = "stale-params-rule",
+                enabled = true,
+                domains = "full:plain.example",
+                outbound = socks.id,
+                outboundParameters = OutboundRefParameters(peer = "stale").toJsonString(),
+            ),
+        )
+
+        val result = buildConfig(main)
+        val rules = parseRouteRules(result)
+        fun ruleFor(domain: String) = rules.single {
+            it["domain"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf(domain)
+        }
+
+        val wgOutbound = ruleFor("jp.example")["outbound"]!!.jsonObject
+        assertEquals("wg", wgOutbound["tag"]?.jsonPrimitive?.content)
+        assertEquals("jp", wgOutbound["peer"]?.jsonPrimitive?.content)
+
+        val tsOutbound = ruleFor("us.example")["outbound"]!!.jsonObject
+        assertEquals("ts", tsOutbound["tag"]?.jsonPrimitive?.content)
+        assertEquals("us-exit", tsOutbound["exit_node"]?.jsonPrimitive?.content)
+
+        assertEquals("plain", ruleFor("plain.example")["outbound"]?.jsonPrimitive?.content)
+
+        assertEquals(wg.id, result.metadata.tagToID["wg[peer=jp]"])
+        assertEquals(ts.id, result.metadata.tagToID["ts[exit_node=us-exit]"])
+        assertEquals(setOf(wg.id), result.metadata.trafficGraph["wg[peer=jp]"]?.profileIDs)
+        assertEquals(setOf(ts.id), result.metadata.trafficGraph["ts[exit_node=us-exit]"]?.profileIDs)
+    }
+
+    @Test
+    fun `buildConfig should emit single endpoint and parameterized members in proxy set`() =
+        runBlocking {
+            val group = ProxyGroup(name = "group").applyDefaultValues()
+            group.id = SagerDatabase.groupDao.createGroup(group)
+            val wg = createWireGuardProxy(group.id, 1, "wg", listOf("p0", "jp", "sg"))
+            val ts = createTailscaleProxy(group.id, 2, "ts")
+
+            val innerSet = ProxyEntity(groupId = group.id, userOrder = 3).putBean(
+                ProxySetBean().apply {
+                    name = "inner"
+                    providers = listOf(
+                        ProxySetBean.Provider.Single(wg.id, OutboundRefParameters(peer = "sg")),
+                    )
+                }.applyDefaultValues(),
+            )
+            innerSet.id = SagerDatabase.proxyDao.addProxy(innerSet)
+
+            val selector = ProxyEntity(groupId = group.id, userOrder = 4).putBean(
+                ProxySetBean().apply {
+                    name = "set"
+                    management = ProxySetBean.MANAGEMENT_SELECTOR
+                    providers = listOf(
+                        ProxySetBean.Provider.Single(wg.id),
+                        ProxySetBean.Provider.Single(wg.id, OutboundRefParameters(peer = "p0")),
+                        ProxySetBean.Provider.Single(wg.id, OutboundRefParameters(peer = "jp")),
+                        ProxySetBean.Provider.Members(innerSet.id),
+                        ProxySetBean.Provider.Single(ts.id, OutboundRefParameters(exitNode = "us")),
+                    )
+                }.applyDefaultValues(),
+            )
+            selector.id = SagerDatabase.proxyDao.addProxy(selector)
+
+            val result = buildConfig(selector, forTest = true)
+            val root = Json.parseToJsonElement(result.configJson).jsonObject
+            val endpoints = root["endpoints"]!!.jsonArray.map { it.jsonObject }
+            assertEquals(1, endpoints.count { it["tag"]?.jsonPrimitive?.content == "wg" })
+            assertEquals(1, endpoints.count { it["tag"]?.jsonPrimitive?.content == "ts" })
+
+            val setOutbounds = parseOutbounds(result)["set"]!!["outbounds"]!!.jsonArray
+            assertEquals(4, setOutbounds.size)
+            assertEquals("wg", setOutbounds[0].jsonPrimitive.content)
+            assertEquals("wg", setOutbounds[1].jsonObject["tag"]?.jsonPrimitive?.content)
+            assertEquals("jp", setOutbounds[1].jsonObject["peer"]?.jsonPrimitive?.content)
+            assertEquals("wg", setOutbounds[2].jsonObject["tag"]?.jsonPrimitive?.content)
+            assertEquals("sg", setOutbounds[2].jsonObject["peer"]?.jsonPrimitive?.content)
+            assertEquals("ts", setOutbounds[3].jsonObject["tag"]?.jsonPrimitive?.content)
+            assertEquals("us", setOutbounds[3].jsonObject["exit_node"]?.jsonPrimitive?.content)
+
+            assertEquals(
+                listOf("wg", "wg[peer=jp]", "wg[peer=sg]", "ts[exit_node=us]"),
+                result.metadata.trafficGraph["set"]?.memberTags,
+            )
+            assertEquals(setOf(wg.id), result.metadata.trafficGraph["wg[peer=jp]"]?.profileIDs)
+            assertEquals(setOf(ts.id), result.metadata.trafficGraph["ts[exit_node=us]"]?.profileIDs)
+        }
+
+    @Test
+    fun `buildConfig should emit parameterized chain detours and propagate root reference`() =
+        runBlocking {
+            DataStore.serviceMode.set(Key.MODE_PROXY)
+            val group = ProxyGroup(name = "group").applyDefaultValues()
+            group.id = SagerDatabase.groupDao.createGroup(group)
+            val wg = createWireGuardProxy(group.id, 1, "wg", listOf("p0", "jp"))
+            val tailcat = ProxyEntity(groupId = group.id, userOrder = 2).putBean(
+                TailcatBean().apply {
+                    name = "tailcat"
+                    serverPublicKey = testKey(4)
+                    serverDiscoKey = testKey(5)
+                    derpRegion = 1
+                }.applyDefaultValues(),
+            )
+            tailcat.id = SagerDatabase.proxyDao.addProxy(tailcat)
+
+            val local = createSocksProxy(group.id, 5, "local", "127.0.0.1", 1080)
+            val detourChain = createChain(
+                group.id, 3, "detour-chain", listOf(wg.id, local.id),
+                listOf(OutboundRefParameters(peer = "jp"), OutboundRefParameters.EMPTY),
+            )
+            val detourResult = buildConfig(detourChain)
+            val detour = parseOutbounds(detourResult).getValue("local").getValue("detour").jsonObject
+            assertEquals("wg", detour["tag"]?.jsonPrimitive?.content)
+            assertEquals("jp", detour["peer"]?.jsonPrimitive?.content)
+            assertEquals("wg[peer=jp]", detourResult.metadata.trafficGraph["local"]?.detour)
+            assertEquals(
+                setOf(detourChain.id, wg.id),
+                detourResult.metadata.trafficGraph["wg[peer=jp]"]?.profileIDs,
+            )
+
+            // 1-hop chain with parameterized landing hop propagates into route.final and DNS detour.
+            val singleHopChain = createChain(
+                groupId = group.id,
+                order = 4,
+                name = "single-hop",
+                proxies = listOf(wg.id),
+                hopParameters = listOf(OutboundRefParameters(peer = "jp")),
+            )
+            val singleHopResult = buildConfig(singleHopChain)
+            val finalObj = parseRouteOptions(singleHopResult)["final"]!!.jsonObject
+            assertEquals("wg", finalObj["tag"]?.jsonPrimitive?.content)
+            assertEquals("jp", finalObj["peer"]?.jsonPrimitive?.content)
+            assertEquals("wg[peer=jp]", singleHopResult.metadata.mainTag)
+            val remoteDnsDetour = parseDnsServers(singleHopResult)[TAG_DNS_REMOTE]!!["detour"]!!.jsonObject
+            assertEquals("wg", remoteDnsDetour["tag"]?.jsonPrimitive?.content)
+            assertEquals("jp", remoteDnsDetour["peer"]?.jsonPrimitive?.content)
+
+            val ts = createTailscaleProxy(group.id, 6, "ts")
+            val tsFirst = createChain(
+                group.id, 7, "ts-first", listOf(ts.id, local.id),
+                listOf(OutboundRefParameters(exitNode = "us-exit"), OutboundRefParameters.EMPTY),
+            )
+            val result = buildConfig(tsFirst)
+            val ref = parseOutbounds(result).getValue("local").getValue("detour").jsonObject
+            assertEquals("ts", ref["tag"]?.jsonPrimitive?.content)
+            assertEquals("us-exit", ref["exit_node"]?.jsonPrimitive?.content)
+            assertNull(parseEndpoints(result).getValue("ts")["detour"])
+
+            val catFirst = createChain(group.id, 8, "cat-first", listOf(tailcat.id, local.id))
+            val catResult = buildConfig(catFirst)
+            assertNull(parseOutbounds(catResult).getValue("tailcat")["detour"])
+            assertEquals("tailcat", parseOutbounds(catResult)["local"]!!["detour"]?.jsonPrimitive?.content)
+
+            val set = createProxySet(group.id, 9, "nested", listOf(tsFirst.id, catFirst.id))
+            for (id in listOf(ts.id, tailcat.id, tsFirst.id, catFirst.id, set.id)) {
+                val invalid = createChain(group.id, 10, "invalid", listOf(wg.id, id))
+                val error = assertFailsWith<IllegalStateException> { buildConfig(invalid) }
+                assertTrue("first hop" in error.message.orEmpty(), error.message)
+            }
+        }
+
+    @Test
+    fun `buildConfig rejects missing WireGuard peers in chains sets and rules`() = runBlocking {
+        val group = ProxyGroup(name = "group").applyDefaultValues()
+        group.id = SagerDatabase.groupDao.createGroup(group)
+        val wg = createWireGuardProxy(group.id, 1, "vpn", listOf("p0", "renamed"))
+        val missing = OutboundRefParameters(peer = "jp")
+        val chain = createChain(group.id, 2, "my-chain", listOf(wg.id), listOf(missing))
+        val set = ProxyEntity(groupId = group.id, userOrder = 3).putBean(
+            ProxySetBean().apply {
+                name = "my-set"
+                providers = listOf(ProxySetBean.Provider.Single(wg.id, missing))
+            }.applyDefaultValues(),
+        )
+        set.id = SagerDatabase.proxyDao.addProxy(set)
+
+        suspend fun assertInvalid(profile: ProxyEntity, source: String) {
+            val error = assertFailsWith<IllegalStateException> { buildConfig(profile) }
+            for (part in listOf("vpn", "jp", source)) {
+                assertTrue(part in error.message.orEmpty(), error.message)
+            }
+        }
+        assertInvalid(chain, "my-chain")
+        assertInvalid(set, "my-set")
+        SagerDatabase.rulesDao.createRule(
+            RuleEntity(
+                name = "my-rule",
+                enabled = true,
+                domains = "full:jp.example",
+                outbound = wg.id,
+                outboundParameters = missing.toJsonString(),
+            ),
+        )
+        assertInvalid(wg, "my-rule")
+    }
+
+    @Test
+    fun `buildConfig reserves derived tags regardless of member order and rule targets`() =
+        runBlocking {
+            val group = ProxyGroup(name = "group").applyDefaultValues()
+            group.id = SagerDatabase.groupDao.createGroup(group)
+            val wg = createWireGuardProxy(group.id, 1, "wg", listOf("p0", "jp"))
+            val other = createSocksProxy(group.id, 2, "wg[peer=jp]", "127.0.0.1", 1080)
+            val ts = createTailscaleProxy(group.id, 3, "ts")
+            val plain = createSocksProxy(group.id, 4, "ts[exit_node=us]", "127.0.0.1", 1081)
+            val jp = OutboundRefParameters(peer = "jp")
+            val members = listOf(
+                ProxySetBean.Provider.Single(wg.id, jp),
+                ProxySetBean.Provider.Single(other.id),
+                ProxySetBean.Provider.Single(ts.id, OutboundRefParameters(exitNode = "us")),
+                ProxySetBean.Provider.Single(plain.id),
+            )
+            for (order in listOf(members, members.reversed())) {
+                val set = ProxyEntity(groupId = group.id, userOrder = 5).putBean(
+                    ProxySetBean().apply {
+                        name = "set"
+                        providers = order
+                    }.applyDefaultValues(),
+                )
+                set.id = SagerDatabase.proxyDao.addProxy(set)
+                val result = buildConfig(set, forTest = true)
+                val tags = result.metadata.trafficGraph.getValue("set").memberTags
+                assertEquals(order.map { it.id }, tags.map { result.metadata.tagToID[it] })
+                for ([index, member] in order.withIndex()) {
+                    assertEquals(setOf(member.id), result.metadata.trafficGraph[tags[index]]?.profileIDs)
+                }
+            }
+            SagerDatabase.rulesDao.createRule(
+                RuleEntity(
+                    name = "jp",
+                    enabled = true,
+                    domains = "full:jp.example",
+                    outbound = wg.id,
+                    outboundParameters = jp.toJsonString(),
+                ),
+            )
+            val result = buildConfig(other)
+            val rule = parseRouteRules(result).single { it["outbound"] is JsonObject }
+            val base = rule.getValue("outbound").jsonObject.getValue("tag").jsonPrimitive.content
+            assertEquals(other.id, result.metadata.tagToID["wg[peer=jp]"])
+            assertEquals(wg.id, result.metadata.tagToID["$base[peer=jp]"])
+        }
+
+    private fun testKey(value: Int): String =
+        java.util.Base64.getEncoder().encodeToString(ByteArray(32) { value.toByte() })
+
     private fun parseRouteOptions(result: ConfigBuildResult) =
         Json.parseToJsonElement(result.configJson).jsonObject["route"]!!.jsonObject
 
@@ -3781,15 +4052,57 @@ class ConfigBuilderTest : HusiKoinTest() {
         order: Long,
         name: String,
         proxies: List<Long>,
+        hopParameters: List<OutboundRefParameters> = emptyList(),
     ): ProxyEntity {
         val chain = ProxyEntity(groupId = groupId, userOrder = order).putBean(
             ChainBean().apply {
                 this.name = name
                 this.proxies = proxies
+                this.hopParameters = hopParameters
             }.applyDefaultValues(),
         )
         chain.id = SagerDatabase.proxyDao.addProxy(chain)
         return chain
+    }
+
+    private suspend fun createWireGuardProxy(
+        groupId: Long,
+        order: Long,
+        name: String,
+        peerTags: List<String>,
+    ): ProxyEntity {
+        val proxy = ProxyEntity(groupId = groupId, userOrder = order).putBean(
+            WireGuardBean().apply {
+                this.name = name
+                localAddress = "10.0.0.2/32"
+                privateKey = testKey(1)
+                peers = peerTags.mapIndexed { index, peerTag ->
+                    WireGuardPeer(
+                        address = "198.51.100.${index + 1}",
+                        port = 51820,
+                        publicKey = testKey(index + 2),
+                        tag = peerTag,
+                    )
+                }.toMutableList()
+            }.applyDefaultValues(),
+        )
+        proxy.id = SagerDatabase.proxyDao.addProxy(proxy)
+        return proxy
+    }
+
+    private suspend fun createTailscaleProxy(
+        groupId: Long,
+        order: Long,
+        name: String,
+    ): ProxyEntity {
+        val proxy = ProxyEntity(groupId = groupId, userOrder = order).putBean(
+            TailscaleBean().apply {
+                this.name = name
+                hostname = name
+            }.applyDefaultValues(),
+        )
+        proxy.id = SagerDatabase.proxyDao.addProxy(proxy)
+        return proxy
     }
 
     private suspend fun createProxySet(

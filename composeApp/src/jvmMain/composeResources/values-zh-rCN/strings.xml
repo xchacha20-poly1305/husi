@@ -98,6 +98,7 @@
     <string name="show_direct_speed_sum">在通知中也显示不经过代理的流量速度</string>
     <string name="select_profile">选择配置</string>
     <string name="proxy_chain">链式代理</string>
+    <string name="chain_first_hop_only">Tailscale 和 Tailcat 只能作为第一跳。</string>
     <string name="chain_settings">链设置</string>
     <string name="circular_reference">循环引用</string>
     <string name="circular_reference_sum">路由中不能包含自己.</string>
@@ -571,4 +572,9 @@
     <string name="ikev2_post_quantum_required">强制</string>
     <string name="sstp_auth_methods">认证方法</string>
     <string name="sstp_eap_identity">EAP 身份</string>
+    <string name="wireguard_peer_tag">节点标签</string>
+    <string name="wireguard_peer">节点</string>
+    <string name="wireguard_peer_in_use">“%2$s”仍在使用节点标签“%1$s”。请先修改该引用，再重命名或删除标签。</string>
+    <string name="wireguard_duplicate_peer_tag">重复的节点标签：%1$s</string>
+    <string name="outbound_parameters">出站参数</string>
 </resources>

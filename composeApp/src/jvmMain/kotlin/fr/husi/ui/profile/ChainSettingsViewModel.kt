@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.ernestoyaquello.dragdropswipelazycolumn.OrderedItem
 import fr.husi.database.ProfileManager
 import fr.husi.database.ProxyEntity
+import fr.husi.fmt.OutboundRefParameters
 import fr.husi.fmt.internal.ChainBean
 import fr.husi.resources.Res
+import fr.husi.resources.chain_first_hop_only
 import fr.husi.resources.circular_reference
 import fr.husi.resources.circular_reference_sum
 import fr.husi.resources.duplicate_name
@@ -24,13 +26,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Immutable
+internal data class ChainHopUiItem(
+    val key: Long,
+    val entity: ProxyEntity,
+    val outboundParameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
+)
+
+@Immutable
 internal data class ChainUiState(
     override val customConfig: String = "",
     override val customOutbound: String = "",
 
     val name: String = "",
-    val profiles: ImmutableList<ProxyEntity> = persistentListOf(),
-) : ProfileEditorUiState
+    val hops: ImmutableList<ChainHopUiItem> = persistentListOf(),
+) : ProfileEditorUiState {
+    val profiles: List<ProxyEntity>
+        get() = hops.map { it.entity }
+}
 
 @Stable
 internal class ChainSettingsViewModel : ProfileEditorViewModel<ChainBean>() {
@@ -38,6 +50,20 @@ internal class ChainSettingsViewModel : ProfileEditorViewModel<ChainBean>() {
         field = MutableStateFlow(ChainUiState())
 
     override fun createBean() = ChainBean()
+
+    override suspend fun validateBeforeSave(): Boolean {
+        val invalid = uiState.value.profiles.drop(1).firstOrNull { it.containsFirstHopOnlyProfile() }
+            ?: return true
+        emitAlert(
+            title = StringOrRes.Direct(invalid.displayName()),
+            message = StringOrRes.Res(Res.string.chain_first_hop_only),
+        )
+        return false
+    }
+
+    private var nextHopKey = 0L
+
+    private fun newHopKey() = nextHopKey++
 
     override suspend fun ChainBean.writeToUiState() {
         uiState.update {
@@ -47,7 +73,7 @@ internal class ChainSettingsViewModel : ProfileEditorViewModel<ChainBean>() {
                 customOutbound = customOutboundJson,
             )
         }
-        load(proxies)
+        load(this)
     }
 
     override fun ChainBean.loadFromUiState() {
@@ -57,42 +83,52 @@ internal class ChainSettingsViewModel : ProfileEditorViewModel<ChainBean>() {
         customConfigJson = state.customConfig
         customOutboundJson = state.customOutbound
 
-        proxies = state.profiles.map { it.id }
+        proxies = state.hops.map { it.entity.id }
+        hopParameters = state.hops.map { it.outboundParameters.effectiveFor(it.entity) }
     }
 
-    private suspend fun load(ids: List<Long>) {
+    private suspend fun load(bean: ChainBean) {
+        val ids = bean.proxies
         val profiles = ProfileManager.getProfiles(ids).associateBy { it.id }
-        val proxyList = withContext(Dispatchers.Default) {
+        val hops = withContext(Dispatchers.Default) {
             buildList(ids.size) {
-                for (id in ids) {
-                    add(profiles[id] ?: continue)
+                for ([index, id] in ids.withIndex()) {
+                    val entity = profiles[id] ?: continue
+                    add(
+                        ChainHopUiItem(
+                            key = newHopKey(),
+                            entity = entity,
+                            outboundParameters = bean.hopParametersAt(index).effectiveFor(entity),
+                        ),
+                    )
                 }
             }
         }
         uiState.update { state ->
-            state.copy(profiles = proxyList.toImmutableList())
+            state.copy(hops = hops.toImmutableList())
         }
     }
 
-    fun submitReorder(changes: List<OrderedItem<ProxyEntity>>) {
+    fun submitReorder(changes: List<OrderedItem<ChainHopUiItem>>) {
         invalidateProfileSelection()
 
         uiState.update { state ->
-            val currentProfiles = state.profiles
-            val changesMap = changes.associate { it.value.id to it.newIndex }
-            val reordered = currentProfiles.sortedBy { profile ->
-                changesMap[profile.id] ?: currentProfiles.indexOf(profile)
+            val currentHops = state.hops
+            val changesMap = changes.associate { it.value.key to it.newIndex }
+            val reordered = currentHops.sortedBy { hop ->
+                changesMap[hop.key] ?: currentHops.indexOf(hop)
             }
-            state.copy(profiles = reordered.toImmutableList())
+            state.copy(hops = reordered.toImmutableList())
         }
     }
 
     fun remove(index: Int) {
         invalidateProfileSelection()
         uiState.update { state ->
-            val profiles = state.profiles.toMutableList()
-            profiles.removeAt(index)
-            state.copy(profiles = profiles.toImmutableList())
+            if (index !in state.hops.indices) return@update state
+            val hops = state.hops.toMutableList()
+            hops.removeAt(index)
+            state.copy(hops = hops.toImmutableList())
         }
     }
 
@@ -108,7 +144,10 @@ internal class ChainSettingsViewModel : ProfileEditorViewModel<ChainBean>() {
         profileSelectionJob = null
     }
 
-    fun onSelectProfile(id: Long) {
+    fun onSelectProfile(
+        id: Long,
+        parameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
+    ) {
         val replacingIndex = replacing
         replacing = -1
         val version = ++profileMutationVersion
@@ -118,12 +157,13 @@ internal class ChainSettingsViewModel : ProfileEditorViewModel<ChainBean>() {
                 ProfileManager.getProfile(id)!!
             }
             if (version != profileMutationVersion) return@launch
+            val normalizedParameters = parameters.effectiveFor(profile)
             uiState.update { state ->
-                val profiles = state.profiles.toMutableList()
-                if (replacingIndex >= profiles.size) return@launch
-                val otherProfiles = profiles.filterIndexed { index, _ ->
+                val hops = state.hops.toMutableList()
+                if (replacingIndex >= hops.size) return@launch
+                val otherProfiles = hops.filterIndexed { index, _ ->
                     index != replacingIndex
-                }
+                }.map { it.entity }
                 if (otherProfiles.any { it.id == profile.id }) {
                     emitAlert(
                         title = StringOrRes.Res(Res.string.duplicate_name),
@@ -141,12 +181,34 @@ internal class ChainSettingsViewModel : ProfileEditorViewModel<ChainBean>() {
                 }
                 if (version != profileMutationVersion) return@launch
                 if (replacingIndex < 0) {
-                    profiles.add(profile)
+                    hops.add(
+                        ChainHopUiItem(
+                            key = newHopKey(),
+                            entity = profile,
+                            outboundParameters = normalizedParameters,
+                        ),
+                    )
                 } else {
-                    profiles[replacingIndex] = profile
+                    hops[replacingIndex] = ChainHopUiItem(
+                        key = hops[replacingIndex].key,
+                        entity = profile,
+                        outboundParameters = normalizedParameters,
+                    )
                 }
-                state.copy(profiles = profiles.toImmutableList())
+                state.copy(hops = hops.toImmutableList())
             }
+        }
+    }
+
+    fun setHopParameters(index: Int, parameters: OutboundRefParameters) {
+        invalidateProfileSelection()
+        uiState.update { state ->
+            val existing = state.hops.getOrNull(index) ?: return@update state
+            val updated = state.hops.toMutableList()
+            updated[index] = existing.copy(
+                outboundParameters = parameters.effectiveFor(existing.entity),
+            )
+            state.copy(hops = updated.toImmutableList())
         }
     }
 

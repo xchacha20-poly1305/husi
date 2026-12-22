@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -88,6 +89,7 @@ import fr.husi.ui.OpenProfilePicker
 import fr.husi.ui.stringOrRes
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -341,6 +343,20 @@ internal fun <T : AbstractBean> ProfileSettingsScreenScaffold(
     ) -> Unit,
 ) {
     val isDirty by viewModel.isDirty.collectAsState()
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    fun trySave() {
+        if (saving) return
+        saving = true
+        scope.launch {
+            try {
+                if (viewModel.trySave()) onResult(true)
+            } finally {
+                saving = false
+            }
+        }
+    }
+
     var showBackAlert by remember { mutableStateOf(false) }
     var showGenericAlert by remember { mutableStateOf<ProfileEditorUiEvent.Alert?>(null) }
     var showMoveDialog by remember { mutableStateOf(false) }
@@ -408,11 +424,7 @@ internal fun <T : AbstractBean> ProfileSettingsScreenScaffold(
                         SimpleIconButton(
                             imageVector = vectorResource(Res.drawable.done),
                             contentDescription = stringResource(Res.string.apply),
-                            onClick = {
-                                if (viewModel.trySave()) {
-                                    onResult(true)
-                                }
-                            },
+                            onClick = ::trySave,
                         )
                     }
 
@@ -515,9 +527,7 @@ internal fun <T : AbstractBean> ProfileSettingsScreenScaffold(
         confirmButton = {
             TextButton(stringResource(Res.string.ok)) {
                 showBackAlert = false
-                if (viewModel.trySave()) {
-                    onResult(true)
-                }
+                trySave()
             }
         },
         dismissButton = {

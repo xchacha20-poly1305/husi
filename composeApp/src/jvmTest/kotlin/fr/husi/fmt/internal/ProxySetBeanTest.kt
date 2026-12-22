@@ -1,6 +1,7 @@
 package fr.husi.fmt.internal
 
 import fr.husi.fmt.BeanConverters
+import fr.husi.fmt.OutboundRefParameters
 import fr.husi.io.BinaryOutput
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,8 +17,9 @@ class ProxySetBeanTest {
             testTolerance = 42
             providers = listOf(
                 ProxySetBean.Provider.Single(7L),
+                ProxySetBean.Provider.Single(8L, OutboundRefParameters(peer = "jp")),
                 ProxySetBean.Provider.Group(9L, "^premium"),
-                ProxySetBean.Provider.Single(11L),
+                ProxySetBean.Provider.Single(11L, OutboundRefParameters(exitNode = "us-exit")),
                 ProxySetBean.Provider.Members(13L),
             )
         }
@@ -28,6 +30,31 @@ class ProxySetBeanTest {
         assertEquals(bean.name, restored.name)
         assertEquals(bean.management, restored.management)
         assertEquals(bean.testTolerance, restored.testTolerance)
+    }
+
+    @Test
+    fun `deserialize should read version 2 providers without outbound parameters`() {
+        val bytes = legacyProxySetBytes(version = 2) { buffer ->
+            buffer.writeInt(3)
+            buffer.writeByte(ProxySetBean.Provider.TYPE_SINGLE)
+            buffer.writeLong(7L)
+            buffer.writeByte(ProxySetBean.Provider.TYPE_GROUP)
+            buffer.writeLong(9L)
+            buffer.writeString("^hk")
+            buffer.writeByte(ProxySetBean.Provider.TYPE_MEMBERS)
+            buffer.writeLong(11L)
+        }
+
+        val bean = BeanConverters.proxySetDeserialize(bytes)!!
+
+        assertEquals(
+            listOf(
+                ProxySetBean.Provider.Single(7L),
+                ProxySetBean.Provider.Group(9L, "^hk"),
+                ProxySetBean.Provider.Members(11L),
+            ),
+            bean.providers,
+        )
     }
 
     @Test

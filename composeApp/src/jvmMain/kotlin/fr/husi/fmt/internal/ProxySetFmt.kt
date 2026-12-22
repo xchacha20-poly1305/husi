@@ -2,6 +2,8 @@ package fr.husi.fmt.internal
 
 import fr.husi.database.ProxyEntity
 import fr.husi.database.SagerDatabase
+import fr.husi.fmt.OutboundRefParameters
+import fr.husi.fmt.OutboundReference
 import fr.husi.fmt.SingBoxConstants
 import fr.husi.fmt.SingBoxOptions
 import fr.husi.ktx.blankAsNull
@@ -9,26 +11,58 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
+data class ResolvedProxySetMember(
+    val entity: ProxyEntity,
+    val parameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
+)
+
+private data class MemberDedupKey(
+    val entityId: Long,
+    val parameters: OutboundRefParameters,
+)
+
+private fun ResolvedProxySetMember.dedupKey(): MemberDedupKey = MemberDedupKey(
+    entityId = entity.id,
+    parameters = parameters.canonicalForDedup(entity),
+)
+
 /**
+ * Resolves every provider into an ordered list of distinct `(entity, parameters)` references,
+ * normalizing WireGuard peer-0 collisions against plain endpoint references.
+ *
+ * @param strict fails on a missing reference or a circular [ProxySetBean.Provider.Members] expansion;
+ * otherwise those are skipped, which suits validating a profile while it is being edited.
+ */
+suspend fun ProxySetBean.resolveMemberReferences(
+    selfId: Long,
+    strict: Boolean = false,
+): List<ResolvedProxySetMember> = collectMemberReferences(listOf(selfId), strict)
+    .distinctBy { it.dedupKey() }
+
+/**
+ * Resolves the distinct [ProxyEntity] targets referenced by this proxy set.
+ *
  * @param strict fails on a missing reference or a circular [ProxySetBean.Provider.Members] expansion;
  * otherwise those are skipped, which suits validating a profile while it is being edited.
  */
 suspend fun ProxySetBean.resolveMembers(
     selfId: Long,
     strict: Boolean = false,
-): List<ProxyEntity> = collectMembers(listOf(selfId), strict).distinctBy { it.id }
+): List<ProxyEntity> = resolveMemberReferences(selfId, strict)
+    .map { it.entity }
+    .distinctBy { it.id }
 
 /**
  * @param expansionPath lists the proxy sets being expanded, ending with this one.
  * Collected groups leave this set out, and expanded sets leave out every set on the path,
  * so `A = Members(B)` works while `B` itself contains `A`.
  */
-private suspend fun ProxySetBean.collectMembers(
+private suspend fun ProxySetBean.collectMemberReferences(
     expansionPath: List<Long>,
     strict: Boolean,
-): List<ProxyEntity> {
+): List<ResolvedProxySetMember> {
     val selfId = expansionPath.last()
-    val members = mutableListOf<ProxyEntity>()
+    val members = mutableListOf<ResolvedProxySetMember>()
     for (provider in providers) {
         when (provider) {
             is ProxySetBean.Provider.Single -> {
@@ -38,11 +72,26 @@ private suspend fun ProxySetBean.collectMembers(
                 if (strict && entities.isEmpty()) {
                     error("Missing proxy reference in proxy set $selfId: ${provider.id}")
                 }
-                members.addAll(entities)
+                for (entity in entities) {
+                    members.add(
+                        ResolvedProxySetMember(
+                            entity = entity,
+                            parameters = if (strict) {
+                                provider.outboundParameters.checkedFor(entity, "Proxy set '${displayName()}'")
+                            } else {
+                                provider.outboundParameters.effectiveFor(entity)
+                            },
+                        ),
+                    )
+                }
             }
 
             is ProxySetBean.Provider.Group -> {
-                members.addAll(provider.collect().filter { it.id != selfId })
+                for (entity in provider.collect()) {
+                    if (entity.id != selfId) {
+                        members.add(ResolvedProxySetMember(entity))
+                    }
+                }
             }
 
             is ProxySetBean.Provider.Members -> {
@@ -65,7 +114,7 @@ private suspend fun ProxySetBean.Provider.Group.collect(): List<ProxyEntity> {
 private suspend fun ProxySetBean.Provider.Members.expand(
     expansionPath: List<Long>,
     strict: Boolean,
-): List<ProxyEntity> {
+): List<ResolvedProxySetMember> {
     if (proxySetID in expansionPath) {
         if (!strict) return emptyList()
         val cycle = (expansionPath.dropWhile { it != proxySetID } + proxySetID)
@@ -81,13 +130,13 @@ private suspend fun ProxySetBean.Provider.Members.expand(
         }
         return emptyList()
     }
-    return target.collectMembers(expansionPath + proxySetID, strict)
-        .filter { it.id !in expansionPath }
+    return target.collectMemberReferences(expansionPath + proxySetID, strict)
+        .filter { it.entity.id !in expansionPath }
 }
 
 fun buildSingBoxOutboundProxySetBean(
     bean: ProxySetBean,
-    outbounds: List<String>,
+    outbounds: List<OutboundReference>,
 ): SingBoxOptions.Outbound {
     return when (bean.management) {
         ProxySetBean.MANAGEMENT_SELECTOR -> SingBoxOptions.Outbound_SelectorOptions().apply {

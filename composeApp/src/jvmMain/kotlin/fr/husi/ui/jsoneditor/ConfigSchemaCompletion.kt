@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.jsoneditor
 
 import kotlinx.serialization.json.JsonArray
@@ -18,6 +20,7 @@ private data class SchemaFrame(
     val schema: JsonObject,
     val isArray: Boolean,
     val start: Int = 0,
+    val startTokenIndex: Int = -1,
     var pendingKey: String? = null,
 )
 
@@ -31,6 +34,14 @@ private data class JsonCursor(
     val enclosingStarts: List<Int> = emptyList(),
     val stringEnd: Int = replaceEnd,
     val isEmptyValue: Boolean = false,
+    val parentSchema: JsonObject? = null,
+    val parentStartTokenIndex: Int = -1,
+    val propertyKey: String? = null,
+)
+
+private data class ObjectMembers(
+    val existingKeys: Set<String>,
+    val siblingTag: String?,
 )
 
 class ConfigSchemaCompleter(
@@ -55,7 +66,7 @@ class ConfigSchemaCompleter(
             return emptyList()
         }
         return if (context.inKey) {
-            keyCompletions(context)
+            keyCompletions(document, context, includeTagReferences)
         } else {
             valueCompletions(context)
         }
@@ -65,25 +76,50 @@ class ConfigSchemaCompleter(
         document: ConfigJsonDocument,
         context: JsonCursor,
     ): List<ConfigSchemaCompletion> {
-        val kinds = variants(context.schema).mapNotNull { it["x-tag-reference"]?.jsonPrimitiveContent() }.toSet()
-        if ("outbound" !in kinds && "dns_server" !in kinds) {
+        val kinds = referenceKindsOf(context.schema)
+        if (REFERENCE_KIND_OUTBOUND in kinds || REFERENCE_KIND_DNS_SERVER in kinds) {
+            val prefix = decodePrefix(context.prefix)
+            val ownTags = context.enclosingStarts.mapNotNullTo(mutableSetOf(), document.tags::get)
+            return document.tags.values.asSequence()
+                .filter { it.referenceKind in kinds && it !in ownTags }
+                .filter { it.value.startsWith(prefix, ignoreCase = true) }
+                .distinctBy { it.value }
+                .map { tag ->
+                    ConfigSchemaCompletion(
+                        label = tag.value,
+                        description = tag.referenceKind,
+                        replacement = JsonPrimitive(tag.value).toString(),
+                        replaceStart = context.replaceStart,
+                        replaceEnd = context.stringEnd,
+                    )
+                }
+                .toList()
+        }
+        return peerReferenceCompletions(document, context)
+    }
+
+    private fun peerReferenceCompletions(
+        document: ConfigJsonDocument,
+        context: JsonCursor,
+    ): List<ConfigSchemaCompletion> {
+        val parentSchema = context.parentSchema ?: return emptyList()
+        if (context.propertyKey != KEY_PEER || !isOutboundReferenceObject(parentSchema)) {
             return emptyList()
         }
-        val prefix = if ('\\' in context.prefix) {
-            decodeJsonString("\"${context.prefix}\"") ?: context.prefix
-        } else {
-            context.prefix
+        val members = scanObjectMembers(document, context.parentStartTokenIndex)
+        val siblingTag = members.siblingTag ?: return emptyList()
+        val outboundInfo = document.outboundsByTag[siblingTag] ?: return emptyList()
+        if (outboundInfo.type != OUTBOUND_TYPE_WIREGUARD || outboundInfo.peerTags.isEmpty()) {
+            return emptyList()
         }
-        val ownTags = context.enclosingStarts.mapNotNullTo(mutableSetOf(), document.tags::get)
-        return document.tags.values.asSequence()
-            .filter { it.referenceKind in kinds && it !in ownTags }
-            .filter { it.value.startsWith(prefix, ignoreCase = true) }
-            .distinctBy { it.value }
-            .map { tag ->
+        val prefix = decodePrefix(context.prefix)
+        return outboundInfo.peerTags.asSequence()
+            .filter { it.startsWith(prefix, ignoreCase = true) }
+            .map { peerTag ->
                 ConfigSchemaCompletion(
-                    label = tag.value,
-                    description = tag.referenceKind,
-                    replacement = JsonPrimitive(tag.value).toString(),
+                    label = peerTag,
+                    description = REFERENCE_KIND_WIREGUARD_PEER,
+                    replacement = JsonPrimitive(peerTag).toString(),
                     replaceStart = context.replaceStart,
                     replaceEnd = context.stringEnd,
                 )
@@ -91,9 +127,22 @@ class ConfigSchemaCompleter(
             .toList()
     }
 
-    private fun keyCompletions(context: JsonCursor): List<ConfigSchemaCompletion> {
-        return propertiesOf(context.schema).mapNotNull { [name, schema] ->
-            if (!name.startsWith(context.prefix, ignoreCase = true)) return@mapNotNull null
+    private fun keyCompletions(
+        document: ConfigJsonDocument,
+        context: JsonCursor,
+        includeTagReferences: Boolean,
+    ): List<ConfigSchemaCompletion> {
+        val isOutboundReference = isOutboundReferenceObject(context.schema)
+        val objectMembers = ifOrNull(isOutboundReference) {
+            scanObjectMembers(
+                document = document,
+                startTokenIndex = context.parentStartTokenIndex,
+                editingKeyStart = context.replaceStart,
+            )
+        }
+        val completions = propertiesOf(context.schema).mapNotNullTo(mutableListOf()) { [name, schema] ->
+            if (objectMembers != null && name in objectMembers.existingKeys) return@mapNotNullTo null
+            if (!name.startsWith(context.prefix, ignoreCase = true)) return@mapNotNullTo null
             val value = scaffold(schema)
             val replacement = "\"$name\": $value"
             ConfigSchemaCompletion(
@@ -105,6 +154,34 @@ class ConfigSchemaCompleter(
                 cursorOffset = cursorOffsetForScaffold(replacement, value),
             )
         }
+        if (includeTagReferences && objectMembers != null) {
+            val parameterKey = outboundReferenceParameterKey(document, objectMembers.siblingTag)
+            if (parameterKey != null
+                && parameterKey !in objectMembers.existingKeys
+                && parameterKey.startsWith(context.prefix, ignoreCase = true)
+            ) {
+                val value = "\"\""
+                val replacement = "\"$parameterKey\": $value"
+                completions += ConfigSchemaCompletion(
+                    label = parameterKey,
+                    description = null,
+                    replacement = replacement,
+                    replaceStart = context.replaceStart,
+                    replaceEnd = context.replaceEnd,
+                    cursorOffset = cursorOffsetForScaffold(replacement, value),
+                )
+            }
+        }
+        return completions
+    }
+
+    private fun outboundReferenceParameterKey(
+        document: ConfigJsonDocument,
+        siblingTag: String?,
+    ): String? = when (siblingTag?.let(document.outboundsByTag::get)?.type) {
+        OUTBOUND_TYPE_WIREGUARD -> KEY_PEER
+        OUTBOUND_TYPE_TAILSCALE -> KEY_EXIT_NODE
+        else -> null
     }
 
     private fun valueCompletions(context: JsonCursor): List<ConfigSchemaCompletion> {
@@ -130,17 +207,19 @@ class ConfigSchemaCompleter(
             return values
         }
 
-        when (typeOf(context.schema)) {
-            "object" -> values += formCompletion(context, "{}", "object", 1)
-            "array" -> values += formCompletion(context, "[]", "array", 1)
+        if (context.isInString) {
+            return values
+        }
 
-            "string" -> if (!context.isInString) {
-                values += formCompletion(context, "\"\"", "string", 1)
-            }
-
-            "boolean" -> {
-                values += ConfigSchemaCompletion("true", null, "true", context.replaceStart)
-                values += ConfigSchemaCompletion("false", null, "false", context.replaceStart)
+        for (type in typesOf(context.schema)) {
+            when (type) {
+                "object" -> values += formCompletion(context, "{}", "object", 1)
+                "array" -> values += formCompletion(context, "[]", "array", 1)
+                "string" -> values += formCompletion(context, "\"\"", "string", 1)
+                "boolean" -> {
+                    values += ConfigSchemaCompletion("true", null, "true", context.replaceStart)
+                    values += ConfigSchemaCompletion("false", null, "false", context.replaceStart)
+                }
             }
         }
         return values
@@ -186,13 +265,15 @@ class ConfigSchemaCompleter(
         val safeCursor = cursor.coerceIn(0, text.length)
         var nextToken: ConfigJsonToken? = null
 
-        for (token in document.tokens) {
+        for (tokenIndex in document.tokens.indices) {
+            val token = document.tokens[tokenIndex]
             if (token.start >= safeCursor) {
                 nextToken = token
                 break
             }
             if (token.type.isStringLiteral) {
-                val stringIsKey = !frames.last().isArray &&
+                val frame = frames.last()
+                val stringIsKey = !frame.isArray &&
                     previousMeaningful(text, token.start - 1) in setOf('{', ',')
                 val isClosed = token.isTerminated
                 val isInside = if (isClosed) safeCursor < token.end else safeCursor <= token.end
@@ -202,7 +283,7 @@ class ConfigSchemaCompleter(
                         if (isClosed) token.end - 1 else token.end,
                     )
                     val prefix = text.substring(contentStart, contentEnd)
-                    val schema = if (stringIsKey) frames.last().schema else valueSchema(frames.last())
+                    val schema = if (stringIsKey) frame.schema else valueSchema(frame)
                     val replaceEnd = if (safeCursor < text.length && text[safeCursor] == '"') {
                         safeCursor + 1
                     } else {
@@ -217,6 +298,9 @@ class ConfigSchemaCompleter(
                         replaceEnd = replaceEnd,
                         enclosingStarts = frames.map { it.start },
                         stringEnd = token.end,
+                        parentSchema = ifOrNull(!frame.isArray) { frame.schema },
+                        parentStartTokenIndex = if (frame.isArray) -1 else frame.startTokenIndex,
+                        propertyKey = ifOrNull(!stringIsKey && !frame.isArray) { frame.pendingKey },
                     )
                 }
                 val contentEnd = token.end - if (isClosed) 1 else 0
@@ -238,6 +322,7 @@ class ConfigSchemaCompleter(
 
                 '{', '[' -> {
                     if (previousMeaningful(text, token.start - 1) == null) {
+                        frames[0] = SchemaFrame(root, isArray = false, start = token.start, startTokenIndex = tokenIndex)
                         continue
                     }
                     val parent = frames.last()
@@ -246,7 +331,12 @@ class ConfigSchemaCompleter(
                     } else {
                         parent.pendingKey?.let { key -> propertyOf(parent.schema, key) }
                     } ?: JsonObject(emptyMap())
-                    frames += SchemaFrame(childSchema, isArray = text[token.start] == '[', start = token.start)
+                    frames += SchemaFrame(
+                        schema = childSchema,
+                        isArray = text[token.start] == '[',
+                        start = token.start,
+                        startTokenIndex = tokenIndex,
+                    )
                 }
 
                 '}', ']' -> if (frames.size > 1) {
@@ -280,13 +370,83 @@ class ConfigSchemaCompleter(
             replaceEnd = safeCursor,
             enclosingStarts = frames.map { it.start },
             isEmptyValue = startsValue && endsEmptyValue,
+            parentSchema = ifOrNull(!frame.isArray) { frame.schema },
+            parentStartTokenIndex = if (frame.isArray) -1 else frame.startTokenIndex,
+            propertyKey = ifOrNull(expectsValue && !frame.isArray) { frame.pendingKey },
         )
+    }
+
+    private fun scanObjectMembers(
+        document: ConfigJsonDocument,
+        startTokenIndex: Int,
+        editingKeyStart: Int = -1,
+    ): ObjectMembers {
+        if (startTokenIndex < 0) {
+            return ObjectMembers(emptySet(), null)
+        }
+        val tokens = document.tokens
+        val text = document.text
+        val existingKeys = mutableSetOf<String>()
+        var siblingTag: String? = null
+        var depth = 0
+        var index = startTokenIndex + 1
+        while (index < tokens.size) {
+            val token = tokens[index]
+            if (token.type == ConfigJsonTokenType.PUNCTUATION) {
+                when (text[token.start]) {
+                    '{', '[' -> depth++
+                    '}', ']' -> {
+                        if (depth == 0) break
+                        depth--
+                    }
+                }
+            } else if (depth == 0 && token.type == ConfigJsonTokenType.OBJECT_KEY) {
+                val key = document.stringValue(token)
+                if (key != null) {
+                    if (token.start != editingKeyStart) {
+                        existingKeys += key
+                    }
+                    if (key == KEY_TAG) {
+                        val colon = tokens.getOrNull(index + 1)
+                        val valueToken = tokens.getOrNull(index + 2)
+                        if (colon?.type == ConfigJsonTokenType.PUNCTUATION
+                            && text[colon.start] == ':'
+                            && valueToken != null
+                        ) {
+                            siblingTag = document.stringValue(valueToken)?.takeIf { it.isNotEmpty() }
+                        }
+                    }
+                }
+            }
+            index++
+        }
+        return ObjectMembers(existingKeys = existingKeys, siblingTag = siblingTag)
     }
 
     private fun valueSchema(frame: SchemaFrame): JsonObject = if (frame.isArray) {
         itemsOf(frame.schema) ?: JsonObject(emptyMap())
     } else {
-        frame.pendingKey?.let { key -> propertyOf(frame.schema, key) } ?: JsonObject(emptyMap())
+        val key = frame.pendingKey
+        val property = key?.let { propertyOf(frame.schema, it) }
+        when {
+            property != null -> property
+            key in outboundReferenceParameterKeys && isOutboundReferenceObject(frame.schema) -> stringTypeSchema
+            else -> JsonObject(emptyMap())
+        }
+    }
+
+    private fun referenceKindsOf(schema: JsonObject): Set<String> = variants(schema)
+        .mapNotNullTo(mutableSetOf()) { it[KEY_TAG_REFERENCE]?.jsonPrimitiveContent() }
+
+    private fun isOutboundReferenceObject(schema: JsonObject): Boolean {
+        val tagSchema = propertyOf(schema, KEY_TAG) ?: return false
+        return REFERENCE_KIND_OUTBOUND in referenceKindsOf(tagSchema)
+    }
+
+    private fun decodePrefix(prefix: String): String = if ('\\' in prefix) {
+        decodeJsonString("\"$prefix\"") ?: prefix
+    } else {
+        prefix
     }
 
     private fun propertiesOf(schema: JsonObject): Map<String, JsonObject> = variants(schema)
@@ -311,9 +471,11 @@ class ConfigSchemaCompleter(
         return schemas.takeIf { it.isNotEmpty() }?.let(::combine)
     }
 
-    private fun typeOf(schema: JsonObject): String? = variants(schema).firstNotNullOfOrNull {
-        it["type"]?.jsonPrimitiveContent()
-    }
+    private fun typeOf(schema: JsonObject): String? = typesOf(schema).firstOrNull()
+
+    private fun typesOf(schema: JsonObject): List<String> = variants(schema)
+        .mapNotNull { it["type"]?.jsonPrimitiveContent() }
+        .distinct()
 
     private fun variants(
         schema: JsonObject,
@@ -390,6 +552,12 @@ class ConfigSchemaCompleter(
     private fun JsonElement.jsonPrimitiveContent(): String? = (this as? JsonPrimitive)?.content
 }
 
+private const val KEY_PEER = "peer"
+private const val KEY_EXIT_NODE = "exit_node"
+private const val KEY_TAG_REFERENCE = "x-tag-reference"
+
+private val outboundReferenceParameterKeys = setOf(KEY_PEER, KEY_EXIT_NODE)
+private val stringTypeSchema = JsonObject(mapOf("type" to JsonPrimitive("string")))
 private val schemaCompositionKeys = setOf("allOf", "anyOf", "oneOf")
 private val emptyValueTerminators = setOf(',', '}', ']')
 

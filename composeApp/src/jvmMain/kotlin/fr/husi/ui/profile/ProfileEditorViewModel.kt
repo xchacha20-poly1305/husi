@@ -113,10 +113,11 @@ internal abstract class ProfileEditorViewModel<T : AbstractBean> : ViewModel() {
         }
     }
 
-    open fun validateBeforeSave(): Boolean = true
+    open suspend fun validateBeforeSave(): Boolean = true
 
-    fun trySave(): Boolean {
-        if (!validateBeforeSave()) return false
+    suspend fun trySave(): Boolean {
+        val state = uiState.value
+        if (!validateBeforeSave() || state != uiState.value) return false
         save()
         return true
     }

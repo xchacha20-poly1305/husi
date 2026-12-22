@@ -213,6 +213,7 @@ class Room3CompatibilityTest {
                 assertEquals(SingBoxConstants.TLS_FRAGMENT_RECORD, rules.getValue(2L).tlsFragment)
                 assertEquals("", rules.getValue(3L).tlsFragment)
                 assertEquals(false, rules.getValue(1L).resolveRouteOnly)
+                assertEquals("", rules.getValue(1L).outboundParameters)
 
                 val resolveRuleId = database.rulesDao().createRule(
                     RuleEntity(
@@ -220,9 +221,12 @@ class Room3CompatibilityTest {
                         enabled = true,
                         action = SingBoxConstants.ACTION_RESOLVE,
                         resolveRouteOnly = true,
+                        outboundParameters = """{"peer":"jp"}""",
                     ),
                 )
-                assertTrue(assertNotNull(database.rulesDao().getById(resolveRuleId)).resolveRouteOnly)
+                val storedRule = assertNotNull(database.rulesDao().getById(resolveRuleId))
+                assertTrue(storedRule.resolveRouteOnly)
+                assertEquals("""{"peer":"jp"}""", storedRule.outboundParameters)
 
                 val group = ProxyGroup(name = "sstp-group")
                 group.id = database.groupDao().createGroup(group)

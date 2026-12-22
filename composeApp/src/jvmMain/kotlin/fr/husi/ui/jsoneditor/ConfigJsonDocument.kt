@@ -32,7 +32,11 @@ class ConfigJsonDocument private constructor(
 
     val lineCount: Int get() = lineStarts.size
 
-    internal val tags by lazy { indexConfigTags(this) }
+    internal val tagIndex by lazy { indexConfigTags(this) }
+
+    internal val tags: Map<Int, ConfigTag> get() = tagIndex.tags
+
+    internal val outboundsByTag: Map<String, ConfigOutboundInfo> get() = tagIndex.outboundsByTag
 
     internal fun stringValue(token: ConfigJsonToken): String? {
         if (!token.type.isStringLiteral || !token.isTerminated) {

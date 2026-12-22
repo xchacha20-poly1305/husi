@@ -7,6 +7,7 @@ import (
 	"unicode"
 
 	"github.com/sagernet/sing-box/option"
+	"github.com/sagernet/sing/common"
 	F "github.com/sagernet/sing/common/format"
 	"github.com/sagernet/sing/common/x/collections"
 
@@ -153,8 +154,7 @@ func buildContentWithSeen(valueType reflect.Type, seen set.Set[string]) []byte {
 	builder := bytes.NewBuffer(nil)
 
 	for field := range valueType.Fields() {
-		tag := field.Tag.Get("json")
-		tag = strings.TrimSuffix(tag, ",omitempty")
+		tag := common.SubstringBefore(field.Tag.Get("json"), ",")
 
 		switch tag {
 		case "-":

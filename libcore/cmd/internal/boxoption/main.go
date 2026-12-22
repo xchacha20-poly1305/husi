@@ -93,6 +93,7 @@ var boxList = []any{
 	option.HeadlessRule{},
 
 	// Shared
+	option.DialerOptions{},
 	option.UDPOverTCPOptions{},
 	option.OutboundMultiplexOptions{},
 	option.BrutalOptions{},

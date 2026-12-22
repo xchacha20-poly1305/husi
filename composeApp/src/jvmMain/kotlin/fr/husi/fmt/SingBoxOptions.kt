@@ -185,7 +185,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -436,7 +436,7 @@ object SingBoxOptions {
         var external_ui_download_url: String? = null
 
         @JvmField
-        var external_ui_download_detour: String? = null
+        var external_ui_download_detour: OutboundReference? = null
 
         @JvmField
         var secret: String? = null
@@ -541,7 +541,7 @@ object SingBoxOptions {
 
         @SerialName("final")
         @JvmField
-        var final_: String? = null
+        var final_: OutboundReference? = null
 
         @JvmField
         var find_process: Boolean? = null
@@ -686,6 +686,78 @@ object SingBoxOptions {
 
         @JvmField
         var rules: MutableList<HeadlessRule>? = null
+
+    }
+
+    @KxsSerializable
+    open class DialerOptions : SingBoxOption() {
+
+        @JvmField
+        var detour: OutboundReference? = null
+
+        // Generate note: nested type AbstractDialerOptions
+        @JvmField
+        var bind_interface: String? = null
+
+        @JvmField
+        var inet4_bind_address: String? = null
+
+        @JvmField
+        var inet6_bind_address: String? = null
+
+        @JvmField
+        var bind_address_no_port: Boolean? = null
+
+        @JvmField
+        var protect_path: String? = null
+
+        @JvmField
+        var routing_mark: Int? = null
+
+        @JvmField
+        var reuse_addr: Boolean? = null
+
+        @JvmField
+        var netns: String? = null
+
+        @JvmField
+        var connect_timeout: String? = null
+
+        @JvmField
+        var tcp_fast_open: Boolean? = null
+
+        @JvmField
+        var tcp_multi_path: Boolean? = null
+
+        @JvmField
+        var disable_tcp_keep_alive: Boolean? = null
+
+        @JvmField
+        var tcp_keep_alive: String? = null
+
+        @JvmField
+        var tcp_keep_alive_interval: String? = null
+
+        @JvmField
+        var udp_fragment: Boolean? = null
+
+        @JvmField
+        var domain_resolver: DomainResolveOptions? = null
+
+        @JvmField
+        var network_strategy: String? = null
+
+        @JvmField
+        var network_type: MutableList<String>? = null
+
+        @JvmField
+        var fallback_network_type: MutableList<String>? = null
+
+        @JvmField
+        var fallback_delay: String? = null
+
+        @JvmField
+        var domain_strategy: String? = null
 
     }
 
@@ -1014,6 +1086,9 @@ object SingBoxOptions {
 
     @KxsSerializable
     open class WireGuardPeer : SingBoxOption() {
+
+        @JvmField
+        var tag: String? = null
 
         @JvmField
         var address: String? = null
@@ -1485,7 +1560,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -1605,7 +1680,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -1866,7 +1941,7 @@ object SingBoxOptions {
         var action: String? = null
 
         @JvmField
-        var outbound: String? = null
+        var outbound: OutboundReference? = null
 
         // Generate note: nested type RawRouteOptionsActionOptions
         @JvmField
@@ -1956,7 +2031,7 @@ object SingBoxOptions {
         var action: String? = null
 
         @JvmField
-        var outbound: String? = null
+        var outbound: OutboundReference? = null
 
         // Generate note: nested type RawRouteOptionsActionOptions
         @JvmField
@@ -2366,7 +2441,7 @@ object SingBoxOptions {
         var update_interval: String? = null
 
         @JvmField
-        var download_detour: String? = null
+        var download_detour: OutboundReference? = null
 
     }
 
@@ -2807,7 +2882,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -2889,7 +2964,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -2990,7 +3065,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -3079,11 +3154,11 @@ object SingBoxOptions {
     open class Outbound_SelectorOptions : Outbound() {
 
         @JvmField
-        var outbounds: MutableList<String>? = null
+        var outbounds: MutableList<OutboundReference>? = null
 
         @SerialName("default")
         @JvmField
-        var default_: String? = null
+        var default_: OutboundReference? = null
 
         @JvmField
         var interrupt_exist_connections: Boolean? = null
@@ -3094,7 +3169,7 @@ object SingBoxOptions {
     open class Outbound_URLTestOptions : Outbound() {
 
         @JvmField
-        var outbounds: MutableList<String>? = null
+        var outbounds: MutableList<OutboundReference>? = null
 
         @JvmField
         var url: String? = null
@@ -3118,7 +3193,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -3213,7 +3288,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -3319,7 +3394,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -3432,7 +3507,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -3528,7 +3603,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -3675,7 +3750,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -3819,7 +3894,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -3952,7 +4027,7 @@ object SingBoxOptions {
         // Generate note: nested type VLESSOutboundOptions
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -4057,7 +4132,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -4168,7 +4243,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -4267,7 +4342,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -4360,7 +4435,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -4478,7 +4553,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -4584,7 +4659,7 @@ object SingBoxOptions {
         // Generate note: nested type AbstractSnellOutboundOptions
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -4712,7 +4787,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -4801,7 +4876,7 @@ object SingBoxOptions {
     open class Outbound_BalancerOptions : Outbound() {
 
         @JvmField
-        var outbounds: MutableList<String>? = null
+        var outbounds: MutableList<OutboundReference>? = null
 
         @JvmField
         var interval: String? = null
@@ -4852,7 +4927,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -4925,7 +5000,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -5127,7 +5202,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -5379,7 +5454,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -5525,7 +5600,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -5625,6 +5700,21 @@ object SingBoxOptions {
         var advertise_tags: MutableList<String>? = null
 
         @JvmField
+        var derp_dialer: DialerOptions? = null
+
+        @JvmField
+        var derp_region: Int? = null
+
+        @JvmField
+        var derp_servers: MutableList<TailcatDERPServer>? = null
+
+        @JvmField
+        var disable_control_derp_servers: Boolean? = null
+
+        @JvmField
+        var wireguard_dialer: DialerOptions? = null
+
+        @JvmField
         var listen_port: Int? = null
 
         @JvmField
@@ -5661,7 +5751,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -5833,7 +5923,7 @@ object SingBoxOptions {
 
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -6154,7 +6244,7 @@ object SingBoxOptions {
         // Generate note: nested type RawLocalDNSServerOptions
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -6234,7 +6324,7 @@ object SingBoxOptions {
         // Generate note: nested type RawLocalDNSServerOptions
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -6316,7 +6406,7 @@ object SingBoxOptions {
         // Generate note: nested type RawLocalDNSServerOptions
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -6403,7 +6493,7 @@ object SingBoxOptions {
         // Generate note: nested type RawLocalDNSServerOptions
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField
@@ -6509,7 +6599,7 @@ object SingBoxOptions {
         // Generate note: nested type RawLocalDNSServerOptions
         // Generate note: nested type DialerOptions
         @JvmField
-        var detour: String? = null
+        var detour: OutboundReference? = null
 
         // Generate note: nested type AbstractDialerOptions
         @JvmField

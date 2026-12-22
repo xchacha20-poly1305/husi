@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -75,8 +76,10 @@ import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
 import fr.husi.compose.theme.HusiScrollbarDefaults
 import fr.husi.compose.withNavigation
+import fr.husi.database.ProxyEntity
 import fr.husi.database.RuleEntity
 import fr.husi.database.SagerDatabase
+import fr.husi.fmt.OutboundRefParameters
 import fr.husi.fmt.RuleItem
 import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.blankAsNull
@@ -114,6 +117,7 @@ import fr.husi.resources.fiber_smart_record
 import fr.husi.resources.fingerprint
 import fr.husi.resources.home
 import fr.husi.resources.hourglass_top
+import fr.husi.resources.label
 import fr.husi.resources.layers
 import fr.husi.resources.local_airport
 import fr.husi.resources.local_bar
@@ -130,7 +134,9 @@ import fr.husi.resources.no_changes
 import fr.husi.resources.no_changes_notice
 import fr.husi.resources.not_set
 import fr.husi.resources.ok
+import fr.husi.resources.outbond
 import fr.husi.resources.outbound
+import fr.husi.resources.outbound_default
 import fr.husi.resources.override_address
 import fr.husi.resources.override_port
 import fr.husi.resources.package_name_regex
@@ -151,6 +157,7 @@ import fr.husi.resources.settings
 import fr.husi.resources.shuffle
 import fr.husi.resources.sniff
 import fr.husi.resources.sniff_timeout
+import fr.husi.resources.tailscale_exit_node
 import fr.husi.resources.timelapse
 import fr.husi.resources.timer
 import fr.husi.resources.tls_fragment
@@ -162,10 +169,13 @@ import fr.husi.resources.warning
 import fr.husi.resources.warning_amber
 import fr.husi.resources.wifi
 import fr.husi.resources.wifi_find
+import fr.husi.resources.wireguard_peer
 import fr.husi.ui.jsoneditor.ConfigSchema
 import fr.husi.ui.profile.tlsFragmentMethodLabel
 import fr.husi.ui.profile.tlsFragmentMethods
 import fr.husi.ui.profile.tlsSpoofMethod
+import fr.husi.ui.profile.wireGuardPeerOptions
+import fr.husi.ui.profile.wireGuardPeerTags
 import fr.husi.ui.tools.RuleSetMatchDialog
 import io.github.oikvpqya.compose.fastscroller.rememberScrollbarAdapter
 import io.github.vinceglb.filekit.PlatformFile
@@ -174,9 +184,9 @@ import io.github.vinceglb.filekit.isRegularFile
 import io.github.vinceglb.filekit.nameWithoutExtension
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import me.zhanghai.compose.preference.ListPreferenceType
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 
@@ -824,38 +834,12 @@ private fun RouteSettings(
                         PreferenceCategory(text = { Text(stringResource(Res.string.menu_route)) })
                     }
                     preferenceGroup {
-                        ListPreference(
-                            value = uiState.outbound,
-                            onValueChange = {
-                                when (it) {
-                                    RuleEntity.OUTBOUND_PROXY,
-                                    RuleEntity.OUTBOUND_DIRECT,
-                                    RuleEntity.OUTBOUND_BLOCK,
-                                    RuleEntity.OUTBOUND_BRIDGE,
-                                        -> viewModel.setOutbound(it)
-
-                                    else -> onSelectOutboundProfile(uiState.outbound)
-                                }
-                            },
-                            values = outbounds,
-                            title = { Text(stringResource(Res.string.outbound)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.router,
-                                    color = IconMaskColors.IconLightBlue,
-                                )
-                            },
-                            summary = {
-                                val text = builtinOutboundName(uiState.outbound)?.let { stringResource(it) }
-                                    ?: runBlocking { SagerDatabase.proxyDao.getById(uiState.outbound) }?.displayName()
-                                    ?: stringResource(Res.string.not_set)
-                                Text(text)
-                            },
-                            type = ListPreferenceType.DROPDOWN_MENU,
-                            valueToText = {
-                                val id = builtinOutboundName(it) ?: Res.string.select_profile
-                                AnnotatedString(stringResource(id))
-                            },
+                        RouteOutboundPreferences(
+                            uiState = uiState,
+                            outbounds = outbounds,
+                            outboundTitle = Res.string.outbound,
+                            viewModel = viewModel,
+                            onSelectOutboundProfile = onSelectOutboundProfile,
                         )
                     }
                 }
@@ -865,38 +849,12 @@ private fun RouteSettings(
                         PreferenceCategory(text = { Text(SingBoxConstants.ACTION_BYPASS) })
                     }
                     preferenceGroup {
-                        ListPreference(
-                            value = uiState.outbound,
-                            onValueChange = {
-                                when (it) {
-                                    RuleEntity.OUTBOUND_PROXY,
-                                    RuleEntity.OUTBOUND_DIRECT,
-                                    RuleEntity.OUTBOUND_BLOCK,
-                                    RuleEntity.OUTBOUND_BRIDGE,
-                                        -> viewModel.setOutbound(it)
-
-                                    else -> onSelectOutboundProfile(uiState.outbound)
-                                }
-                            },
-                            values = outbounds,
-                            title = { Text(stringResource(Res.string.fallback_outbound)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.router,
-                                    color = IconMaskColors.IconLightBlue,
-                                )
-                            },
-                            summary = {
-                                val text = builtinOutboundName(uiState.outbound)?.let { stringResource(it) }
-                                    ?: runBlocking { SagerDatabase.proxyDao.getById(uiState.outbound) }?.displayName()
-                                    ?: stringResource(Res.string.not_set)
-                                Text(text)
-                            },
-                            type = ListPreferenceType.DROPDOWN_MENU,
-                            valueToText = {
-                                val id = builtinOutboundName(it) ?: Res.string.select_profile
-                                AnnotatedString(stringResource(id))
-                            },
+                        RouteOutboundPreferences(
+                            uiState = uiState,
+                            outbounds = outbounds,
+                            outboundTitle = Res.string.fallback_outbound,
+                            viewModel = viewModel,
+                            onSelectOutboundProfile = onSelectOutboundProfile,
                         )
                     }
                 }
@@ -1341,6 +1299,122 @@ private fun RuleSetAutoCompleteTextField(
         RuleSetMatchDialog(
             onDismissRequest = { showRuleSetMatchDialog = false },
         )
+    }
+}
+
+@Composable
+private fun RouteOutboundPreferences(
+    uiState: RouteSettingsUiState,
+    outbounds: List<Long>,
+    outboundTitle: StringResource,
+    viewModel: RouteSettingsViewModel,
+    onSelectOutboundProfile: (Long) -> Unit,
+) {
+    val selectedProfile by produceState<ProxyEntity?>(
+        initialValue = null,
+        key1 = uiState.outbound,
+    ) {
+        value = ifOrNull(uiState.outbound > 0L) {
+            withContext(Dispatchers.IO) {
+                SagerDatabase.proxyDao.getById(uiState.outbound)
+            }
+        }
+    }
+
+    ListPreference(
+        value = uiState.outbound,
+        onValueChange = {
+            when (it) {
+                RuleEntity.OUTBOUND_PROXY,
+                RuleEntity.OUTBOUND_DIRECT,
+                RuleEntity.OUTBOUND_BLOCK,
+                RuleEntity.OUTBOUND_BRIDGE,
+                    -> viewModel.setOutbound(it)
+
+                else -> onSelectOutboundProfile(uiState.outbound)
+            }
+        },
+        values = outbounds,
+        title = { Text(stringResource(outboundTitle)) },
+        icon = {
+            MaskedIcon(
+                Res.drawable.router,
+                color = IconMaskColors.IconLightBlue,
+            )
+        },
+        summary = {
+            val text = builtinOutboundName(uiState.outbound)?.let { stringResource(it) }
+                ?: selectedProfile?.displayName()
+                ?: stringResource(Res.string.not_set)
+            Text(text)
+        },
+        type = ListPreferenceType.DROPDOWN_MENU,
+        valueToText = {
+            val id = builtinOutboundName(it) ?: Res.string.select_profile
+            AnnotatedString(stringResource(id))
+        },
+    )
+
+    val profile = selectedProfile ?: return
+    val defaultLabel = stringResource(Res.string.outbound_default)
+    when (profile.type) {
+        ProxyEntity.TYPE_WG -> {
+            val currentPeer = uiState.outboundParameters.peer
+            if (profile.wireGuardPeerTags().isNotEmpty() || currentPeer.isNotEmpty()) {
+                val peerOptions = remember(profile, currentPeer) {
+                    profile.wireGuardPeerOptions(currentPeer)
+                }
+                ListPreference(
+                    value = currentPeer,
+                    onValueChange = { peer ->
+                        viewModel.setOutboundParameters(
+                            if (peer.isBlank()) {
+                                OutboundRefParameters.EMPTY
+                            } else {
+                                OutboundRefParameters(peer = peer)
+                            },
+                        )
+                    },
+                    values = peerOptions,
+                    title = { Text(stringResource(Res.string.wireguard_peer)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.label,
+                            color = IconMaskColors.IconLavender,
+                        )
+                    },
+                    summary = { Text(currentPeer.ifEmpty { defaultLabel }) },
+                    type = ListPreferenceType.DROPDOWN_MENU,
+                    valueToText = { AnnotatedString(it.ifEmpty { defaultLabel }) },
+                )
+            }
+        }
+
+        ProxyEntity.TYPE_TAILSCALE -> {
+            val currentExitNode = uiState.outboundParameters.exitNode
+            TextFieldPreference(
+                value = currentExitNode,
+                onValueChange = { node ->
+                    viewModel.setOutboundParameters(
+                        if (node.isBlank()) {
+                            OutboundRefParameters.EMPTY
+                        } else {
+                            OutboundRefParameters(exitNode = node)
+                        },
+                    )
+                },
+                title = { Text(stringResource(Res.string.tailscale_exit_node)) },
+                textToValue = { it.trim() },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.outbond,
+                        color = IconMaskColors.IconLightGreen,
+                    )
+                },
+                summary = { Text(currentExitNode.ifEmpty { defaultLabel }) },
+                valueToText = { it },
+            )
+        }
     }
 }
 

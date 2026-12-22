@@ -2,7 +2,6 @@ package fr.husi.ui.profile
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
-import androidx.lifecycle.viewModelScope
 import com.ernestoyaquello.dragdropswipelazycolumn.OrderedItem
 import fr.husi.fmt.wireguard.WireGuardBean
 import fr.husi.fmt.wireguard.WireGuardPeer
@@ -10,6 +9,9 @@ import fr.husi.ktx.applyDefaultValues
 import fr.husi.resources.Res
 import fr.husi.resources.can_not_be_empty
 import fr.husi.resources.peers
+import fr.husi.resources.wireguard_duplicate_peer_tag
+import fr.husi.resources.wireguard_peer_in_use
+import fr.husi.resources.wireguard_peer_tag
 import fr.husi.ui.StringOrRes
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -17,7 +19,6 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 @Immutable
 internal data class WireGuardPeerListItem(
@@ -80,7 +81,7 @@ internal class WireGuardSettingsViewModel : ProfileEditorViewModel<WireGuardBean
         privateKey = state.privateKey
         mtu = state.mtu
         listenPort = state.listenPort
-        peers = state.peers.map { it.peer.copy() }.toMutableList()
+        peers = state.peers.map { it.peer.copy(tag = it.peer.tag.trim()) }.toMutableList()
         val singlePeer = peers.singleOrNull()
         if (singlePeer != null) {
             serverAddress = singlePeer.address
@@ -91,17 +92,36 @@ internal class WireGuardSettingsViewModel : ProfileEditorViewModel<WireGuardBean
         }
     }
 
-    override fun validateBeforeSave(): Boolean {
-        if (uiState.value.peers.isEmpty()) {
-            viewModelScope.launch {
-                emitAlert(
-                    title = StringOrRes.Res(Res.string.peers),
-                    message = StringOrRes.Res(Res.string.can_not_be_empty),
-                )
-            }
+    override suspend fun validateBeforeSave(): Boolean {
+        val peers = uiState.value.peers
+        if (peers.isEmpty()) {
+            emitAlert(
+                title = StringOrRes.Res(Res.string.peers),
+                message = StringOrRes.Res(Res.string.can_not_be_empty),
+            )
             return false
         }
-        return true
+        val seenTags = HashSet<String>()
+        for (item in peers) {
+            val tag = item.peer.tag.trim()
+            if (tag.isEmpty()) continue
+            if (!seenTags.add(tag)) {
+                emitAlert(
+                    title = StringOrRes.Res(Res.string.wireguard_peer_tag),
+                    message = StringOrRes.ResWithParams(Res.string.wireguard_duplicate_peer_tag, tag),
+                )
+                return false
+            }
+        }
+        if (isNew) return true
+        val removed = bean.peers.map { it.tag.trim() }.filter { it.isNotEmpty() }.toSet() - seenTags
+        if (removed.isEmpty()) return true
+        val [tag, owner] = findWireGuardPeerReference(editingId, removed) ?: return true
+        emitAlert(
+            title = StringOrRes.Res(Res.string.wireguard_peer_tag),
+            message = StringOrRes.ResWithParams(Res.string.wireguard_peer_in_use, tag, owner),
+        )
+        return false
     }
 
     override fun setCustomConfig(config: String) {
@@ -135,16 +155,17 @@ internal class WireGuardSettingsViewModel : ProfileEditorViewModel<WireGuardBean
     fun onPeerEdited(peer: WireGuardPeer) {
         val targetIndex = editingPeerIndex
         editingPeerIndex = -1
+        val normalized = peer.copy(tag = peer.tag.trim())
         uiState.update { state ->
             val updated = state.peers.toMutableList()
             if (targetIndex in updated.indices) {
                 val existing = updated[targetIndex]
-                updated[targetIndex] = existing.copy(peer = peer.copy())
+                updated[targetIndex] = existing.copy(peer = normalized)
             } else {
                 updated.add(
                     WireGuardPeerListItem(
                         id = nextPeerItemId++,
-                        peer = peer.copy(),
+                        peer = normalized,
                     ),
                 )
             }

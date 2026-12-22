@@ -102,7 +102,7 @@ open class MyRouteOptions : SingBoxOption() {
 
     @SerialName("final")
     @JvmField
-    var final_: String? = null
+    var final_: OutboundReference? = null
 
     @JvmField
     var find_process: Boolean? = null
@@ -159,7 +159,7 @@ data class MyRouteOptionsKxs(
     val rules: List<JsonObject>? = null,
     val rule_set: List<JsonObject>? = null,
     @SerialName("final")
-    val final_: String? = null,
+    val final_: OutboundReference? = null,
     val find_process: Boolean? = null,
     val auto_detect_interface: Boolean? = null,
     val override_android_vpn: Boolean? = null,

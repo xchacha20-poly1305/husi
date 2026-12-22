@@ -18,6 +18,7 @@ data class WireGuardPeer(
     var preSharedKey: String = "",
     var reserved: String = "",
     var persistentKeepaliveInterval: Int = 0,
+    var tag: String = "",
 ) {
     fun displayAddress(): String {
         return if (address.isNotBlank()) joinAddress(address, port) else ""
@@ -28,7 +29,6 @@ data class WireGuardPeer(
 class WireGuardBean : AbstractBean() {
 
     companion object {
-        private const val SERIALIZE_VERSION = 3
         private const val DEFAULT_MTU = 1420
         private const val FALLBACK_SERVER_ADDRESS = "127.0.0.1"
 
@@ -86,7 +86,7 @@ class WireGuardBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(SERIALIZE_VERSION)
+        output.writeInt(4)
         super.serialize(output)
         output.writeString(localAddress)
         output.writeString(privateKey)
@@ -100,6 +100,7 @@ class WireGuardBean : AbstractBean() {
             output.writeString(peer.preSharedKey)
             output.writeString(peer.reserved)
             output.writeInt(peer.persistentKeepaliveInterval)
+            output.writeString(peer.tag)
         }
     }
 
@@ -120,6 +121,11 @@ class WireGuardBean : AbstractBean() {
                     preSharedKey = input.readString(),
                     reserved = input.readString(),
                     persistentKeepaliveInterval = input.readInt(),
+                    tag = if (version >= 4) {
+                        input.readString()
+                    } else {
+                        ""
+                    },
                 )
             }
         } else {

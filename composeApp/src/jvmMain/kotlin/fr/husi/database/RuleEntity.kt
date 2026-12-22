@@ -48,6 +48,7 @@ data class RuleEntity(
 
     // action: route
     var outbound: Long = 0,
+    @ColumnInfo(defaultValue = "") var outboundParameters: String = "",
 
     // action: route-options
     @ColumnInfo(defaultValue = "") var overrideAddress: String = "",

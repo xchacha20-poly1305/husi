@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import fr.husi.database.ProfileManager
 import fr.husi.database.RuleEntity
 import fr.husi.database.SagerDatabase
+import fr.husi.fmt.OutboundRefParameters
 import fr.husi.fmt.SingBoxConstants
 import fr.husi.ktx.runOnIoDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +59,7 @@ data class RouteSettingsUiState(
     val sniffers: Set<String> = emptySet(),
 
     val outbound: Long = RuleEntity.OUTBOUND_PROXY,
+    val outboundParameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
     val packages: Set<String> = emptySet(),
     val packageNameRegex: String = "",
 
@@ -163,6 +165,7 @@ internal class RouteSettingsViewModel(
                 dnsOnly = entity.dnsOnly,
 
                 outbound = entity.outbound,
+                outboundParameters = OutboundRefParameters.parse(entity.outboundParameters),
                 packages = entity.packages,
                 packageNameRegex = entity.packageNameRegex,
 
@@ -213,6 +216,7 @@ internal class RouteSettingsViewModel(
         dnsOnly = state.dnsOnly
 
         outbound = state.outbound
+        outboundParameters = state.outboundParameters.toJsonString()
         packages = state.packages
         packageNameRegex = state.packageNameRegex
 
@@ -452,7 +456,22 @@ internal class RouteSettingsViewModel(
 
     fun setOutbound(outbound: Long) {
         viewModelScope.launch {
-            uiState.update { it.copy(outbound = outbound) }
+            uiState.update { state ->
+                if (state.outbound == outbound) {
+                    state
+                } else {
+                    state.copy(
+                        outbound = outbound,
+                        outboundParameters = OutboundRefParameters.EMPTY,
+                    )
+                }
+            }
+        }
+    }
+
+    fun setOutboundParameters(parameters: OutboundRefParameters) {
+        viewModelScope.launch {
+            uiState.update { it.copy(outboundParameters = parameters) }
         }
     }
 

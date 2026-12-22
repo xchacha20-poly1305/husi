@@ -8,6 +8,7 @@ import fr.husi.database.ProfileManager
 import fr.husi.database.ProxyEntity
 import fr.husi.database.ProxyGroup
 import fr.husi.database.SagerDatabase
+import fr.husi.fmt.OutboundRefParameters
 import fr.husi.fmt.internal.ProxySetBean
 import fr.husi.fmt.internal.resolveMembers
 import fr.husi.ktx.applyDefaultValues
@@ -37,8 +38,12 @@ internal sealed interface ProviderUiItem {
 
     fun toProvider(): ProxySetBean.Provider
 
-    data class Profile(override val key: Long, val entity: ProxyEntity) : ProviderUiItem {
-        override fun toProvider() = ProxySetBean.Provider.Single(entity.id)
+    data class Profile(
+        override val key: Long,
+        val entity: ProxyEntity,
+        val outboundParameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
+    ) : ProviderUiItem {
+        override fun toProvider() = ProxySetBean.Provider.Single(entity.id, outboundParameters)
     }
 
     data class Group(
@@ -140,7 +145,13 @@ internal class ProxySetSettingsViewModel : ProfileEditorViewModel<ProxySetBean>(
                 when (provider) {
                     is ProxySetBean.Provider.Single -> {
                         val profile = profiles[provider.id] ?: continue
-                        items.add(ProviderUiItem.Profile(newItemKey(), profile))
+                        items.add(
+                            ProviderUiItem.Profile(
+                                key = newItemKey(),
+                                entity = profile,
+                                outboundParameters = provider.outboundParameters,
+                            ),
+                        )
                     }
 
                     is ProxySetBean.Provider.Group -> {
@@ -215,7 +226,10 @@ internal class ProxySetSettingsViewModel : ProfileEditorViewModel<ProxySetBean>(
         return expanders.any { it != id && it in references }
     }
 
-    fun onSelectProfile(id: Long) {
+    fun onSelectProfile(
+        id: Long,
+        parameters: OutboundRefParameters = OutboundRefParameters.EMPTY,
+    ) {
         val replacingIndex = replacing
         replacing = -1
         val version = ++mutationVersion
@@ -223,18 +237,23 @@ internal class ProxySetSettingsViewModel : ProfileEditorViewModel<ProxySetBean>(
         mutationJob = viewModelScope.launch {
             val profile = ProfileManager.getProfile(id)!!
             if (version != mutationVersion) return@launch
+            val normalizedParameters = parameters.effectiveFor(profile)
+            val candidateCanonical = normalizedParameters.canonicalForDedup(profile)
             uiState.update { state ->
                 val providers = state.providers.toMutableList()
                 if (replacingIndex >= providers.size) return@launch
                 val alreadySelected = providers.filterIndexed { index, item ->
                     index != replacingIndex
-                            && item is ProviderUiItem.Profile
-                            && item.entity.id == id
+                        && item is ProviderUiItem.Profile
+                        && item.entity.id == id
+                        && item.outboundParameters.canonicalForDedup(item.entity) == candidateCanonical
                 }
                 if (alreadySelected.isNotEmpty()) {
                     emitAlert(
                         title = StringOrRes.Res(Res.string.duplicate_name),
-                        message = StringOrRes.Direct(profile.displayName()),
+                        message = StringOrRes.Direct(
+                            normalizedParameters.derivedTag(profile.displayName(), profile),
+                        ),
                     )
                     return@launch
                 }
@@ -250,13 +269,54 @@ internal class ProxySetSettingsViewModel : ProfileEditorViewModel<ProxySetBean>(
                 }
                 if (version != mutationVersion) return@launch
                 if (replacingIndex < 0) {
-                    providers.add(ProviderUiItem.Profile(newItemKey(), profile))
+                    providers.add(
+                        ProviderUiItem.Profile(
+                            key = newItemKey(),
+                            entity = profile,
+                            outboundParameters = normalizedParameters,
+                        ),
+                    )
                 } else {
-                    providers[replacingIndex] =
-                        ProviderUiItem.Profile(providers[replacingIndex].key, profile)
+                    providers[replacingIndex] = ProviderUiItem.Profile(
+                        key = providers[replacingIndex].key,
+                        entity = profile,
+                        outboundParameters = normalizedParameters,
+                    )
                 }
                 state.copy(providers = providers.toImmutableList())
             }
+        }
+    }
+
+    fun setSingleParameters(index: Int, parameters: OutboundRefParameters) {
+        invalidateProviderMutation()
+        val state = uiState.value
+        val existing = state.providers.getOrNull(index) as? ProviderUiItem.Profile ?: return
+        val normalizedParameters = parameters.effectiveFor(existing.entity)
+        val candidateCanonical = normalizedParameters.canonicalForDedup(existing.entity)
+        val duplicate = state.providers.filterIndexed { otherIndex, item ->
+            otherIndex != index
+                && item is ProviderUiItem.Profile
+                && item.entity.id == existing.entity.id
+                && item.outboundParameters.canonicalForDedup(item.entity) == candidateCanonical
+        }
+        if (duplicate.isNotEmpty()) {
+            viewModelScope.launch {
+                emitAlert(
+                    title = StringOrRes.Res(Res.string.duplicate_name),
+                    message = StringOrRes.Direct(
+                        normalizedParameters.derivedTag(existing.entity.displayName(), existing.entity),
+                    ),
+                )
+            }
+            return
+        }
+        uiState.update { current ->
+            val currentItem = current.providers.getOrNull(index) as? ProviderUiItem.Profile
+                ?: return@update current
+            val updated = current.providers.toMutableList()
+            updated[index] = currentItem.copy(outboundParameters = normalizedParameters)
+            current.copy(providers = updated.toImmutableList())
         }
     }
 
@@ -265,7 +325,11 @@ internal class ProxySetSettingsViewModel : ProfileEditorViewModel<ProxySetBean>(
         expanders: Set<Long>,
     ): Boolean {
         if (closesCycle(expanders)) return false
+        val allowMultipleParameterized = type == ProxyEntity.TYPE_WG || type == ProxyEntity.TYPE_TAILSCALE
         for (existingProfile in otherProfiles) {
+            if (allowMultipleParameterized && existingProfile.id == id) {
+                continue
+            }
             if (existingProfile.containsProfileReference(id)) {
                 return false
             }

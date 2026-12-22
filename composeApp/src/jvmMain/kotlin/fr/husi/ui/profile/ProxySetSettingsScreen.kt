@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.profile
 
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,9 +56,11 @@ import fr.husi.compose.material3.DropdownMenu
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
+import fr.husi.database.ProfileManager
 import fr.husi.database.ProxyEntity
 import fr.husi.database.ProxyGroup
 import fr.husi.database.displayType
+import fr.husi.fmt.OutboundRefParameters
 import fr.husi.fmt.internal.ProxySetBean
 import fr.husi.ktx.contentOrUnset
 import fr.husi.resources.Res
@@ -83,17 +88,22 @@ import fr.husi.resources.management
 import fr.husi.resources.menu_group
 import fr.husi.resources.not_set
 import fr.husi.resources.ok
+import fr.husi.resources.outbound_parameters
 import fr.husi.resources.photo_camera
 import fr.husi.resources.profile_name
 import fr.husi.resources.proxy_set
 import fr.husi.resources.proxy_set_members
 import fr.husi.resources.rotate_interval
+import fr.husi.resources.settings
 import fr.husi.resources.stop
 import fr.husi.resources.urltest_interval
 import fr.husi.resources.urltest_tolerance
 import fr.husi.resources.widgets
 import fr.husi.ui.NavRoutes
 import fr.husi.ui.OpenProfilePicker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import me.zhanghai.compose.preference.ListPreferenceType
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -106,6 +116,13 @@ private sealed interface ProviderEdit {
     data class Group(override val index: Int, val item: ProviderUiItem.Group?) : ProviderEdit
 
     data class Members(override val index: Int, val item: ProviderUiItem.Members?) : ProviderEdit
+
+    data class SingleParameters(
+        override val index: Int,
+        val entity: ProxyEntity,
+        val initialParameters: OutboundRefParameters,
+        val isReplacingProfile: Boolean,
+    ) : ProviderEdit
 }
 
 @Composable
@@ -120,6 +137,7 @@ fun ProxySetSettingsScreen(
         profileEditorViewModel(profileId = profileId, isSubscription = isSubscription) {
             ProxySetSettingsViewModel()
         }
+    val coroutineScope = rememberCoroutineScope()
     var providerEdit by remember { mutableStateOf<ProviderEdit?>(null) }
 
     ProfileSettingsScreenScaffold(
@@ -134,14 +152,48 @@ fun ProxySetSettingsScreen(
             onAddProfile = {
                 viewModel.replacing = -1
                 onOpenProfileSelect(null) { id ->
-                    viewModel.replacing = -1
-                    viewModel.onSelectProfile(id)
+                    coroutineScope.launch {
+                        val profile = withContext(Dispatchers.IO) {
+                            ProfileManager.getProfile(id)
+                        } ?: return@launch
+                        if (profile.shouldPromptOutboundParametersOnAdd()) {
+                            providerEdit = ProviderEdit.SingleParameters(
+                                index = -1,
+                                entity = profile,
+                                initialParameters = OutboundRefParameters.EMPTY,
+                                isReplacingProfile = true,
+                            )
+                        } else {
+                            viewModel.replacing = -1
+                            viewModel.onSelectProfile(id)
+                        }
+                    }
                 }
             },
-            onReplaceProfile = { index, selectedProfileId ->
+            onReplaceProfile = { index, current ->
                 viewModel.replacing = index
-                onOpenProfileSelect(selectedProfileId.takeIf { it > 0 }) { id ->
-                    viewModel.onSelectProfile(id)
+                onOpenProfileSelect(current.entity.id.takeIf { it > 0 }) { id ->
+                    coroutineScope.launch {
+                        val profile = withContext(Dispatchers.IO) {
+                            ProfileManager.getProfile(id)
+                        } ?: return@launch
+                        val initialParameters = if (profile.id == current.entity.id) {
+                            current.outboundParameters
+                        } else {
+                            OutboundRefParameters.EMPTY
+                        }
+                        if (profile.shouldPromptOutboundParametersOnAdd()) {
+                            providerEdit = ProviderEdit.SingleParameters(
+                                index = index,
+                                entity = profile,
+                                initialParameters = initialParameters,
+                                isReplacingProfile = true,
+                            )
+                        } else {
+                            viewModel.replacing = index
+                            viewModel.onSelectProfile(id)
+                        }
+                    }
                 }
             },
             onEditProvider = { providerEdit = it },
@@ -178,6 +230,21 @@ fun ProxySetSettingsScreen(
             },
         )
 
+        is ProviderEdit.SingleParameters -> OutboundRefParameterDialog(
+            entity = edit.entity,
+            initialParameters = edit.initialParameters,
+            onDismissRequest = { providerEdit = null },
+            onConfirm = { parameters ->
+                providerEdit = null
+                if (edit.isReplacingProfile) {
+                    viewModel.replacing = edit.index
+                    viewModel.onSelectProfile(edit.entity.id, parameters)
+                } else {
+                    viewModel.setSingleParameters(edit.index, parameters)
+                }
+            },
+        )
+
         null -> {}
     }
 }
@@ -186,7 +253,7 @@ private fun LazyListScope.proxySetSettings(
     uiState: ProxySetUiState,
     viewModel: ProxySetSettingsViewModel,
     onAddProfile: () -> Unit,
-    onReplaceProfile: (index: Int, profileId: Long) -> Unit,
+    onReplaceProfile: (index: Int, item: ProviderUiItem.Profile) -> Unit,
     onEditProvider: (ProviderEdit) -> Unit,
 ) {
     preferenceGroup {
@@ -314,16 +381,39 @@ private fun LazyListScope.proxySetSettings(
                 when (provider) {
                     is ProviderUiItem.Profile -> {
                         val profile = provider.entity
+                        val paramSummary = outboundRefParameterSummary(
+                            entity = profile,
+                            parameters = provider.outboundParameters,
+                        )
+                        val summary = if (paramSummary != null) {
+                            "${profile.displayType()} · $paramSummary"
+                        } else {
+                            profile.displayType()
+                        }
+                        val onEditParameters =
+                            ifOrNull(profile.canEditOutboundParameters(provider.outboundParameters)) {
+                                {
+                                    onEditProvider(
+                                        ProviderEdit.SingleParameters(
+                                            index = i,
+                                            entity = profile,
+                                            initialParameters = provider.outboundParameters,
+                                            isReplacingProfile = false,
+                                        ),
+                                    )
+                                }
+                            }
                         ProxySetSourceCard(
                             title = profile.displayName(),
-                            summary = profile.displayType(),
+                            summary = summary,
                             onEdit = {
-                                onReplaceProfile(i, provider.entity.id)
+                                onReplaceProfile(i, provider)
                             },
                             onRemove = {
                                 viewModel.remove(i)
                             },
                             dragHandleModifier = dragHandleModifier,
+                            onEditParameters = onEditParameters,
                         )
                     }
 
@@ -548,6 +638,7 @@ private fun ProxySetSourceCard(
     onRemove: () -> Unit,
     dragHandleModifier: Modifier,
     modifier: Modifier = Modifier,
+    onEditParameters: (() -> Unit)? = null,
 ) {
     ElevatedCard(
         modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
@@ -577,14 +668,23 @@ private fun ProxySetSourceCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (onEditParameters != null) {
+                        TooltipIconButton(
+                            onClick = onEditParameters,
+                            icon = vectorResource(Res.drawable.settings),
+                            contentDescription = stringResource(Res.string.outbound_parameters),
+                            colors = IconButtonDefaults.iconButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                        )
+                    }
                     TooltipIconButton(
                         onClick = onEdit,
                         icon = vectorResource(Res.drawable.edit),
                         contentDescription = stringResource(Res.string.edit),
-                        colors =
-                            IconButtonDefaults.iconButtonColors(
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                     )
                     TooltipIconButton(
                         onClick = onRemove,
