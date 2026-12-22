@@ -1,6 +1,6 @@
 package fr.husi.fmt.shadowtls
 
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

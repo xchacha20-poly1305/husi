@@ -1,7 +1,7 @@
 package fr.husi.fmt.shadowtls
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.fmt.v2ray.buildSingBoxOutboundTLS
 
 fun buildSingBoxOutboundShadowTLSBean(bean: ShadowTLSBean): SingBoxOptions.Outbound_ShadowTLSOptions {

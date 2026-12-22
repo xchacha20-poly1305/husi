@@ -5,7 +5,7 @@ import fr.husi.database.preference.reset
 import fr.husi.database.preference.setBlocking
 import fr.husi.fmt.FmtTestConstant
 import fr.husi.fmt.LOCALHOST4
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.toJsonMapKxs
 import fr.husi.test.HusiKoinTest

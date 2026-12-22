@@ -1,7 +1,7 @@
 package fr.husi.fmt.shadowsocks
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.fmt.buildSingBoxMux
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.fmt.parseBoxUot

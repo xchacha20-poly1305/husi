@@ -1,6 +1,6 @@
 package fr.husi.fmt.openvpn
 
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.isEndpoint
 import fr.husi.fmt.parseOutbound
 import fr.husi.ktx.JSONMap

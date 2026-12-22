@@ -1,26 +1,32 @@
 package fr.husi.fmt
 
 import fr.husi.database.AssetEntity
-import fr.husi.fmt.SingBoxOptions.DNSRule_Default
-import fr.husi.fmt.SingBoxConstants.RULE_SET_FORMAT_BINARY
-import fr.husi.fmt.SingBoxConstants.RULE_SET_TYPE_REMOTE
-import fr.husi.fmt.SingBoxConstants.RULE_SET_TYPE_LOCAL
-import fr.husi.fmt.SingBoxOptions.RuleSet
-import fr.husi.fmt.SingBoxOptions.RuleSet_Remote
-import fr.husi.fmt.SingBoxOptions.RuleSet_Local
-import fr.husi.fmt.SingBoxOptions.Rule_Default
+import fr.husi.fmt.singbox.DNSRuleMatchResponse
+import fr.husi.fmt.singbox.MyDNSOptions
+import fr.husi.fmt.singbox.MyOptions
+import fr.husi.fmt.singbox.MyRouteOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants.RULE_SET_FORMAT_BINARY
+import fr.husi.fmt.singbox.SingBoxConstants.RULE_SET_TYPE_LOCAL
+import fr.husi.fmt.singbox.SingBoxConstants.RULE_SET_TYPE_REMOTE
+import fr.husi.fmt.singbox.SingBoxOptions.DNSRule_Default
+import fr.husi.fmt.singbox.SingBoxOptions.RuleSet
+import fr.husi.fmt.singbox.SingBoxOptions.RuleSet_Local
+import fr.husi.fmt.singbox.SingBoxOptions.RuleSet_Remote
+import fr.husi.fmt.singbox.SingBoxOptions.Rule_Default
+import fr.husi.fmt.singbox.listableOf
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.asMap
 import fr.husi.ktx.toJsonObjectKxs
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonPrimitive
 
 class SingBoxOptionsUtilKtTest {
 
@@ -28,11 +34,11 @@ class SingBoxOptionsUtilKtTest {
 
     private inline fun <reified T> buildRule(ruleSets: List<String>): T = when (T::class.java) {
         DNSRule_Default::class.java -> DNSRule_Default().apply {
-            rule_set = ruleSets.toMutableList()
+            rule_set = ruleSets.toListable()
         }
 
         Rule_Default::class.java -> Rule_Default().apply {
-            rule_set = ruleSets.toMutableList()
+            rule_set = ruleSets.toListable()
         }
 
         else -> throw IllegalArgumentException("Unsupported rule type")
@@ -88,7 +94,7 @@ class SingBoxOptionsUtilKtTest {
             speculative = true
         }.toJsonObjectKxs()
         val responseRule = DNSRule_Default().apply {
-            match_response = JsonPrimitive("remote")
+            match_response = DNSRuleMatchResponse("remote")
             action = SingBoxConstants.ACTION_ROUTE
             race = true
             server = "dns-direct"
@@ -193,8 +199,8 @@ class SingBoxOptionsUtilKtTest {
         }
         options.route = MyRouteOptions().apply {
             rule_set = mutableListOf(
-                RuleSet_Remote().apply { tag = mutableListOf("existing-rule"); type = RULE_SET_TYPE_REMOTE },
-                RuleSet_Remote().apply { tag = mutableListOf("geoip-kr"); type = RULE_SET_TYPE_REMOTE }
+                RuleSet_Remote().apply { tag = listableOf("existing-rule"); type = RULE_SET_TYPE_REMOTE },
+                RuleSet_Remote().apply { tag = listableOf("geoip-kr"); type = RULE_SET_TYPE_REMOTE }
             )
             rules = mutableListOf()
         }
@@ -366,8 +372,8 @@ class SingBoxOptionsUtilKtTest {
         }
         options.route = MyRouteOptions().apply {
             rule_set = mutableListOf(
-                RuleSet_Local().apply { tag = mutableListOf("existing-local"); type = RULE_SET_TYPE_LOCAL },
-                RuleSet_Remote().apply { tag = mutableListOf("existing-remote"); type = RULE_SET_TYPE_REMOTE }
+                RuleSet_Local().apply { tag = listableOf("existing-local"); type = RULE_SET_TYPE_LOCAL },
+                RuleSet_Remote().apply { tag = listableOf("existing-remote"); type = RULE_SET_TYPE_REMOTE }
             )
             rules = mutableListOf()
         }

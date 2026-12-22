@@ -1,7 +1,7 @@
 package fr.husi.fmt.snell
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.blankAsNull

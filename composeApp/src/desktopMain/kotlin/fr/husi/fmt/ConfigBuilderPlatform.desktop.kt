@@ -1,6 +1,7 @@
 package fr.husi.fmt
 
 import fr.husi.database.DataStore
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.ktx.blankAsNull
 import fr.husi.platform.PlatformInfo
 

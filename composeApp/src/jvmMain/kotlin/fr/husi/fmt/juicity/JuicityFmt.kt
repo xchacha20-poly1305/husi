@@ -3,8 +3,8 @@ package fr.husi.fmt.juicity
 import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
 import fr.husi.fmt.LOCALHOST4
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.fmt.protectPath
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.parseBoolean

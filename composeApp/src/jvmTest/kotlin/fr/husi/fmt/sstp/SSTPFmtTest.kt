@@ -1,7 +1,7 @@
 package fr.husi.fmt.sstp
 
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.ValidateResult
 import fr.husi.fmt.isEndpoint
 import fr.husi.fmt.parseOutbound
@@ -168,7 +168,7 @@ class SSTPFmtTest {
         assertEquals(listOf("sha-1", "sha-2"), tls.certificate_sha256?.toList())
         assertEquals(listOf("pk-1"), tls.certificate_public_key_sha256?.toList())
         assertEquals(SingBoxConstants.FINGERPRINT_FIREFOX, tls.utls?.fingerprint)
-        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, tls.fragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, tls.fragment?.method)
         assertEquals("300ms", tls.fragment_fallback_delay)
         assertEquals("spoof.example.com", tls.spoof)
         assertEquals(SingBoxConstants.TLS_SPOOF_WRONG_CHECKSUM, tls.spoof_method)

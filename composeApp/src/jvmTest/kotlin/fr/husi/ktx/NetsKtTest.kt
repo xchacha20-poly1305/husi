@@ -1,6 +1,6 @@
 package fr.husi.ktx
 
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import java.net.InetAddress
 import kotlin.test.Test
 import kotlin.test.assertEquals

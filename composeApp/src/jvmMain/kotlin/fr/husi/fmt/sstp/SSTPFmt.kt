@@ -1,10 +1,13 @@
 package fr.husi.fmt.sstp
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.fmt.parseBoxTLS
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.TLSFragment
+import fr.husi.fmt.singbox.listableOf
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.getBool
@@ -18,7 +21,7 @@ fun buildSingBoxEndpointSSTPBean(bean: SSTPBean): SingBoxOptions.Endpoint_SSTPCl
         server_port = bean.serverPort.takeIf { it > 0 }
         host = bean.host.blankAsNull()
         mtu = bean.mtu.takeIf { it > 0 }
-        auth_methods = methods.takeIf { it.isNotEmpty() }?.toMutableList()
+        auth_methods = methods.takeIf { it.isNotEmpty() }?.toListable()
         if (bean.mppe) mppe = true
         if (SSTPBean.needsCredentials(methods)) {
             username = bean.username.blankAsNull()
@@ -33,21 +36,21 @@ fun buildSingBoxEndpointSSTPBean(bean: SSTPBean): SingBoxOptions.Endpoint_SSTPCl
             server_name = bean.serverName.blankAsNull()
             if (bean.allowInsecure) insecure = true
             if (bean.disableSNI) disable_sni = true
-            alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toMutableList()
-            certificate = bean.certificates.blankAsNull()?.lines()?.toMutableList()
-            client_certificate = bean.clientCert.blankAsNull()?.lines()?.toMutableList()
-            client_key = bean.clientKey.blankAsNull()?.lines()?.toMutableList()
+            alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toListable()
+            certificate = bean.certificates.blankAsNull()?.lines()?.toListable()
+            client_certificate = bean.clientCert.blankAsNull()?.lines()?.toListable()
+            client_key = bean.clientKey.blankAsNull()?.lines()?.toListable()
             certificate_sha256 =
-                bean.certificateSha256.blankAsNull()?.lines()?.toMutableList()
+                bean.certificateSha256.blankAsNull()?.lines()?.toListable()
             certificate_public_key_sha256 =
-                bean.certPublicKeySha256.blankAsNull()?.lines()?.toMutableList()
+                bean.certPublicKeySha256.blankAsNull()?.lines()?.toListable()
             bean.utlsFingerprint.blankAsNull()?.let {
                 utls = SingBoxOptions.OutboundUTLSOptions().apply {
                     enabled = true
                     fingerprint = it
                 }
             }
-            fragment = bean.tlsFragment.blankAsNull()
+            fragment = bean.tlsFragment.blankAsNull()?.let(::TLSFragment)
             if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                 fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
             }
@@ -58,7 +61,7 @@ fun buildSingBoxEndpointSSTPBean(bean: SSTPBean): SingBoxOptions.Endpoint_SSTPCl
             if (bean.ech) {
                 ech = SingBoxOptions.OutboundECHOptions().apply {
                     enabled = true
-                    config = bean.echConfig.blankAsNull()?.lines()?.toMutableList()
+                    config = bean.echConfig.blankAsNull()?.lines()?.toListable()
                     query_server_name = bean.echQueryServerName.blankAsNull()
                 }
             }
@@ -68,11 +71,11 @@ fun buildSingBoxEndpointSSTPBean(bean: SSTPBean): SingBoxOptions.Endpoint_SSTPCl
             eap_tls = SingBoxOptions.SSTPClientEAPTLSOptions().apply {
                 server_name = bean.eapTlsServerName.blankAsNull()
                 if (bean.eapTlsInsecure) insecure = true
-                certificate = bean.eapTlsCertificate.blankAsNull()?.let { mutableListOf(it) }
+                certificate = bean.eapTlsCertificate.blankAsNull()?.let { listableOf(it) }
                 client_certificate = bean.eapTlsClientCertificate
                     .blankAsNull()
-                    ?.let { mutableListOf(it) }
-                client_key = bean.eapTlsClientKey.blankAsNull()?.let { mutableListOf(it) }
+                    ?.let { listableOf(it) }
+                client_key = bean.eapTlsClientKey.blankAsNull()?.let { listableOf(it) }
             }
         }
     }
@@ -115,7 +118,7 @@ fun parseSSTPEndpoint(json: JSONMap): SSTPBean = SSTPBean().apply {
                 certPublicKeySha256 =
                     tls.certificate_public_key_sha256?.joinToString("\n").orEmpty()
                 utlsFingerprint = tls.utls?.fingerprint.orEmpty()
-                tlsFragment = tls.fragment.orEmpty()
+                tlsFragment = tls.fragment?.method.orEmpty()
                 tlsFragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
                 tlsSpoof = tls.spoof.orEmpty()
                 tlsSpoofMethod = tls.spoof_method.orEmpty()

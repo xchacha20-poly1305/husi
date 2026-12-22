@@ -7,8 +7,8 @@ import androidx.lifecycle.viewModelScope
 import fr.husi.database.ProfileManager
 import fr.husi.database.RuleEntity
 import fr.husi.database.SagerDatabase
-import fr.husi.fmt.OutboundRefParameters
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.OutboundRefParameters
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.runOnIoDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

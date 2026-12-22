@@ -15,7 +15,7 @@ import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
 import fr.husi.fmt.LOCALHOST4
 import fr.husi.fmt.RuleApps
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.hysteria.HysteriaBean
 import fr.husi.ktx.Logs
 import fr.husi.ktx.blankAsNull

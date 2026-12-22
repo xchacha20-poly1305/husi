@@ -2,7 +2,7 @@ package fr.husi.fmt.internal
 
 import fr.husi.CONNECTION_TEST_URL
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.OutboundRefParameters
+import fr.husi.fmt.singbox.OutboundRefParameters
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
 import fr.husi.io.readList

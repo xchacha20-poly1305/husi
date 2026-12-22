@@ -1,7 +1,7 @@
 package fr.husi.fmt.direct
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 
 fun buildSingBoxOutboundDirectBean(bean: DirectBean): SingBoxOptions.Outbound_DirectOptions {
     return SingBoxOptions.Outbound_DirectOptions().apply {

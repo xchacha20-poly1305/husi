@@ -2,7 +2,7 @@ package fr.husi.bg.proto
 
 import fr.husi.core.chainHops
 import fr.husi.core.matchedOutbound
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.TrafficNode
 import fr.husi.proto.daemon.Connection
 import fr.husi.proto.daemon.ConnectionEvent

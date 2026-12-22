@@ -4,7 +4,7 @@ import fr.husi.database.DataStore
 import fr.husi.database.preference.reset
 import fr.husi.fmt.FmtTestConstant
 import fr.husi.fmt.LOCALHOST4
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.toJsonMapKxs

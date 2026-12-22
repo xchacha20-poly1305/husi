@@ -1,8 +1,11 @@
 package fr.husi.fmt.openvpn
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.listableOf
+import fr.husi.fmt.singbox.toLegacyListable
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.blankAsNull
@@ -244,7 +247,7 @@ fun buildSingBoxEndpointOpenVPNBean(bean: OpenVPNBean): SingBoxOptions.Endpoint_
         username = bean.username.blankAsNull()
         password = bean.password.blankAsNull()
         cipher = bean.cipher.blankAsNull()
-        data_ciphers = bean.dataCiphers.blankAsNull()?.listByLineOrComma()?.toMutableList()
+        data_ciphers = bean.dataCiphers.blankAsNull()?.listByLineOrComma()?.toLegacyListable()
         auth = bean.auth.blankAsNull()
         compression = bean.compression.blankAsNull()
         if (bean.redirectGateway) {
@@ -254,22 +257,22 @@ fun buildSingBoxEndpointOpenVPNBean(bean: OpenVPNBean): SingBoxOptions.Endpoint_
         tls = SingBoxOptions.OpenVPNOutboundTLSOptions().apply {
             server_name = bean.serverName.blankAsNull()
             server_name_type = bean.serverNameType.blankAsNull()
-            certificate = bean.certificate.blankAsNull()?.let { mutableListOf(it) }
-            client_certificate = bean.clientCertificate.blankAsNull()?.let { mutableListOf(it) }
-            client_key = bean.clientKey.blankAsNull()?.let { mutableListOf(it) }
+            certificate = bean.certificate.blankAsNull()?.let { listableOf(it) }
+            client_certificate = bean.clientCertificate.blankAsNull()?.let { listableOf(it) }
+            client_key = bean.clientKey.blankAsNull()?.let { listableOf(it) }
             peer_fingerprint = bean.peerFingerprint
                 .blankAsNull()
                 ?.listByLineOrComma()
-                ?.toMutableList()
+                ?.toListable()
             remote_certificate_ku = bean.remoteCertificateKU
                 .blankAsNull()
                 ?.listByLineOrComma()
-                ?.toMutableList()
+                ?.toListable()
             remote_certificate_eku = bean.remoteCertificateEKU.blankAsNull()
             if (bean.controlWrapType.isNotBlank() || bean.controlWrapKey.isNotBlank()) {
                 control_wrap = SingBoxOptions.OpenVPNControlWrapOptions().apply {
                     type = bean.controlWrapType.blankAsNull()
-                    key = bean.controlWrapKey.blankAsNull()?.let { mutableListOf(it) }
+                    key = bean.controlWrapKey.blankAsNull()?.let { listableOf(it) }
                     direction = bean.controlWrapDirection.blankAsNull()
                 }
             }

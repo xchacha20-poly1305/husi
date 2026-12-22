@@ -8,7 +8,7 @@ import androidx.room3.withWriteTransaction
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.socks.SOCKSBean
 import fr.husi.fmt.sstp.SSTPBean
 import java.io.File

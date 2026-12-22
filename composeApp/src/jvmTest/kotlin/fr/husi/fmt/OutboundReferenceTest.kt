@@ -1,6 +1,10 @@
 package fr.husi.fmt
 
 import fr.husi.database.ProxyEntity
+import fr.husi.fmt.singbox.OutboundRefParameters
+import fr.husi.fmt.singbox.OutboundReference
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.fmt.socks.SOCKSBean
 import fr.husi.fmt.tailscale.TailscaleBean
 import fr.husi.fmt.wireguard.WireGuardBean
@@ -17,7 +21,6 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive

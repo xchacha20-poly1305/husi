@@ -2,18 +2,19 @@
 
 package fr.husi.fmt.wireguard
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.JSONMap
+import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.b64EncodeOneLine
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.listByLineOrComma
-import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.splitAddress
 import fr.husi.ktx.toPortOrNull
-import org.ini4j.Ini
 import java.io.StringReader
+import org.ini4j.Ini
 
 fun parseWireGuardConfig(conf: String): WireGuardBean {
     val ini = Ini().apply {
@@ -101,7 +102,7 @@ fun buildSingBoxEndpointWireGuardBean(bean: WireGuardBean): SingBoxOptions.Endpo
             }
         }.toMutableList()
         listen_port = bean.listenPort.takeIf { it > 0 }
-        address = bean.localAddress.listByLineOrComma().toMutableList()
+        address = bean.localAddress.listByLineOrComma().toListable()
         private_key = bean.privateKey
         mtu = bean.mtu
     }

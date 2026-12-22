@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalStdlibApi::class)
 
-package fr.husi.fmt
+package fr.husi.fmt.singbox
 
 import fr.husi.database.ProxyEntity
 import fr.husi.database.RuleEntity

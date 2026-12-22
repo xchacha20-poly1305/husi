@@ -1,7 +1,7 @@
 package fr.husi.fmt.snell
 
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.JSONMap
 import kotlin.test.Test
 import kotlin.test.assertEquals

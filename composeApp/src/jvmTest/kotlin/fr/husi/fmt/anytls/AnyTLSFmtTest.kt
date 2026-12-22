@@ -1,7 +1,7 @@
 package fr.husi.fmt.anytls
 
 import fr.husi.fmt.FmtTestConstant
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.JSONMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -99,7 +99,7 @@ class AnyTLSFmtTest {
         assertEquals(true, utls.enabled)
         assertEquals(SingBoxConstants.FINGERPRINT_CHROME, utls.fingerprint)
 
-        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, tls.fragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, tls.fragment?.method)
         assertEquals("200ms", tls.fragment_fallback_delay)
         assertEquals("spoof.example.com", tls.spoof)
         assertEquals("wrong-checksum", tls.spoof_method)
@@ -260,7 +260,7 @@ class AnyTLSFmtTest {
 
         val outbound = buildSingBoxOutboundAnyTLSBean(bean)
         val tls = assertNotNull(outbound.tls)
-        assertEquals(SingBoxConstants.TLS_FRAGMENT_DISORDER, tls.fragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_DISORDER, tls.fragment?.method)
         assertNull(tls.fragment_fallback_delay)
     }
 }

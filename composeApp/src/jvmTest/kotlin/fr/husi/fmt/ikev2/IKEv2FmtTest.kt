@@ -1,7 +1,7 @@
 package fr.husi.fmt.ikev2
 
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.isEndpoint
 import fr.husi.fmt.parseOutbound
 import fr.husi.fmt.parseUniversal

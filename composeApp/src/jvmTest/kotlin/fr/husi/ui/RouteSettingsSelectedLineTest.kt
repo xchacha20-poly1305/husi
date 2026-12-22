@@ -1,7 +1,7 @@
 package fr.husi.ui
 
 import androidx.compose.ui.text.TextRange
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

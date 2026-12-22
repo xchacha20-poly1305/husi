@@ -1,7 +1,7 @@
 package fr.husi.fmt.tuic
 
 import fr.husi.fmt.FmtTestConstant
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.JSONMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -183,8 +183,8 @@ class TuicFmtTest {
 
         val outbound = buildSingBoxOutboundTuicBean(bean)
 
-        assertEquals(65536, outbound.stream_receive_window)
-        assertEquals(131072, outbound.connection_receive_window)
+        assertEquals(65536uL, outbound.stream_receive_window?.amount)
+        assertEquals(131072uL, outbound.connection_receive_window?.amount)
         assertEquals(true, outbound.disable_path_mtu_discovery)
         assertEquals("30s", outbound.idle_timeout)
         assertEquals("15s", outbound.keep_alive_period)

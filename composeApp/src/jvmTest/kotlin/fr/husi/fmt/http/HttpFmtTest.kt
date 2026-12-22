@@ -3,8 +3,8 @@ package fr.husi.fmt.http
 import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.FmtTestConstant
 import fr.husi.fmt.HttpVersion
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.fmt.v2ray.StandardV2RayBean
 import fr.husi.fmt.v2ray.buildSingBoxOutboundStandardV2RayBean
 import fr.husi.io.BinaryOutput

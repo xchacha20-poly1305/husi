@@ -17,7 +17,7 @@ import fr.husi.database.ProxyEntity
 import fr.husi.database.ProxyGroup
 import fr.husi.database.SagerDatabase
 import fr.husi.fmt.AbstractBean
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.runOnIoDispatcher
 import fr.husi.resources.Res

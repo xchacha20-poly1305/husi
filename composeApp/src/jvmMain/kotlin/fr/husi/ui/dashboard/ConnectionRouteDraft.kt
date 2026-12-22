@@ -1,6 +1,6 @@
 package fr.husi.ui.dashboard
 
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.splitAddress
 import fr.husi.ui.RouteSettingsUiState
 

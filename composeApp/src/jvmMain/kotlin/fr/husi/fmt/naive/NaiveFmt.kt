@@ -5,13 +5,15 @@ package fr.husi.fmt.naive
 import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
 import fr.husi.fmt.LOCALHOST4
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.buildHeader
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.fmt.parseBoxTLS
 import fr.husi.fmt.parseBoxUot
 import fr.husi.fmt.parseHeader
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.toListable
+import fr.husi.fmt.singbox.toListableMap
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.isIpAddress
@@ -100,7 +102,7 @@ fun buildSingBoxOutboundNaiveBean(bean: NaiveBean): SingBoxOptions.Outbound_Naiv
             quic = true
             quic_congestion_control = bean.quicCongestionControl.blankAsNull()
         }
-        extra_headers = bean.extraHeaders.blankAsNull()?.let(::buildHeader)?.toMutableMap()
+        extra_headers = bean.extraHeaders.blankAsNull()?.let(::buildHeader)?.toListableMap()
         bean.insecureConcurrency.takeIf { it > 0 }?.let {
             insecure_concurrency = it
         }
@@ -110,7 +112,7 @@ fun buildSingBoxOutboundNaiveBean(bean: NaiveBean): SingBoxOptions.Outbound_Naiv
 
             if (bean.enableEch) SingBoxOptions.OutboundECHOptions().apply {
                 enabled = true
-                config = bean.echConfig.blankAsNull()?.lines()?.toMutableList()
+                config = bean.echConfig.blankAsNull()?.lines()?.toListable()
                 query_server_name = bean.echQueryServerName.blankAsNull()
             }
         }

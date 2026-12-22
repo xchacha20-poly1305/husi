@@ -17,7 +17,7 @@ import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.UIntegerTextField
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.sstp.SSTPBean
 import fr.husi.ktx.contentOrUnset
 import fr.husi.platform.PlatformInfo

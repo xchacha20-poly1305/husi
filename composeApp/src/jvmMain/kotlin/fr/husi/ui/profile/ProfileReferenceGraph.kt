@@ -5,7 +5,7 @@ import fr.husi.database.SagerDatabase
 import fr.husi.fmt.internal.ChainBean
 import fr.husi.fmt.internal.ProxySetBean
 import fr.husi.fmt.internal.resolveMembers
-import fr.husi.fmt.referenceParameters
+import fr.husi.fmt.singbox.referenceParameters
 import kotlinx.coroutines.flow.first
 
 private suspend fun ProxyEntity.directProfileReferences(): List<ProxyEntity> =

@@ -8,7 +8,7 @@ import fr.husi.bg.RouteAssetUpdater
 import fr.husi.bg.routeCustomGeoDir
 import fr.husi.database.AssetEntity
 import fr.husi.database.SagerDatabase
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.canonicalFile
 import fr.husi.ktx.runOnIoDispatcher

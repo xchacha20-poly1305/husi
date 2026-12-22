@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.ernestoyaquello.dragdropswipelazycolumn.OrderedItem
 import fr.husi.database.ProfileManager
 import fr.husi.database.ProxyEntity
-import fr.husi.fmt.OutboundRefParameters
+import fr.husi.fmt.singbox.OutboundRefParameters
 import fr.husi.fmt.internal.ChainBean
 import fr.husi.resources.Res
 import fr.husi.resources.chain_first_hop_only

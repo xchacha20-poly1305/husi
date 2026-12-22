@@ -1,6 +1,6 @@
 @file:Suppress("unused", "ConstPropertyName", "SpellCheckingInspection")
 
-package fr.husi.fmt
+package fr.husi.fmt.singbox
 
 object SingBoxConstants {
 

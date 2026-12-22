@@ -28,6 +28,8 @@ import fr.husi.fmt.openvpn.OpenVPNBean
 import fr.husi.fmt.plugin.CustomPluginBean
 import fr.husi.fmt.shadowquic.ShadowQUICBean
 import fr.husi.fmt.shadowquic.buildShadowQUICConfig
+import fr.husi.fmt.singbox.OutboundRefParameters
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.socks.SOCKSBean
 import fr.husi.fmt.sstp.SSTPBean
 import fr.husi.fmt.tailscale.TailcatBean
@@ -43,14 +45,6 @@ import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.absolutePath
 import io.github.vinceglb.filekit.resolve
 import io.github.vinceglb.filekit.writeString
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
@@ -60,8 +54,24 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class ConfigBuilderTest : HusiKoinTest() {
+
+    private val JsonElement.listableItems: List<JsonElement>
+        get() = if (this is JsonArray) this else listOf(this)
+
+    private val JsonElement.resolverServer: String?
+        get() = if (this is JsonObject) get("server")?.jsonPrimitive?.content else jsonPrimitive.content
 
     override suspend fun postStartKoin() {
         DataStore.configurationStore.reset()
@@ -215,13 +225,13 @@ class ConfigBuilderTest : HusiKoinTest() {
         val mdnsServer = dnsServers[TAG_DNS_MDNS]
         assertNotNull(mdnsServer)
         val mdnsRule = dnsRules.first {
-            it["preferred_by"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf(TAG_DNS_MDNS)
+            it["preferred_by"]?.listableItems?.map { item -> item.jsonPrimitive.content } == listOf(TAG_DNS_MDNS)
         }
 
         assertEquals(SingBoxConstants.DNS_TYPE_MDNS, mdnsServer["type"]?.jsonPrimitive?.content)
         assertEquals(
             listOf("wlan0", "eth0", "ap0"),
-            mdnsServer["interface"]!!.jsonArray.map { it.jsonPrimitive.content },
+            mdnsServer["interface"]!!.listableItems.map { it.jsonPrimitive.content },
         )
         assertEquals(TAG_DNS_MDNS, mdnsRule["server"]?.jsonPrimitive?.content)
     }
@@ -517,7 +527,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         val result = buildConfig(main)
         val routeRules = parseRouteRules(result)
         fun ruleFor(domain: String) = routeRules.first {
-            it["domain"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf(domain)
+            it["domain"]?.listableItems?.map { item -> item.jsonPrimitive.content } == listOf(domain)
         }
 
         assertEquals(2, result.metadata.tagToID.values.count { it == target.id })
@@ -1684,7 +1694,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         val mappingRule = parseRouteRules(result).single {
             it["outbound"]?.jsonPrimitive?.content == "member-exit" && it["inbound"] != null
         }
-        val mappingTag = mappingRule["inbound"]!!.jsonArray.single().jsonPrimitive.content
+        val mappingTag = mappingRule["inbound"]!!.listableItems.single().jsonPrimitive.content
 
         assertEquals("set", result.metadata.mainTag)
         assertEquals(
@@ -1695,7 +1705,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         assertTrue(
             parseRouteRules(result).none {
                 it["outbound"]?.jsonPrimitive?.content == TAG_DIRECT &&
-                    it["inbound"]?.jsonArray?.any { tag -> tag.jsonPrimitive.content == mappingTag } == true
+                    it["inbound"]?.listableItems?.any { tag -> tag.jsonPrimitive.content == mappingTag } == true
             },
         )
         assertEquals("tail", outbounds["member-exit"]!!["detour"]?.jsonPrimitive?.content)
@@ -1965,7 +1975,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         assertEquals(TAG_DNS_DIRECT, responseRule["server"]?.jsonPrimitive?.content)
         assertEquals(
             listOf("geoip-cn"),
-            responseRule["rule_set"]!!.jsonArray.map { it.jsonPrimitive.content },
+            responseRule["rule_set"]!!.listableItems.map { it.jsonPrimitive.content },
         )
     }
 
@@ -2005,7 +2015,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         assertEquals(null, responseRule["server"])
         assertEquals(
             listOf("geoip-cn"),
-            responseRule["rule_set"]!!.jsonArray.map { it.jsonPrimitive.content },
+            responseRule["rule_set"]!!.listableItems.map { it.jsonPrimitive.content },
         )
     }
 
@@ -2041,7 +2051,7 @@ class ConfigBuilderTest : HusiKoinTest() {
 
         val routeRule = dnsRules.firstOrNull {
             it["server"]?.jsonPrimitive?.content == TAG_DNS_DIRECT &&
-                it["rule_set"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf("geosite-cn")
+                it["rule_set"]?.listableItems?.map { item -> item.jsonPrimitive.content } == listOf("geosite-cn")
         }
         assertNotNull(routeRule)
         assertEquals(null, routeRule["match_response"])
@@ -2082,7 +2092,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         assertEquals(TAG_DNS_DIRECT, responseRule["server"]?.jsonPrimitive?.content)
         assertEquals(
             listOf("custom-ip-set"),
-            responseRule["rule_set"]!!.jsonArray.map { it.jsonPrimitive.content },
+            responseRule["rule_set"]!!.listableItems.map { it.jsonPrimitive.content },
         )
     }
 
@@ -2118,7 +2128,7 @@ class ConfigBuilderTest : HusiKoinTest() {
 
         val routeRule = dnsRules.firstOrNull {
             it["server"]?.jsonPrimitive?.content == TAG_DNS_DIRECT &&
-                it["rule_set"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf("custom-domain-set")
+                it["rule_set"]?.listableItems?.map { item -> item.jsonPrimitive.content } == listOf("custom-domain-set")
         }
         assertNotNull(routeRule)
         assertEquals(null, routeRule["match_response"])
@@ -2158,10 +2168,10 @@ class ConfigBuilderTest : HusiKoinTest() {
             it["action"]?.jsonPrimitive?.content == SingBoxConstants.ACTION_RESOLVE
         }
         val routeOnlyRule = resolveRules.first {
-            it["domain"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf("route-only.example")
+            it["domain"]?.listableItems?.map { item -> item.jsonPrimitive.content } == listOf("route-only.example")
         }
         val defaultRule = resolveRules.first {
-            it["domain"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf("default-resolve.example")
+            it["domain"]?.listableItems?.map { item -> item.jsonPrimitive.content } == listOf("default-resolve.example")
         }
 
         assertEquals(true, routeOnlyRule["route_only"]?.jsonPrimitive?.content?.toBooleanStrict())
@@ -2196,7 +2206,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         assertEquals("main", bypassRule["outbound"]?.jsonPrimitive?.content)
         assertEquals(
             listOf("bypass.example"),
-            bypassRule["domain"]!!.jsonArray.map { it.jsonPrimitive.content },
+            bypassRule["domain"]!!.listableItems.map { it.jsonPrimitive.content },
         )
         assertEquals(
             -1,
@@ -2245,7 +2255,7 @@ class ConfigBuilderTest : HusiKoinTest() {
 
         val routeRules = parseRouteRules(buildConfig(proxy))
         fun ruleFor(domain: String) = routeRules.first {
-            it["domain"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf(domain)
+            it["domain"]?.listableItems?.map { item -> item.jsonPrimitive.content } == listOf(domain)
         }
 
         assertEquals(
@@ -2321,7 +2331,7 @@ class ConfigBuilderTest : HusiKoinTest() {
             val evaluateRule = dnsRules[evaluateIndex]
             assertEquals(
                 listOf("custom-domain-set"),
-                evaluateRule["rule_set"]!!.jsonArray.map { it.jsonPrimitive.content },
+                evaluateRule["rule_set"]!!.listableItems.map { it.jsonPrimitive.content },
             )
             assertEquals(null, evaluateRule["match_response"])
 
@@ -2329,7 +2339,7 @@ class ConfigBuilderTest : HusiKoinTest() {
             assertEquals("true", responseRule["match_response"]?.jsonPrimitive?.content)
             assertEquals(
                 listOf("custom-domain-set", "custom-ip-set"),
-                responseRule["rule_set"]!!.jsonArray.map { it.jsonPrimitive.content },
+                responseRule["rule_set"]!!.listableItems.map { it.jsonPrimitive.content },
             )
         }
 
@@ -2454,14 +2464,14 @@ class ConfigBuilderTest : HusiKoinTest() {
         assertNotNull(dnsServers[direct1])
 
         val forceStart = dnsRules.indexOfFirst { rule ->
-            rule["domain"]?.jsonArray?.any { it.jsonPrimitive.content == "proxy.example.com" } == true
+            rule["domain"]?.listableItems?.any { it.jsonPrimitive.content == "proxy.example.com" } == true
         }
         assertTrue(forceStart >= 0)
         val forceBlock = dnsRules.subList(forceStart, forceStart + 4)
         assertRaceBlock(forceBlock, listOf(TAG_DNS_DIRECT, direct1))
         forceBlock.take(2).forEach { rule ->
             assertTrue(
-                rule["domain"]!!.jsonArray.map { it.jsonPrimitive.content }
+                rule["domain"]!!.listableItems.map { it.jsonPrimitive.content }
                     .contains("proxy.example.com"),
             )
         }
@@ -2513,7 +2523,7 @@ class ConfigBuilderTest : HusiKoinTest() {
 
             val dnsRules = parseDnsRules(buildConfig(proxy))
             val start = dnsRules.indexOfFirst { rule ->
-                rule["domain"]?.jsonArray?.map { it.jsonPrimitive.content } == listOf("example.com")
+                rule["domain"]?.listableItems?.map { it.jsonPrimitive.content } == listOf("example.com")
             }
             assertTrue(start >= 0)
             val block = dnsRules.subList(start, start + 4)
@@ -2521,11 +2531,11 @@ class ConfigBuilderTest : HusiKoinTest() {
             block.take(2).forEach { rule ->
                 assertEquals(
                     listOf("example.com"),
-                    rule["domain"]!!.jsonArray.map { it.jsonPrimitive.content },
+                    rule["domain"]!!.listableItems.map { it.jsonPrimitive.content },
                 )
                 assertEquals(
                     listOf("example.org"),
-                    rule["domain_suffix"]!!.jsonArray.map { it.jsonPrimitive.content },
+                    rule["domain_suffix"]!!.listableItems.map { it.jsonPrimitive.content },
                 )
             }
             block.takeLast(2).forEach { rule ->
@@ -2562,7 +2572,7 @@ class ConfigBuilderTest : HusiKoinTest() {
 
             val dnsRules = parseDnsRules(buildConfig(proxy))
             val rule = dnsRules.first {
-                it["domain"]?.jsonArray?.map { item -> item.jsonPrimitive.content } ==
+                it["domain"]?.listableItems?.map { item -> item.jsonPrimitive.content } ==
                     listOf("example.com")
             }
             assertEquals(TAG_DNS_FAKE, rule["server"]?.jsonPrimitive?.content)
@@ -2590,7 +2600,7 @@ class ConfigBuilderTest : HusiKoinTest() {
             )
 
             suspend fun svcbRule() = parseDnsRules(buildConfig(proxy)).firstOrNull {
-                it["query_type"]?.jsonArray?.map { item -> item.jsonPrimitive.content } ==
+                it["query_type"]?.listableItems?.map { item -> item.jsonPrimitive.content } ==
                     listOf("HTTPS", "SVCB")
             }
 
@@ -2648,7 +2658,7 @@ class ConfigBuilderTest : HusiKoinTest() {
             assertEquals(null, responseRule["race"])
             assertEquals(
                 listOf("geoip-cn"),
-                responseRule["rule_set"]!!.jsonArray.map { it.jsonPrimitive.content },
+                responseRule["rule_set"]!!.listableItems.map { it.jsonPrimitive.content },
             )
         }
 
@@ -2914,7 +2924,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         assertEquals(null, server["detour"])
         assertEquals(
             TAG_DNS_LOCAL,
-            server["domain_resolver"]?.jsonObject?.get("server")?.jsonPrimitive?.content,
+            server["domain_resolver"]?.resolverServer,
         )
         assertEquals(
             TAG_DNS_OUTBOUND,
@@ -2989,12 +2999,11 @@ class ConfigBuilderTest : HusiKoinTest() {
     }
 
     private fun domainResolverServerOf(result: ConfigBuildResult, outboundTag: String) =
-        assertNotNull(parseOutbounds(result)[outboundTag])["domain_resolver"]
-            ?.jsonObject?.get("server")?.jsonPrimitive?.content
+        assertNotNull(parseOutbounds(result)[outboundTag])["domain_resolver"]?.resolverServer
 
     private fun serverDomainRule(result: ConfigBuildResult, domain: String) =
         parseDnsRules(result).first { rule ->
-            rule["domain"]?.jsonArray?.any { it.jsonPrimitive.content == domain } == true
+            rule["domain"]?.listableItems?.any { it.jsonPrimitive.content == domain } == true
         }
 
     @Test
@@ -3027,7 +3036,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         assertEquals("$LOCALHOST4:$mappingPort", outbound["addr"]?.jsonPrimitive?.content)
         assertEquals("server.example.com", outbound["server-name"]?.jsonPrimitive?.content)
         val override = parseRouteRules(result).single {
-            it["inbound"]?.jsonArray?.singleOrNull()?.jsonPrimitive?.content == mapping["tag"]!!.jsonPrimitive.content &&
+            it["inbound"]?.listableItems?.singleOrNull()?.jsonPrimitive?.content == mapping["tag"]!!.jsonPrimitive.content &&
                 it["override_address"] != null
         }
         assertEquals("server.example.com", override["override_address"]?.jsonPrimitive?.content)
@@ -3063,7 +3072,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         assertNotNull(serverDomainRule(result, "extra-one.example.com"))
         assertNotNull(serverDomainRule(result, "extra-two.example.com"))
         val allDomains = parseDnsRules(result)
-            .flatMap { it["domain"]?.jsonArray.orEmpty() }
+            .flatMap { it["domain"]?.listableItems.orEmpty() }
             .map { it.jsonPrimitive.content }
         assertFalse("eth0" in allDomains)
         assertFalse("2606:4700:4700::1111" in allDomains)
@@ -3245,7 +3254,7 @@ class ConfigBuilderTest : HusiKoinTest() {
             assertEquals(TAG_DIRECT, bypass["outbound"]?.jsonPrimitive?.content)
             assertEquals(
                 listOf(executable.canonicalPath),
-                bypass["process_path"]!!.jsonArray.map { it.jsonPrimitive.content },
+                bypass["process_path"]!!.listableItems.map { it.jsonPrimitive.content },
             )
 
             fun assertMapped(result: ConfigBuildResult) {
@@ -3345,7 +3354,7 @@ class ConfigBuilderTest : HusiKoinTest() {
             assertTrue(
                 parseRouteRules(result).any { rule ->
                     rule["outbound"]?.jsonPrimitive?.content == TAG_DIRECT &&
-                        rule["inbound"]?.jsonArray?.map { it.jsonPrimitive.content } == listOf(mappingTag)
+                        rule["inbound"]?.listableItems?.map { it.jsonPrimitive.content } == listOf(mappingTag)
                 },
             )
         }
@@ -3602,7 +3611,7 @@ class ConfigBuilderTest : HusiKoinTest() {
             .map { it.jsonObject }
 
         fun urlOf(tag: String) = ruleSets.first { ruleSet ->
-            ruleSet["tag"]!!.jsonArray.any { it.jsonPrimitive.content == tag }
+            ruleSet["tag"]!!.listableItems.any { it.jsonPrimitive.content == tag }
         }["url"]!!.jsonPrimitive.content
 
         assertEquals("https://example.com/rules/{tag}.srs", urlOf("my-list"))
@@ -3759,7 +3768,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         val result = buildConfig(main)
         val rules = parseRouteRules(result)
         fun ruleFor(domain: String) = rules.single {
-            it["domain"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf(domain)
+            it["domain"]?.listableItems?.map { item -> item.jsonPrimitive.content } == listOf(domain)
         }
 
         val wgOutbound = ruleFor("jp.example")["outbound"]!!.jsonObject
@@ -4013,7 +4022,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         val dnsTag = "dns-$tag"
         val server = assertNotNull(parseDnsServers(result)[dnsTag])
         val rule = parseDnsRules(result).first {
-            it["preferred_by"]?.jsonArray?.map { item -> item.jsonPrimitive.content } == listOf(
+            it["preferred_by"]?.listableItems?.map { item -> item.jsonPrimitive.content } == listOf(
                 dnsTag,
             )
         }

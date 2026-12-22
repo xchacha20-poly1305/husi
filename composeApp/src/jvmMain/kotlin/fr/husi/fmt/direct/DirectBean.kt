@@ -3,7 +3,7 @@ package fr.husi.fmt.direct
 import kotlinx.serialization.Serializable as KxsSerializable
 import fr.husi.fmt.AbstractBean
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
 

@@ -1,7 +1,9 @@
 package fr.husi.fmt.trusttunnel
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.TLSFragment
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.decodePemBlocks
 import fr.husi.ktx.emptyAsNull
@@ -10,13 +12,13 @@ import fr.husi.ktx.joinAddress
 import fr.husi.ktx.listByLineOrComma
 import fr.husi.ktx.splitAddress
 import fr.husi.ktx.toPortOrNull
+import java.io.IOException
 import okio.Buffer
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
 import org.bouncycastle.asn1.ASN1Encoding
 import org.bouncycastle.asn1.ASN1InputStream
 import org.bouncycastle.asn1.ASN1Sequence
-import java.io.IOException
 
 fun parseTrustTunnel(link: String): TrustTunnelBean {
     val url = TrustTunnelLink.parse(link)
@@ -67,20 +69,20 @@ fun buildSingBoxOutboundTrustTunnelBean(bean: TrustTunnelBean): SingBoxOptions.O
             enabled = true
             server_name = bean.serverName.blankAsNull()
             if (bean.allowInsecure) insecure = true
-            alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toMutableList()
-            certificate = bean.certificates.blankAsNull()?.lines()?.toMutableList()
+            alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toListable()
+            certificate = bean.certificates.blankAsNull()?.lines()?.toListable()
             certificate_sha256 = bean.certificateSha256
                 .blankAsNull()
                 ?.lines()
-                ?.toMutableList()
+                ?.toListable()
             certificate_public_key_sha256 = bean.certPublicKeySha256
                 .blankAsNull()
                 ?.lines()
-                ?.toMutableList()
-            client_certificate = bean.clientCert.blankAsNull()?.listByLineOrComma()?.toMutableList()
-            client_key = bean.clientKey.blankAsNull()?.listByLineOrComma()?.toMutableList()
+                ?.toListable()
+            client_certificate = bean.clientCert.blankAsNull()?.listByLineOrComma()?.toListable()
+            client_key = bean.clientKey.blankAsNull()?.listByLineOrComma()?.toListable()
             if (!bean.quic) {
-                fragment = bean.tlsFragment.blankAsNull()
+                fragment = bean.tlsFragment.blankAsNull()?.let(::TLSFragment)
                 if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                     fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
                 }
@@ -98,7 +100,7 @@ fun buildSingBoxOutboundTrustTunnelBean(bean: TrustTunnelBean): SingBoxOptions.O
             if (bean.ech) {
                 ech = SingBoxOptions.OutboundECHOptions().apply {
                     enabled = true
-                    config = bean.echConfig.blankAsNull()?.lines()?.toMutableList()
+                    config = bean.echConfig.blankAsNull()?.lines()?.toListable()
                     query_server_name = bean.echQueryServerName.blankAsNull()
                 }
             }

@@ -2,10 +2,10 @@ package fr.husi.fmt.internal
 
 import fr.husi.database.ProxyEntity
 import fr.husi.database.SagerDatabase
-import fr.husi.fmt.OutboundRefParameters
-import fr.husi.fmt.OutboundReference
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.OutboundRefParameters
+import fr.husi.fmt.singbox.OutboundReference
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.ktx.blankAsNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first

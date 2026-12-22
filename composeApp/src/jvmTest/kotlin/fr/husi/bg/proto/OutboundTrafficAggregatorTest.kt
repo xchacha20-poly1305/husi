@@ -1,6 +1,6 @@
 package fr.husi.bg.proto
 
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.TAG_BRIDGE
 import fr.husi.fmt.TAG_DIRECT
 import fr.husi.fmt.TrafficNode

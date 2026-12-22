@@ -76,7 +76,7 @@ import fr.husi.database.RuleEntity.Companion.OUTBOUND_BLOCK
 import fr.husi.database.RuleEntity.Companion.OUTBOUND_BRIDGE
 import fr.husi.database.RuleEntity.Companion.OUTBOUND_DIRECT
 import fr.husi.database.RuleEntity.Companion.OUTBOUND_PROXY
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.platform.PlatformInfo
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res

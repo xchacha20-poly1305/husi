@@ -39,7 +39,7 @@ fun Map<String, Any?>.toJsonElementKxs(): JsonElement = anyToJsonElementKxs(this
 
 fun Map<String, Any?>.toJsonObjectKxs(): JsonObject = toJsonElementKxs() as JsonObject
 
-private fun JsonElement.toAnyKxs(): Any? = when (this) {
+internal fun JsonElement.toAnyKxs(): Any? = when (this) {
     JsonNull -> null
     is JsonPrimitive -> toPrimitiveKxs()
     is JsonArray -> map { it.toAnyKxs() }

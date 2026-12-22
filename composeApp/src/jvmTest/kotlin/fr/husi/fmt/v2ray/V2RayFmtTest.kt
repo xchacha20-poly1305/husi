@@ -1,7 +1,7 @@
 package fr.husi.fmt.v2ray
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.fmt.FmtTestConstant
 import fr.husi.fmt.trojan.TrojanBean
 import fr.husi.fmt.trojan.parseTrojan
@@ -293,7 +293,7 @@ class V2RayFmtTest {
         val outboundMap = buildSingBoxOutboundStandardV2RayBean(bean).asKxsMap()
         val transport = assertIs<Map<*, *>>(outboundMap["transport"])
         assertEquals("http", transport["type"])
-        assertEquals(listOf("host.example.com"), transport["host"])
+        assertEquals("host.example.com", transport["host"])
         assertEquals("/http", transport["path"])
         assertEquals("PUT", transport["method"])
     }
@@ -319,7 +319,7 @@ class V2RayFmtTest {
         assertEquals("Sec-WebSocket-Protocol", transport["early_data_header_name"])
 
         val headers = assertIs<Map<*, *>>(transport["headers"])
-        assertEquals(listOf("host.example.com"), headers["Host"])
+        assertEquals("host.example.com", headers["Host"])
         assertNull(headers["host"])
     }
 

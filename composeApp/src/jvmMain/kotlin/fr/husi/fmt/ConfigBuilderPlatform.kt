@@ -1,5 +1,7 @@
 package fr.husi.fmt
 
+import fr.husi.fmt.singbox.SingBoxOptions
+
 internal expect suspend fun SingBoxOptions.Inbound_TunOptions.applyPlatformConfig()
 
 internal expect val localDNSSupportRaw: Boolean

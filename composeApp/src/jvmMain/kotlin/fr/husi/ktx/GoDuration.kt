@@ -34,7 +34,9 @@ private const val MAX_FRACTION_DIGITS = 18
  *
  * @throws IllegalArgumentException if [text] is not a valid duration.
  */
-fun parseGoDuration(text: String): Duration {
+fun parseGoDuration(text: String): Duration = parseGoDurationNanos(text).nanoseconds
+
+internal fun parseGoDurationNanos(text: String): Long {
     fun invalid(reason: String = "invalid duration"): Nothing {
         throw IllegalArgumentException("$reason \"$text\"")
     }
@@ -47,7 +49,7 @@ fun parseGoDuration(text: String): Duration {
         text.substring(1)
     }
     if (unsigned == "0") {
-        return Duration.ZERO
+        return 0L
     }
     if (unsigned.isEmpty()) {
         invalid()
@@ -88,10 +90,44 @@ fun parseGoDuration(text: String): Duration {
         invalid()
     }
 
-    val duration = totalNanoseconds.nanoseconds
     return if (isNegative) {
-        -duration
+        -totalNanoseconds
     } else {
-        duration
+        totalNanoseconds
+    }
+}
+
+internal fun formatGoDurationNanos(nanos: Long): String {
+    val magnitude = if (nanos < 0) {
+        (-nanos).toULong()
+    } else {
+        nanos.toULong()
+    }
+    val seconds = (magnitude / 1_000_000_000u).toLong()
+    val fraction = (magnitude % 1_000_000_000u).toInt()
+    val text = formatGoDurationSeconds(seconds, fraction)
+    return if (nanos < 0) "-$text" else text
+}
+
+// Go uses the largest subsecond unit with a non-zero integer part and keeps fractional digits.
+internal fun formatGoDurationSeconds(seconds: Long, fraction: Int = 0): String = buildString {
+    if (seconds >= 3600) append(seconds / 3600).append('h')
+    if (seconds >= 60) append(seconds / 60 % 60).append('m')
+    if (fraction == 0) {
+        append(seconds % 60).append('s')
+        return@buildString
+    }
+
+    fun decimal(whole: Long, digits: Int, unit: String) {
+        append(whole)
+        val suffix = fraction.toString().padStart(9, '0').takeLast(digits).trimEnd('0')
+        if (suffix.isNotEmpty()) append('.').append(suffix)
+        append(unit)
+    }
+    when {
+        seconds > 0 -> decimal(seconds % 60, 9, "s")
+        fraction >= 1_000_000 -> decimal(fraction / 1_000_000L, 6, "ms")
+        fraction >= 1_000 -> decimal(fraction / 1_000L, 3, "µs")
+        else -> append(fraction).append("ns")
     }
 }

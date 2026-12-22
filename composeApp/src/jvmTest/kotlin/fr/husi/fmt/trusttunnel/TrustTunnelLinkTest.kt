@@ -1,6 +1,6 @@
 package fr.husi.fmt.trusttunnel
 
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.io.writeQuicVarint
 import okio.Buffer
 import okio.ByteString

@@ -1,10 +1,12 @@
 package fr.husi.fmt.tuic
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
-import fr.husi.fmt.SingBoxOptions.OutboundECHOptions
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.fmt.parseBoxTLS
+import fr.husi.fmt.singbox.MemoryBytes
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.SingBoxOptions.OutboundECHOptions
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.listByLineOrComma
@@ -65,10 +67,10 @@ fun buildSingBoxOutboundTuicBean(bean: TuicBean): SingBoxOptions.Outbound_TUICOp
         }
         zero_rtt_handshake = bean.zeroRTT
         if (bean.streamReceiveWindow > 0) {
-            stream_receive_window = bean.streamReceiveWindow
+            stream_receive_window = MemoryBytes(bean.streamReceiveWindow.toULong())
         }
         if (bean.connectionReceiveWindow > 0) {
-            connection_receive_window = bean.connectionReceiveWindow
+            connection_receive_window = MemoryBytes(bean.connectionReceiveWindow.toULong())
         }
         bean.idleTimeout.blankAsNull()?.let { idle_timeout = it }
         bean.keepAlivePeriod.blankAsNull()?.let { keep_alive_period = it }
@@ -83,22 +85,22 @@ fun buildSingBoxOutboundTuicBean(bean: TuicBean): SingBoxOptions.Outbound_TUICOp
             if (bean.sni.isNotBlank()) {
                 server_name = bean.sni
             }
-            alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toMutableList()
-            certificate = bean.certificates.blankAsNull()?.lines()?.toMutableList()
+            alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toListable()
+            certificate = bean.certificates.blankAsNull()?.lines()?.toListable()
             certificate_sha256 = bean.certificateSha256
                 .blankAsNull()
                 ?.lines()
-                ?.toMutableList()
+                ?.toListable()
             certificate_public_key_sha256 = bean.certPublicKeySha256
                 .blankAsNull()
                 ?.lines()
-                ?.toMutableList()
-            client_certificate = bean.clientCert.blankAsNull()?.lines()?.toMutableList()
-            client_key = bean.clientKey.blankAsNull()?.lines()?.toMutableList()
+                ?.toListable()
+            client_certificate = bean.clientCert.blankAsNull()?.lines()?.toListable()
+            client_key = bean.clientKey.blankAsNull()?.lines()?.toListable()
             if (bean.ech) {
                 ech = OutboundECHOptions().apply {
                     enabled = true
-                    config = bean.echConfig.blankAsNull()?.lines()?.toMutableList()
+                    config = bean.echConfig.blankAsNull()?.lines()?.toListable()
                     query_server_name = bean.echQueryServerName.blankAsNull()
                 }
             }

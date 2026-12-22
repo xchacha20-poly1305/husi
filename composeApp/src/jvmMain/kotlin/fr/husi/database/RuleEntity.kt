@@ -9,7 +9,7 @@ import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Update
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 

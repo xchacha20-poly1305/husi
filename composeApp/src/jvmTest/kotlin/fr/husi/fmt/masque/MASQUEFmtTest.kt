@@ -1,7 +1,7 @@
 package fr.husi.fmt.masque
 
 import fr.husi.fmt.HttpVersion
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.parseOutbound
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.applyDefaultValues

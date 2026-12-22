@@ -8,7 +8,7 @@ import fr.husi.database.ProfileManager
 import fr.husi.database.ProxyEntity
 import fr.husi.database.ProxyGroup
 import fr.husi.database.SagerDatabase
-import fr.husi.fmt.OutboundRefParameters
+import fr.husi.fmt.singbox.OutboundRefParameters
 import fr.husi.fmt.internal.ProxySetBean
 import fr.husi.fmt.internal.resolveMembers
 import fr.husi.ktx.applyDefaultValues

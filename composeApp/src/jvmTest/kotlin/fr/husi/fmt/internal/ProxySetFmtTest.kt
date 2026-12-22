@@ -6,10 +6,10 @@ import fr.husi.database.ProxyGroup
 import fr.husi.database.SagerDatabase
 import fr.husi.database.preference.reset
 import fr.husi.fmt.FmtTestConstant
-import fr.husi.fmt.OutboundRefParameters
-import fr.husi.fmt.OutboundReference
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
+import fr.husi.fmt.singbox.OutboundRefParameters
+import fr.husi.fmt.singbox.OutboundReference
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.fmt.socks.SOCKSBean
 import fr.husi.fmt.tailscale.TailscaleBean
 import fr.husi.fmt.wireguard.WireGuardBean

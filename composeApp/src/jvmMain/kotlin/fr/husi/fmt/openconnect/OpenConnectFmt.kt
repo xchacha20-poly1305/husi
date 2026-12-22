@@ -1,8 +1,10 @@
 package fr.husi.fmt.openconnect
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.listableOf
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.applyDefaultValues
 import fr.husi.ktx.blankAsNull
@@ -108,16 +110,16 @@ fun buildSingBoxEndpointOpenConnectBean(bean: OpenConnectBean): SingBoxOptions.E
             peer_fingerprint = bean.tlsPeerFingerprint
                 .blankAsNull()
                 ?.listByLineOrComma()
-                ?.toMutableList()
+                ?.toListable()
             certificate_authority = bean.certificateAuthority
                 .blankAsNull()
                 ?.listByLineOrComma()
-                ?.toMutableList()
-            client_certificate = bean.clientCertificate.blankAsNull()?.let { mutableListOf(it) }
-            client_key = bean.clientKey.blankAsNull()?.let { mutableListOf(it) }
+                ?.toListable()
+            client_certificate = bean.clientCertificate.blankAsNull()?.let { listableOf(it) }
+            client_key = bean.clientKey.blankAsNull()?.let { listableOf(it) }
             client_key_password = bean.clientKeyPassword.blankAsNull()
-            mca_certificate = bean.mcaCertificate.blankAsNull()?.let { mutableListOf(it) }
-            mca_key = bean.mcaKey.blankAsNull()?.let { mutableListOf(it) }
+            mca_certificate = bean.mcaCertificate.blankAsNull()?.let { listableOf(it) }
+            mca_key = bean.mcaKey.blankAsNull()?.let { listableOf(it) }
             mca_key_password = bean.mcaKeyPassword.blankAsNull()
         }
     }

@@ -1,8 +1,9 @@
 package fr.husi.fmt.ikev2
 
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.listableOf
 import fr.husi.ktx.JSONMap
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.getIntOrNull
@@ -34,25 +35,25 @@ fun buildSingBoxEndpointIKEv2Bean(bean: IKEv2Bean): SingBoxOptions.Endpoint_IKEv
             IKEv2Bean.AUTH_PASSWORD -> {
                 username = bean.username.blankAsNull()
                 password = bean.password.blankAsNull()
-                certificate = bean.certificate.blankAsNull()?.let { mutableListOf(it) }
+                certificate = bean.certificate.blankAsNull()?.let { listableOf(it) }
             }
 
             IKEv2Bean.AUTH_CERT -> {
-                certificate = bean.certificate.blankAsNull()?.let { mutableListOf(it) }
-                client_certificate = bean.clientCertificate.blankAsNull()?.let { mutableListOf(it) }
-                client_key = bean.clientKey.blankAsNull()?.let { mutableListOf(it) }
+                certificate = bean.certificate.blankAsNull()?.let { listableOf(it) }
+                client_certificate = bean.clientCertificate.blankAsNull()?.let { listableOf(it) }
+                client_key = bean.clientKey.blankAsNull()?.let { listableOf(it) }
             }
 
             IKEv2Bean.AUTH_EAP_TLS -> {
-                certificate = bean.certificate.blankAsNull()?.let { mutableListOf(it) }
+                certificate = bean.certificate.blankAsNull()?.let { listableOf(it) }
                 eap_tls = SingBoxOptions.IKEv2ClientEAPTLSOptions().apply {
                     identity = bean.eapTlsIdentity.blankAsNull()
                     server_name = bean.eapTlsServerName.blankAsNull()
-                    certificate = bean.eapTlsCertificate.blankAsNull()?.let { mutableListOf(it) }
+                    certificate = bean.eapTlsCertificate.blankAsNull()?.let { listableOf(it) }
                     client_certificate = bean.eapTlsClientCertificate
                         .blankAsNull()
-                        ?.let { mutableListOf(it) }
-                    client_key = bean.eapTlsClientKey.blankAsNull()?.let { mutableListOf(it) }
+                        ?.let { listableOf(it) }
+                    client_key = bean.eapTlsClientKey.blankAsNull()?.let { listableOf(it) }
                 }
             }
         }

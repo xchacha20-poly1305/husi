@@ -1,7 +1,7 @@
 package fr.husi.fmt.tailscale
 
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.parseOutbound
 import fr.husi.ktx.JSONMap
 import kotlin.test.Test

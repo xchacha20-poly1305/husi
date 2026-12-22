@@ -58,7 +58,7 @@ func TestDNSRuleActionFields(t *testing.T) {
 	generated := string(buildClass(option.DefaultDNSRule{}, "DNSRule"))
 
 	for _, field := range []string{
-		"var match_response: JsonElement? = null",
+		"var match_response: DNSRuleMatchResponse? = null",
 		"var action: String? = null",
 		"var race: Boolean? = null",
 		"var tag: String? = null",
@@ -136,7 +136,7 @@ func TestGenerateOptionsStructure(t *testing.T) {
 }
 
 func TestGeneratedSingBoxOptionsUpToDate(t *testing.T) {
-	targetPath := filepath.Join("..", "..", "..", "..", "composeApp", "src", "jvmMain", "kotlin", "fr", "husi", "fmt", "SingBoxOptions.kt")
+	targetPath := filepath.Join("..", "..", "..", "..", "composeApp", "src", "jvmMain", "kotlin", "fr", "husi", "fmt", "singbox", "SingBoxOptions.kt")
 	existing, err := os.ReadFile(targetPath)
 	if errors.Is(err, os.ErrNotExist) {
 		t.Skipf("%s not found; skipping drift check outside full repository", targetPath)

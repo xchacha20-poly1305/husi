@@ -1,19 +1,19 @@
 @file:Suppress("PropertyName")
 
-package fr.husi.fmt
+package fr.husi.fmt.singbox
 
-import fr.husi.fmt.SingBoxOptions.CertificateOptions
-import fr.husi.fmt.SingBoxOptions.DomainResolveOptions
-import fr.husi.fmt.SingBoxOptions.ExperimentalOptions
-import fr.husi.fmt.SingBoxOptions.HTTPClient
-import fr.husi.fmt.SingBoxOptions.Inbound
-import fr.husi.fmt.SingBoxOptions.LogOptions
-import fr.husi.fmt.SingBoxOptions.NTPOptions
-import fr.husi.fmt.SingBoxOptions.NewDNSServerOptions
-import fr.husi.fmt.SingBoxOptions.OptimisticDNSOptions
-import fr.husi.fmt.SingBoxOptions.RuleSet
-import fr.husi.fmt.SingBoxOptions.Service
-import fr.husi.fmt.SingBoxOptions.SingBoxOption
+import fr.husi.fmt.singbox.SingBoxOptions.CertificateOptions
+import fr.husi.fmt.singbox.SingBoxOptions.DomainResolveOptions
+import fr.husi.fmt.singbox.SingBoxOptions.ExperimentalOptions
+import fr.husi.fmt.singbox.SingBoxOptions.HTTPClient
+import fr.husi.fmt.singbox.SingBoxOptions.Inbound
+import fr.husi.fmt.singbox.SingBoxOptions.LogOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NTPOptions
+import fr.husi.fmt.singbox.SingBoxOptions.NewDNSServerOptions
+import fr.husi.fmt.singbox.SingBoxOptions.OptimisticDNSOptions
+import fr.husi.fmt.singbox.SingBoxOptions.RuleSet
+import fr.husi.fmt.singbox.SingBoxOptions.Service
+import fr.husi.fmt.singbox.SingBoxOptions.SingBoxOption
 import fr.husi.ktx.toJsonObjectKxs
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable as KxsSerializable
@@ -117,7 +117,7 @@ open class MyRouteOptions : SingBoxOption() {
     var default_interface: String? = null
 
     @JvmField
-    var default_mark: Int? = null
+    var default_mark: FwMark? = null
 
     @JvmField
     var default_domain_resolver: DomainResolveOptions? = null
@@ -126,10 +126,10 @@ open class MyRouteOptions : SingBoxOption() {
     var default_network_strategy: String? = null
 
     @JvmField
-    var default_network_type: MutableList<String>? = null
+    var default_network_type: Listable<String>? = null
 
     @JvmField
-    var default_fallback_network_type: MutableList<String>? = null
+    var default_fallback_network_type: Listable<String>? = null
 
     @JvmField
     var default_fallback_delay: String? = null
@@ -164,11 +164,11 @@ data class MyRouteOptionsKxs(
     val auto_detect_interface: Boolean? = null,
     val override_android_vpn: Boolean? = null,
     val default_interface: String? = null,
-    val default_mark: Int? = null,
+    val default_mark: FwMark? = null,
     val default_domain_resolver: DomainResolveOptions? = null,
     val default_network_strategy: String? = null,
-    val default_network_type: List<String>? = null,
-    val default_fallback_network_type: List<String>? = null,
+    val default_network_type: Listable<String>? = null,
+    val default_fallback_network_type: Listable<String>? = null,
     val default_fallback_delay: String? = null,
     val default_http_client: String? = null,
 )

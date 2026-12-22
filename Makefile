@@ -209,7 +209,7 @@ plugin:
 	BUILD_PLUGIN=$(PLUGIN) ./gradlew :plugin:$(PLUGIN):assembleFossRelease
 
 generate_options:
-	cd ./libcore/cmd/internal/boxoption && go run . -o ../../../../composeApp/src/jvmMain/kotlin/fr/husi/fmt/SingBoxOptions.kt
+	cd ./libcore/cmd/internal/boxoption && go run . -o ../../../../composeApp/src/jvmMain/kotlin/fr/husi/fmt/singbox/SingBoxOptions.kt
 
 patch_go1230:
 	curl $(GO_PATCH_1230) | sudo patch --verbose -p 1 -d $(GOROOT)

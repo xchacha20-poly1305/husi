@@ -1,6 +1,7 @@
 package fr.husi.fmt
 
 import android.os.Build
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.repository.resolveAndroidRepository
 import io.github.vinceglb.filekit.absolutePath
 import io.github.vinceglb.filekit.resolve

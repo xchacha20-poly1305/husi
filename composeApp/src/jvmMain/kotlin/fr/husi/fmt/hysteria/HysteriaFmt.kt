@@ -6,11 +6,15 @@ import fr.husi.ProtocolProvider
 import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
 import fr.husi.fmt.LOCALHOST4
-import fr.husi.fmt.SingBoxConstants
-import fr.husi.fmt.SingBoxOptions
 import fr.husi.fmt.listable
 import fr.husi.fmt.parseBoxTLS
 import fr.husi.fmt.protectPath
+import fr.husi.fmt.singbox.MemoryBytes
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.listableOf
+import fr.husi.fmt.singbox.toLegacyListable
+import fr.husi.fmt.singbox.toListable
 import fr.husi.fmt.toECHOneLine
 import fr.husi.fmt.toECHPem
 import fr.husi.ktx.JSONMap
@@ -415,7 +419,7 @@ suspend fun buildSingBoxOutboundHysteriaBean(bean: HysteriaBean): SingBoxOptions
             server = bean.serverAddress
             when (val hopPort = HopPort.from(bean.serverPorts)) {
                 is HopPort.Single -> server_port = hopPort.port
-                is HopPort.Ports -> server_ports = hopPort.singStyle().toMutableList()
+                is HopPort.Ports -> server_ports = hopPort.singStyle().toLegacyListable()
             }
             up_mbps = generateHy1Speed(DataStore.uploadSpeed.get())
             down_mbps = generateHy1Speed(DataStore.downloadSpeed.get())
@@ -426,10 +430,10 @@ suspend fun buildSingBoxOutboundHysteriaBean(bean: HysteriaBean): SingBoxOptions
                 HysteriaBean.TYPE_STRING -> auth_str = bean.authPayload
             }
             if (bean.streamReceiveWindow > 0) {
-                stream_receive_window = bean.streamReceiveWindow
+                stream_receive_window = MemoryBytes(bean.streamReceiveWindow.toULong())
             }
             if (bean.connectionReceiveWindow > 0) {
-                connection_receive_window = bean.connectionReceiveWindow
+                connection_receive_window = MemoryBytes(bean.connectionReceiveWindow.toULong())
             }
             bean.idleTimeout.blankAsNull()?.let { idle_timeout = it }
             bean.keepAlivePeriod.blankAsNull()?.let { keep_alive_period = it }
@@ -443,21 +447,21 @@ suspend fun buildSingBoxOutboundHysteriaBean(bean: HysteriaBean): SingBoxOptions
                 if (bean.sni.isNotBlank()) {
                     server_name = bean.sni
                 }
-                alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toMutableList()
-                certificate = bean.certificates.blankAsNull()?.lines()?.toMutableList()
+                alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toListable()
+                certificate = bean.certificates.blankAsNull()?.lines()?.toListable()
                 certificate_sha256 = bean.certificateSha256
                     .blankAsNull()
                     ?.lines()
-                    ?.toMutableList()
+                    ?.toListable()
                 certificate_public_key_sha256 = bean.certPublicKeySha256
                     .blankAsNull()
                     ?.lines()
-                    ?.toMutableList()
+                    ?.toListable()
                 if (bean.disableSNI) disable_sni = true
                 if (bean.ech) {
                     ech = SingBoxOptions.OutboundECHOptions().apply {
                         enabled = true
-                        config = bean.echConfig.blankAsNull()?.lines()?.toMutableList()
+                        config = bean.echConfig.blankAsNull()?.lines()?.toListable()
                         query_server_name = bean.echQueryServerName.blankAsNull()
                     }
                 }
@@ -481,7 +485,7 @@ suspend fun buildSingBoxOutboundHysteriaBean(bean: HysteriaBean): SingBoxOptions
                             }
                         }
                     }
-                    server_ports = hopPort.singStyle().toMutableList()
+                    server_ports = hopPort.singStyle().toLegacyListable()
                 }
             }
             up_mbps = DataStore.uploadSpeed.get()
@@ -499,10 +503,10 @@ suspend fun buildSingBoxOutboundHysteriaBean(bean: HysteriaBean): SingBoxOptions
             password = bean.authPayload
             if (bean.disableMtuDiscovery) disable_path_mtu_discovery = true
             if (bean.streamReceiveWindow > 0) {
-                stream_receive_window = bean.streamReceiveWindow
+                stream_receive_window = MemoryBytes(bean.streamReceiveWindow.toULong())
             }
             if (bean.connectionReceiveWindow > 0) {
-                connection_receive_window = bean.connectionReceiveWindow
+                connection_receive_window = MemoryBytes(bean.connectionReceiveWindow.toULong())
             }
             bean.idleTimeout.blankAsNull()?.let { idle_timeout = it }
             bean.keepAlivePeriod.blankAsNull()?.let { keep_alive_period = it }
@@ -520,26 +524,26 @@ suspend fun buildSingBoxOutboundHysteriaBean(bean: HysteriaBean): SingBoxOptions
                 if (bean.sni.isNotBlank()) {
                     server_name = bean.sni
                 }
-                alpn = mutableListOf("h3")
-                certificate = bean.certificates.blankAsNull()?.lines()?.toMutableList()
+                alpn = listableOf("h3")
+                certificate = bean.certificates.blankAsNull()?.lines()?.toListable()
                 certificate_sha256 = bean.certificateSha256
                     .blankAsNull()
                     ?.lines()
-                    ?.toMutableList()
+                    ?.toListable()
                 certificate_public_key_sha256 = bean.certPublicKeySha256
                     .blankAsNull()
                     ?.lines()
-                    ?.toMutableList()
+                    ?.toListable()
                 if (bean.ech) ech = SingBoxOptions.OutboundECHOptions().apply {
                     enabled = true
-                    config = bean.echConfig.blankAsNull()?.lines()?.toMutableList()
+                    config = bean.echConfig.blankAsNull()?.lines()?.toListable()
                     query_server_name = bean.echQueryServerName.blankAsNull()
                 }
                 if (bean.allowInsecure) insecure = true
                 if (bean.disableSNI) disable_sni = true
 
-                client_certificate = bean.clientCert.blankAsNull()?.lines()?.toMutableList()
-                client_key = bean.clientKey.blankAsNull()?.lines()?.toMutableList()
+                client_certificate = bean.clientCert.blankAsNull()?.lines()?.toListable()
+                client_key = bean.clientKey.blankAsNull()?.lines()?.toListable()
             }
         }
 

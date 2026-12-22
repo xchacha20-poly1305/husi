@@ -18,7 +18,7 @@ import fr.husi.compose.DropDownSelector
 import fr.husi.compose.ScrollableDialog
 import fr.husi.compose.material3.Text
 import fr.husi.database.ProxyEntity
-import fr.husi.fmt.OutboundRefParameters
+import fr.husi.fmt.singbox.OutboundRefParameters
 import fr.husi.resources.Res
 import fr.husi.resources.cancel
 import fr.husi.resources.ok

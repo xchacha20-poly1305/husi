@@ -22,6 +22,7 @@ import fr.husi.core.StunPhase
 import fr.husi.core.chainHops
 import fr.husi.core.failure
 import fr.husi.ktx.formatBytes
+import fr.husi.ktx.formatGoDurationSeconds
 import fr.husi.ktx.formatMemoryBytes
 import fr.husi.ktx.joinAddress
 import fr.husi.ktx.splitAddress
@@ -943,36 +944,8 @@ internal fun formatApiTime(millis: Long): String {
 }
 
 /** Go's `time.Duration.String()` truncated to seconds (`1h2m3s`), no spaces. */
-internal fun formatGoDuration(duration: Duration): String {
-    val totalSeconds = duration.inWholeSeconds.coerceAtLeast(0)
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-    return buildString {
-        when {
-            hours > 0 -> {
-                append(hours)
-                append('h')
-                append(minutes)
-                append('m')
-                append(seconds)
-                append('s')
-            }
-
-            minutes > 0 -> {
-                append(minutes)
-                append('m')
-                append(seconds)
-                append('s')
-            }
-
-            else -> {
-                append(seconds)
-                append('s')
-            }
-        }
-    }
-}
+internal fun formatGoDuration(duration: Duration): String =
+    formatGoDurationSeconds(duration.inWholeSeconds.coerceAtLeast(0))
 
 private fun apiInboundLabel(connection: Connection): String {
     if (connection.inbound.isEmpty()) return connection.inboundType

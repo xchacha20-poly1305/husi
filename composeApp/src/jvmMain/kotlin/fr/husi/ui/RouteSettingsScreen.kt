@@ -79,9 +79,9 @@ import fr.husi.compose.withNavigation
 import fr.husi.database.ProxyEntity
 import fr.husi.database.RuleEntity
 import fr.husi.database.SagerDatabase
-import fr.husi.fmt.OutboundRefParameters
+import fr.husi.fmt.singbox.OutboundRefParameters
 import fr.husi.fmt.RuleItem
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.contentOrUnset
 import fr.husi.ktx.listFilesOrNull

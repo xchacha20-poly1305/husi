@@ -1,6 +1,6 @@
 package fr.husi.fmt.trusttunnel
 
-import fr.husi.fmt.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxConstants
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -105,7 +105,7 @@ class TrustTunnelFmtTest {
         val outbound = buildSingBoxOutboundTrustTunnelBean(bean)
 
         val tls = assertNotNull(outbound.tls)
-        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, tls.fragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_SEGMENT, tls.fragment?.method)
         assertEquals("200ms", tls.fragment_fallback_delay)
     }
 
@@ -122,7 +122,7 @@ class TrustTunnelFmtTest {
         val outbound = buildSingBoxOutboundTrustTunnelBean(bean)
 
         val tls = assertNotNull(outbound.tls)
-        assertEquals(SingBoxConstants.TLS_FRAGMENT_RECORD, tls.fragment)
+        assertEquals(SingBoxConstants.TLS_FRAGMENT_RECORD, tls.fragment?.method)
         assertNull(tls.fragment_fallback_delay)
     }
 
