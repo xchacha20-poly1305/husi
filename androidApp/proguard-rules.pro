@@ -46,7 +46,3 @@
 -keep class org.bouncycastle.pqc.jcajce.provider.** { *; }
 -keep class org.bouncycastle.jsse.** { *; }
 -dontwarn javax.naming.**
-
-# kotlinx-datetime 0.9.0 JvmTimeZone.toString() calls java.time.zone.ZoneRulesProvider.getVersions(),
-# which is not in Android's public SDK android.jar; core library desugaring rewrites it to j$.time.zone.ZoneRulesProvider.
--dontwarn java.time.zone.ZoneRulesProvider
