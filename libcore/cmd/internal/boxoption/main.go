@@ -120,7 +120,7 @@ var boxList = []any{
 	option.OpenVPNRemoteOptions{},
 	option.OpenVPNPullFilterOptions{},
 	option.TailscaleSSHServerOptions{},
-	option.TailcatDERPServer{},
+	option.DERPServerOptions{},
 	option.IKEv2ClientEAPTLSOptions{},
 	option.SSTPClientEAPTLSOptions{},
 	// option.V2RayTransportOptions{},

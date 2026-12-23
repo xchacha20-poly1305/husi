@@ -41,7 +41,7 @@ fun buildSingBoxEndpointMASQUEBean(bean: MASQUEBean): SingBoxOptions.Endpoint_MA
             protocol = MASQUE_WARP_PROTOCOL
             path = bean.path.blankAsNull() ?: MASQUE_WARP_PATH
             http2_connect_mode = MASQUE_HTTP2_CONNECT_MODE_PLAIN
-            capsule_include_context_id = false
+            disable_capsule_context_id = true
             putHeaderIfAbsent(builtHeaders, HEADER_HOST, MASQUE_WARP_CONNECT_HOST)
             putHeaderIfAbsent(builtHeaders, HEADER_CF_CONNECT_PROTO, MASQUE_WARP_PROTOCOL)
             putHeaderIfAbsent(builtHeaders, HEADER_PQ_ENABLED, HEADER_PQ_ENABLED_FALSE)
@@ -118,7 +118,7 @@ fun parseMASQUEEndpoint(json: JSONMap): MASQUEBean = MASQUEBean().apply {
                 warp = true
             }
 
-            "capsule_include_context_id" -> if (!value.toString().toBoolean()) {
+            "disable_capsule_context_id" -> if (value.toString().toBoolean()) {
                 warp = true
             }
 

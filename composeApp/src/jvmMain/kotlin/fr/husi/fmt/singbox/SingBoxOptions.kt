@@ -1529,26 +1529,22 @@ object SingBoxOptions {
     }
 
     @KeepGeneratedSerializer
-    @KxsSerializable(with = TailcatDERPServerSerializer::class)
-    open class TailcatDERPServer : SingBoxOption() {
+    @KxsSerializable(with = DERPServerOptionsSerializer::class)
+    open class DERPServerOptions : SingBoxOption() {
+
+        // Generate note: nested type ServerOptions
+        @JvmField
+        var server: String? = null
 
         @JvmField
-        var host: String? = null
-
-        @JvmField
-        var ipv4: String? = null
-
-        @JvmField
-        var ipv6: String? = null
-
-        @JvmField
-        var derp_port: Int? = null
+        var server_port: Int? = null
 
         @JvmField
         var stun_port: Int? = null
 
+        // Generate note: nested type OutboundTLSOptionsContainer
         @JvmField
-        var cert_name: String? = null
+        var tls: OutboundTLSOptions? = null
 
     }
 
@@ -4902,7 +4898,7 @@ object SingBoxOptions {
         var derp_region: Int? = null
 
         @JvmField
-        var derp_servers: MutableList<TailcatDERPServer>? = null
+        var derp_servers: Listable<DERPServerOptions>? = null
 
         @JvmField
         var http_client: HTTPClientOptions? = null
@@ -5697,13 +5693,13 @@ object SingBoxOptions {
         var http2_connect_mode: String? = null
 
         @JvmField
-        var capsule_include_context_id: Boolean? = null
+        var disable_capsule_context_id: Boolean? = null
 
         @JvmField
         var address: Listable<String>? = null
 
         @JvmField
-        var advertise_routes: MutableList<String>? = null
+        var advertise_routes: Listable<String>? = null
 
         @JvmField
         var udp_timeout: String? = null
@@ -5813,7 +5809,7 @@ object SingBoxOptions {
         var exit_node_allow_lan_access: Boolean? = null
 
         @JvmField
-        var advertise_routes: MutableList<String>? = null
+        var advertise_routes: Listable<String>? = null
 
         @JvmField
         var advertise_exit_node: Boolean? = null
@@ -5828,7 +5824,7 @@ object SingBoxOptions {
         var derp_region: Int? = null
 
         @JvmField
-        var derp_servers: MutableList<TailcatDERPServer>? = null
+        var derp_servers: Listable<DERPServerOptions>? = null
 
         @JvmField
         var disable_control_derp_servers: Boolean? = null
@@ -5967,10 +5963,10 @@ object SingBoxOptions {
 
         // Generate note: nested type IKEv2ProtocolOptions
         @JvmField
-        var ike_proposals: MutableList<String>? = null
+        var ike_proposals: Listable<String>? = null
 
         @JvmField
-        var esp_proposals: MutableList<String>? = null
+        var esp_proposals: Listable<String>? = null
 
         @JvmField
         var post_quantum: String? = null

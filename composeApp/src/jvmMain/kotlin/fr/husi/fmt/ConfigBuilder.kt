@@ -111,6 +111,7 @@ import fr.husi.ktx.asKxsMap
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.canonicalFile
 import fr.husi.ktx.defaultOr
+import fr.husi.ktx.getObject
 import fr.husi.ktx.invariantPathString
 import fr.husi.ktx.isIpAddress
 import fr.husi.ktx.kxs
@@ -950,7 +951,7 @@ suspend fun buildConfig(
                     val previousTag = checkNotNull(reservedTags[previousEntry.key])
                     val outbound = outboundsByTag.getValue(previousTag)
                     val type = outbound["type"]
-                    check(type != SingBoxConstants.TYPE_TAILSCALE && type != SingBoxConstants.TYPE_TAILCAT) {
+                    check(type != SingBoxConstants.TYPE_TAILSCALE) {
                         "${previousEntity.displayName()} ($type) can only be the first hop"
                     }
                     outbound["detour"] = targetRef.toAnyKxs()
@@ -1210,11 +1211,21 @@ suspend fun buildConfig(
             }
 
             for (outbound in outboundsByTag.values) {
+                val detour = outbound["detour"] ?: continue
                 // Tailscale and Tailcat still resolve domains with a custom detour.
                 when (outbound["type"]) {
-                    SingBoxConstants.TYPE_TAILSCALE, SingBoxConstants.TYPE_TAILCAT -> continue
+                    SingBoxConstants.TYPE_TAILSCALE -> continue
+                    SingBoxConstants.TYPE_TAILCAT -> {
+                        // Map downloads use a separate transport. Respect explicit HTTP client overrides.
+                        if (outbound["derp_region"] != null && outbound["derp_servers"] == null) {
+                            if (outbound["http_client"] == null) {
+                                outbound["http_client"] = mutableMapOf<String, Any?>()
+                            }
+                            outbound.getObject("http_client")?.putIfAbsent("detour", detour)
+                        }
+                    }
+                    else -> outbound.remove("domain_resolver")
                 }
-                if (outbound["detour"] != null) outbound.remove("domain_resolver")
             }
 
             // Mirror the shape of what was just emitted, so traffic accounting can walk

@@ -34,7 +34,7 @@ class MASQUEFmtTest {
         assertNull(endpoint.path)
         assertNull(endpoint.headers)
         assertNull(endpoint.http2_connect_mode)
-        assertNull(endpoint.capsule_include_context_id)
+        assertNull(endpoint.disable_capsule_context_id)
         assertNull(endpoint.address)
         val tls = assertNotNull(endpoint.tls)
         assertEquals(true, tls.enabled)
@@ -57,7 +57,7 @@ class MASQUEFmtTest {
         assertEquals(MASQUE_WARP_PROTOCOL, endpoint.protocol)
         assertEquals(MASQUE_WARP_PATH, endpoint.path)
         assertEquals(MASQUE_HTTP2_CONNECT_MODE_PLAIN, endpoint.http2_connect_mode)
-        assertEquals(false, endpoint.capsule_include_context_id)
+        assertEquals(true, endpoint.disable_capsule_context_id)
         assertEquals(listOf("172.16.0.2/32", "2606:4700:110::2/128"), endpoint.address?.toList())
         assertEquals(listOf(MASQUE_WARP_CONNECT_HOST), endpoint.headers?.get("Host")?.toList())
         assertEquals(listOf(MASQUE_WARP_PROTOCOL), endpoint.headers?.get("cf-connect-proto")?.toList())
@@ -116,13 +116,15 @@ class MASQUEFmtTest {
 
     @Test
     fun `parseMASQUEEndpoint should detect WARP from individual WARP fields and single address`() {
+        assertTrue(parseMASQUEEndpoint(mutableMapOf("disable_capsule_context_id" to true)).warp)
+        assertFalse(parseMASQUEEndpoint(mutableMapOf("disable_capsule_context_id" to false)).warp)
+
         val h2Warp = parseMASQUEEndpoint(
             mutableMapOf(
                 "type" to SingBoxConstants.TYPE_MASQUE_CLIENT,
                 "server" to "162.159.198.2",
                 "server_port" to 443L,
                 "http2_connect_mode" to "plain",
-                "capsule_include_context_id" to false,
                 "address" to "172.16.0.2/32",
                 "tls" to mutableMapOf(
                     "enabled" to true,

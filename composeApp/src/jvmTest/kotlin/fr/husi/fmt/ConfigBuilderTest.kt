@@ -153,7 +153,7 @@ class ConfigBuilderTest : HusiKoinTest() {
     }
 
     @Test
-    fun `buildConfig rejects Tailcat after another hop`() = runBlocking {
+    fun `static Tailcat servers use the chain detour without a map HTTP client`() = runBlocking {
         val group = ProxyGroup(name = "group").applyDefaultValues()
         group.id = SagerDatabase.groupDao.createGroup(group)
 
@@ -169,6 +169,7 @@ class ConfigBuilderTest : HusiKoinTest() {
                 name = "tailcat"
                 serverPublicKey = "nodekey:server"
                 serverDiscoKey = "discokey:server"
+                derpServers = "relay.example.com"
             }.applyDefaultValues(),
         )
         tailcat.id = SagerDatabase.proxyDao.addProxy(tailcat)
@@ -179,8 +180,11 @@ class ConfigBuilderTest : HusiKoinTest() {
             proxies = listOf(local.id, tailcat.id),
         )
 
-        val error = assertFailsWith<IllegalStateException> { buildConfig(chain) }
-        assertTrue("tailcat" in error.message.orEmpty())
+        val outbound = parseOutbounds(buildConfig(chain)).getValue("tailcat")
+        assertEquals("local", outbound.getValue("detour").jsonPrimitive.content)
+        assertEquals("relay.example.com", outbound.getValue("derp_servers").jsonPrimitive.content)
+        assertNotNull(outbound["domain_resolver"])
+        assertNull(outbound["http_client"])
     }
 
     @Test
@@ -345,7 +349,7 @@ class ConfigBuilderTest : HusiKoinTest() {
 
             suspend fun advertisedRoutes(): List<String>? = parseEndpoints(buildConfig(proxy))["tailscale"]!!
                 .get("advertise_routes")
-                ?.jsonArray
+                ?.listableItems
                 ?.map { it.jsonPrimitive.content }
 
             assertEquals(listOf("10.0.0.0/8"), advertisedRoutes())
@@ -3910,7 +3914,17 @@ class ConfigBuilderTest : HusiKoinTest() {
             assertEquals("tailcat", parseOutbounds(catResult)["local"]!!["detour"]?.jsonPrimitive?.content)
 
             val set = createProxySet(group.id, 9, "nested", listOf(tsFirst.id, catFirst.id))
-            for (id in listOf(ts.id, tailcat.id, tsFirst.id, catFirst.id, set.id)) {
+            for (id in listOf(tailcat.id, catFirst.id)) {
+                val chain = createChain(
+                    group.id, 10, "via-wg", listOf(wg.id, id),
+                    listOf(OutboundRefParameters(peer = "jp"), OutboundRefParameters.EMPTY),
+                )
+                val cat = parseOutbounds(buildConfig(chain)).getValue("tailcat")
+                assertEquals(detour, cat["detour"])
+                assertEquals(detour, cat.getValue("http_client").jsonObject["detour"])
+                assertNotNull(cat["domain_resolver"])
+            }
+            for (id in listOf(ts.id, tsFirst.id, set.id)) {
                 val invalid = createChain(group.id, 10, "invalid", listOf(wg.id, id))
                 val error = assertFailsWith<IllegalStateException> { buildConfig(invalid) }
                 assertTrue("first hop" in error.message.orEmpty(), error.message)

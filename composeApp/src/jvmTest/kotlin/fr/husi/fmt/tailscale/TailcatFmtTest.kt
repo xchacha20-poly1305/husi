@@ -4,6 +4,7 @@ import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.parseOutbound
 import fr.husi.ktx.JSONMap
+import fr.husi.ktx.asKxsMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -52,7 +53,7 @@ class TailcatFmtTest {
         assertNull(outbound.derp_region)
         assertEquals(
             listOf("derp1.example.com", "derp2.example.com"),
-            outbound.derp_servers?.map { it.host },
+            outbound.derp_servers?.map { it.server },
         )
     }
 
@@ -76,7 +77,40 @@ class TailcatFmtTest {
         assertEquals("nodekey:server", bean.serverPublicKey)
         assertEquals("discokey:server", bean.serverDiscoKey)
         assertEquals(900, bean.derpRegion)
-        assertEquals("derp1.example.com\nderp2.example.com", bean.derpServers)
+        val servers = buildSingBoxOutboundTailcatBean(bean).derp_servers.orEmpty()
+        assertEquals(listOf("derp1.example.com", "derp2.example.com"), servers.map { it.server })
+        assertEquals(8443, servers.last().server_port)
+    }
+
+    @Test
+    fun `single DERP servers retain ports and TLS through profile import and export`() {
+        val server = mapOf(
+            "server" to "relay.example.com",
+            "server_port" to 8443L,
+            "stun_port" to 3478L,
+            "tls" to mapOf("server_name" to "cert.example.com"),
+        )
+        for (value in listOf("relay.example.com", server)) {
+            val bean = parseTailcatOutbound(mutableMapOf("derp_servers" to value))
+            assertEquals(value, buildSingBoxOutboundTailcatBean(bean).asKxsMap()["derp_servers"])
+        }
+    }
+
+    @Test
+    fun `legacy DERP addresses retain the TLS name and certificate pin`() {
+        val server = mapOf(
+            "host" to "relay.example.com",
+            "ipv4" to "192.0.2.1",
+            "ipv6" to "2001:db8::1",
+            "cert_name" to "sha256-raw:" + "00".repeat(32),
+        )
+        val bean = parseTailcatOutbound(mutableMapOf("derp_servers" to server))
+        val servers = buildSingBoxOutboundTailcatBean(bean).derp_servers.orEmpty()
+        assertEquals(listOf("192.0.2.1", "2001:db8::1"), servers.map { it.server })
+        for (entry in servers) {
+            assertEquals("relay.example.com", entry.tls?.server_name)
+            assertEquals("A".repeat(43) + "=", entry.tls?.certificate_sha256?.single())
+        }
     }
 
     @Test

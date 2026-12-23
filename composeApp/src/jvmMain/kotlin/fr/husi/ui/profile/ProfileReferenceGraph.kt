@@ -17,7 +17,7 @@ private suspend fun ProxyEntity.directProfileReferences(): List<ProxyEntity> =
     }
 
 internal val ProxyEntity.requiresFirstHop: Boolean
-    get() = type == ProxyEntity.TYPE_TAILSCALE || type == ProxyEntity.TYPE_TAILCAT
+    get() = type == ProxyEntity.TYPE_TAILSCALE
 
 internal suspend fun ProxyEntity.containsFirstHopOnlyProfile(): Boolean {
     val visited = mutableSetOf<Long>()

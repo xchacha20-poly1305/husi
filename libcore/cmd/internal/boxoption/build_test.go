@@ -97,6 +97,8 @@ func TestOmitZeroAndOutboundReferenceGeneration(t *testing.T) {
 	assert.Contains(t, balancer, "var outbounds: MutableList<OutboundReference>? = null")
 
 	tailscale := string(buildClass(option.TailscaleEndpointOptions{}, "Endpoint"))
+	assert.Contains(t, tailscale, "var derp_servers: Listable<DERPServerOptions>? = null")
+	assert.Contains(t, tailscale, "var advertise_routes: Listable<String>? = null")
 	assert.Contains(t, tailscale, "var derp_dialer: DialerOptions? = null")
 	assert.Contains(t, tailscale, "var wireguard_dialer: DialerOptions? = null")
 }

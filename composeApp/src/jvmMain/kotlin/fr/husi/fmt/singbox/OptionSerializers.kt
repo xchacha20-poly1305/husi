@@ -3,10 +3,10 @@
 package fr.husi.fmt.singbox
 
 import fr.husi.fmt.singbox.SingBoxOptions.APIDashboardOptions
+import fr.husi.fmt.singbox.SingBoxOptions.DERPServerOptions
 import fr.husi.fmt.singbox.SingBoxOptions.DomainResolveOptions
 import fr.husi.fmt.singbox.SingBoxOptions.HTTPClientOptions
 import fr.husi.fmt.singbox.SingBoxOptions.OptimisticDNSOptions
-import fr.husi.fmt.singbox.SingBoxOptions.TailcatDERPServer
 import fr.husi.fmt.singbox.SingBoxOptions.TailscaleSSHServerOptions
 import fr.husi.fmt.singbox.SingBoxOptions.UDPOverTCPOptions
 import fr.husi.ktx.parseGoDuration
@@ -166,17 +166,15 @@ internal object TailscaleSSHServerOptionsSerializer :
     }
 }
 
-internal object TailcatDERPServerSerializer :
-    OptionSerializer<TailcatDERPServer>(TailcatDERPServer.generatedSerializer()) {
-    override fun expand(value: JsonPrimitive) = TailcatDERPServer().apply {
-        host = value.requireString()
+internal object DERPServerOptionsSerializer :
+    OptionSerializer<DERPServerOptions>(DERPServerOptions.generatedSerializer()) {
+    override fun expand(value: JsonPrimitive) = DERPServerOptions().apply {
+        server = value.requireString()
     }
 
-    override fun compact(value: TailcatDERPServer) = with(value) {
-        ifOrNull(ipv4.isNullOrEmpty() && ipv6.isNullOrEmpty() && (derp_port ?: 0) == 0 &&
-            (stun_port ?: 0) == 0 && cert_name.isNullOrEmpty()
-        ) {
-            JsonPrimitive(host.orEmpty())
+    override fun compact(value: DERPServerOptions) = with(value) {
+        ifOrNull((server_port ?: 0) == 0 && (stun_port ?: 0) == 0 && tls == null) {
+            JsonPrimitive(server.orEmpty())
         }
     }
 }

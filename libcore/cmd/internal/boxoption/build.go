@@ -124,7 +124,7 @@ func buildClass(opt any, belongs string) []byte {
 	annotation := "@KxsSerializable"
 	switch fieldName {
 	case "DomainResolveOptions", "OptimisticDNSOptions", "UDPOverTCPOptions", "APIDashboardOptions",
-		"TailcatDERPServer", "TailscaleSSHServerOptions", "HTTPClientOptions":
+		"DERPServerOptions", "TailscaleSSHServerOptions", "HTTPClientOptions":
 		mainBuilder.WriteString(classSpace + "@KeepGeneratedSerializer\n")
 		annotation = "@KxsSerializable(with = " + fieldName + "Serializer::class)"
 	}
