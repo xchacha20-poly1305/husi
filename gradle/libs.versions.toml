@@ -88,8 +88,6 @@ yan = { module = "io.github.xchacha20-poly1305:yan", version.ref = "yan" }
 androidx-room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "androidxRoom" }
 androidx-room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "androidxRoom" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "androidxSqlite" }
-# Imported by implementation(libs.smali.dexlib2.get().toString()) on Android
-#noinspection UnusedVersionCatalogEntry
 smali-dexlib2 = { module = "com.android.tools.smali:smali-dexlib2", version.ref = "smaliDexlib2" }
 process-phoenix = { module = "com.jakewharton:process-phoenix", version.ref = "processPhoenix" }
 filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "fileKit" }
