@@ -8,11 +8,14 @@ import fr.husi.compose.rememberFileDropTarget
 import fr.husi.ktx.Logs
 import fr.husi.ktx.openUri
 import fr.husi.ktx.toJavaUri
+import fr.husi.ktx.toNioPath
 import fr.husi.repository.resolveDesktopRepository
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.createDirectories
 import io.github.vinceglb.filekit.isRegularFile
 import io.github.vinceglb.filekit.resolve
+import java.nio.file.Files
+import java.nio.file.attribute.BasicFileAttributes
 
 actual object TaildropPlatform {
     actual fun receiveDirectory(): PlatformFile? {
@@ -37,6 +40,17 @@ actual object TaildropPlatform {
     }
 
     actual fun shareReceivedFile(file: PlatformFile): Boolean = false
+
+    actual fun fileSize(file: PlatformFile): Long = try {
+        val attributes = Files.readAttributes(file.toNioPath(), BasicFileAttributes::class.java)
+        if (attributes.isRegularFile) {
+            attributes.size()
+        } else {
+            TAILDROP_UNKNOWN_SIZE
+        }
+    } catch (_: Exception) {
+        TAILDROP_UNKNOWN_SIZE
+    }
 }
 
 @Composable

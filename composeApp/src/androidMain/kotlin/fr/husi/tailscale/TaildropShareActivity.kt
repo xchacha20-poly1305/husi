@@ -4,7 +4,6 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
@@ -87,41 +86,37 @@ private sealed interface SharedItem {
     class Content(private val uri: Uri) : SharedItem {
         override fun open(contentResolver: ContentResolver): TaildropSource? {
             var name: String? = null
-            var size: Long? = null
             contentResolver.query(
                 uri,
-                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                arrayOf(OpenableColumns.DISPLAY_NAME),
                 null,
                 null,
                 null,
             )?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
-                    if (nameIndex >= 0 && !cursor.isNull(nameIndex)) name = cursor.getString(nameIndex)
-                    if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) size = cursor.getLong(sizeIndex)
+                    if (nameIndex >= 0 && !cursor.isNull(nameIndex)) {
+                        name = cursor.getString(nameIndex)
+                    }
                 }
             }
             val fileName = name?.let(::sanitizeFileName)
                 ?: uri.lastPathSegment?.let(::sanitizeFileName)
                 ?: SHARED_TEXT_FALLBACK_NAME
             val descriptor = try {
-                contentResolver.openFileDescriptor(uri, "r")
+                contentResolver.openAssetFileDescriptor(uri, "r")
             } catch (e: Exception) {
                 Logs.w("open shared $uri", e)
                 null
             } ?: return null
-            val statSize = descriptor.statSize
-            val fileSize = size?.takeIf { it >= 0 } ?: if (statSize >= 0) {
-                statSize
-            } else {
-                TAILDROP_UNKNOWN_SIZE
-            }
+            // Prefer the descriptor length (fstat on regular files) over OpenableColumns.SIZE,
+            // which providers such as DownloadProvider or MediaStore can leave stale or at 0.
+            val fileSize = descriptor.length.takeIf { it >= 0 } ?: TAILDROP_UNKNOWN_SIZE
             return TaildropSource(
                 name = fileName,
                 size = fileSize,
                 onClose = { val _ = runCatching { descriptor.close() } },
-                openSource = { ParcelFileDescriptor.AutoCloseInputStream(descriptor).source() },
+                openSource = { descriptor.createInputStream().source() },
             )
         }
     }

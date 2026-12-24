@@ -5,9 +5,14 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.provider.DocumentsContract
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import fr.husi.ktx.Logs
 import fr.husi.repository.resolveAndroidRepository
+import io.github.vinceglb.filekit.AndroidFile
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.createDirectories
 import io.github.vinceglb.filekit.name
@@ -58,6 +63,33 @@ actual object TaildropPlatform {
             .also { it.clipData = ClipData.newRawUri(file.name, uri) }
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         return context.startViewer(Intent.createChooser(intent, file.name))
+    }
+
+    actual fun fileSize(file: PlatformFile): Long = when (val target = file.androidFile) {
+        is AndroidFile.FileWrapper -> try {
+            val stat = Os.stat(target.file.path)
+            if (OsConstants.S_ISREG(stat.st_mode)) {
+                stat.st_size
+            } else {
+                TAILDROP_UNKNOWN_SIZE
+            }
+        } catch (_: ErrnoException) {
+            TAILDROP_UNKNOWN_SIZE
+        }
+
+        is AndroidFile.UriWrapper -> {
+            // Query the file descriptor rather than OpenableColumns.SIZE,
+            // which on buggy OEM can leave stale or at 0.
+            val resolver = resolveAndroidRepository().context.contentResolver
+            try {
+                resolver.openAssetFileDescriptor(target.uri, "r")?.use { descriptor ->
+                    descriptor.length.takeIf { it >= 0 }
+                } ?: TAILDROP_UNKNOWN_SIZE
+            } catch (e: Exception) {
+                Logs.w("stat taildrop file ${target.uri}", e)
+                TAILDROP_UNKNOWN_SIZE
+            }
+        }
     }
 }
 

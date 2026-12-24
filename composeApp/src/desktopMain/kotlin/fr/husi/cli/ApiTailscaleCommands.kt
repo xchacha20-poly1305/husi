@@ -30,13 +30,13 @@ import fr.husi.proto.daemon.TailscalePingResponse
 import fr.husi.proto.daemon.TailscaleStatusUpdate
 import fr.husi.proto.daemon.TailscaleUserGroup
 import fr.husi.tailscale.TAILSCALE_STATE_RUNNING
+import fr.husi.tailscale.TaildropPlatform
 import fr.husi.repository.resolveOnPath
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.exists
 import io.github.vinceglb.filekit.isDirectory
 import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.path
-import io.github.vinceglb.filekit.size
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -781,7 +781,7 @@ private class ApiTailscaleTaildropSendCommand : ApiTailscaleCommandBase("send") 
                 echo("directories are not supported: $path", err = true)
                 throw ProgramResult(1)
             }
-            val size = file.size()
+            val size = TaildropPlatform.fileSize(file)
             val name = file.name
             outgoingFiles += OutgoingFile(file, name, size)
             manifest += TaildropOutgoingFile(name = name, size = size)

@@ -131,6 +131,25 @@ class TaildropFilesTest {
             root.deleteRecursivelyBlocking()
         }
     }
+
+    @Test
+    fun `fileSize returns exact byte count for regular files and unknown for missing or directories`() {
+        val root = tempRoot()
+        try {
+            val empty = root.resolve("empty.txt")
+            empty.writeText("")
+            val nonEmpty = root.resolve("note.txt")
+            nonEmpty.writeText("hello")
+            val missing = root.resolve("missing.txt")
+
+            assertEquals(0L, TaildropPlatform.fileSize(empty))
+            assertEquals(5L, TaildropPlatform.fileSize(nonEmpty))
+            assertEquals(TAILDROP_UNKNOWN_SIZE, TaildropPlatform.fileSize(root))
+            assertEquals(TAILDROP_UNKNOWN_SIZE, TaildropPlatform.fileSize(missing))
+        } finally {
+            root.deleteRecursivelyBlocking()
+        }
+    }
 }
 
 private fun tempRoot(): PlatformFile {

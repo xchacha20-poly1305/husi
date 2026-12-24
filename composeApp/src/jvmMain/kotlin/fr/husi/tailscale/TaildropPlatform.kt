@@ -16,6 +16,8 @@ expect object TaildropPlatform {
     fun openReceivedFile(file: PlatformFile): Boolean
 
     fun shareReceivedFile(file: PlatformFile): Boolean
+
+    fun fileSize(file: PlatformFile): Long
 }
 
 @Composable
