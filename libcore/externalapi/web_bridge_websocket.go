@@ -1,4 +1,4 @@
-// Copied from sing-box service/api (v1.14.0-rc.1). Keep in sync when upgrading sing-box.
+// Copied from sing-box service/api (v1.15.0-beta.6). Keep in sync when upgrading sing-box.
 // Changes from upstream: package name, no dashboard, newHTTPHandler takes Options.
 
 package externalapi
@@ -37,7 +37,7 @@ func isWebSocketGRPCRequest(request *http.Request) bool {
 func (b *webBridge) serveWebSocket(writer http.ResponseWriter, request *http.Request) {
 	conn, err := websocket.Accept(writer, request, &websocket.AcceptOptions{
 		Subprotocols:       []string{webSocketSubprotocol},
-		InsecureSkipVerify: true,
+		InsecureSkipVerify: writer.Header().Get("Access-Control-Allow-Origin") != "",
 	})
 	if err != nil {
 		b.logger.Error("upgrade websocket request: ", err)

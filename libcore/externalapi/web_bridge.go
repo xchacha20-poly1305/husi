@@ -1,4 +1,4 @@
-// Copied from sing-box service/api (v1.14.0-rc.1). Keep in sync when upgrading sing-box.
+// Copied from sing-box service/api (v1.15.0-beta.6). Keep in sync when upgrading sing-box.
 
 package externalapi
 
