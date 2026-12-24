@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.husi.Key
 import fr.husi.bg.BrowserNotificationClient
 import fr.husi.bg.BrowserNotificationPermission
 import fr.husi.compose.IconMaskColors
@@ -12,6 +13,7 @@ import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.Preference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.material3.Text
@@ -55,64 +57,80 @@ internal fun SettingsScreen() {
     val navigator = LocalNavigator.current
     SettingsPage(title = Res.string.settings) {
         preferenceGroup {
-            Preference(
-                title = { Text(stringResource(Res.string.general_settings)) },
-                icon = { MaskedIcon(Res.drawable.settings, color = IconMaskColors.IconLightBlue) },
-                onClick = { navigator.navigateTo(RemoteRoute.GeneralSettings) },
-            )
+            item("general", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.general_settings)) },
+                    icon = { MaskedIcon(Res.drawable.settings, color = IconMaskColors.IconLightBlue) },
+                    onClick = { navigator.navigateTo(RemoteRoute.GeneralSettings) },
+                )
+            }
         }
         if (remote.isClash) {
-            item {
+            item("category_clash", PreferenceType.CATEGORY) {
                 PreferenceCategory(
                     text = { Text(stringResource(Res.string.clash)) },
                 )
             }
             preferenceGroup {
-                Preference(
-                    title = { Text(stringResource(Res.string.clash_rules)) },
-                    icon = {
-                        MaskedIcon(
-                            resource =  Res.drawable.route,
-                            color = IconMaskColors.IconLightBlue,
-                            shape = IconMaskShapes.route(),
-                        )
-                    },
-                    onClick = { navigator.navigateTo(RemoteRoute.Rules) },
-                )
-                Preference(
-                    title = { Text(stringResource(Res.string.clash_providers)) },
-                    icon = { MaskedIcon(Res.drawable.layers, IconMaskColors.IconCyan) },
-                    onClick = { navigator.navigateTo(RemoteRoute.Providers) },
-                )
-                Preference(
-                    title = { Text(stringResource(Res.string.clash_smart)) },
-                    icon = { MaskedIcon(Res.drawable.legend_toggle, IconMaskColors.IconLightGreen) },
-                    onClick = { navigator.navigateTo(RemoteRoute.Smart) },
-                )
+                item("clash_rules", PreferenceType.PREFERENCE) {
+                    Preference(
+                        title = { Text(stringResource(Res.string.clash_rules)) },
+                        icon = {
+                            MaskedIcon(
+                                resource = Res.drawable.route,
+                                color = IconMaskColors.IconLightBlue,
+                                shape = IconMaskShapes.route(),
+                            )
+                        },
+                        onClick = { navigator.navigateTo(RemoteRoute.Rules) },
+                    )
+                }
+                item("clash_providers", PreferenceType.PREFERENCE) {
+                    Preference(
+                        title = { Text(stringResource(Res.string.clash_providers)) },
+                        icon = { MaskedIcon(Res.drawable.layers, IconMaskColors.IconCyan) },
+                        onClick = { navigator.navigateTo(RemoteRoute.Providers) },
+                    )
+                }
+                item("clash_smart", PreferenceType.PREFERENCE) {
+                    Preference(
+                        title = { Text(stringResource(Res.string.clash_smart)) },
+                        icon = { MaskedIcon(Res.drawable.legend_toggle, IconMaskColors.IconLightGreen) },
+                        onClick = { navigator.navigateTo(RemoteRoute.Smart) },
+                    )
+                }
             }
         }
-        item { PreferenceCategory(text = { Text(stringResource(Res.string.more)) }) }
+        item("category_more", PreferenceType.CATEGORY) { PreferenceCategory(text = { Text(stringResource(Res.string.more)) }) }
         preferenceGroup {
-            Preference(
-                title = { Text(stringResource(Res.string.remote_control)) },
-                icon = { MaskedIcon(Res.drawable.phonelink_ring, IconMaskColors.IconCyan) },
-                onClick = { navigator.navigateTo(RemoteRoute.Servers) },
-            )
-            Preference(
-                title = { Text(stringResource(Res.string.tools_network)) },
-                icon = { MaskedIcon(Res.drawable.wifi, IconMaskColors.IconLightBlue) },
-                onClick = { navigator.navigateTo(RemoteRoute.Tools) },
-            )
-            Preference(
-                title = { Text(stringResource(Res.string.backup)) },
-                icon = { MaskedIcon(Res.drawable.file_export, IconMaskColors.IconLightYellow) },
-                onClick = { navigator.navigateTo(RemoteRoute.Backup) },
-            )
-            Preference(
-                title = { Text(stringResource(Res.string.menu_about)) },
-                icon = { MaskedIcon(Res.drawable.info, IconMaskColors.IconLavender) },
-                onClick = { navigator.navigateTo(RemoteRoute.About) },
-            )
+            item("remote_control", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.remote_control)) },
+                    icon = { MaskedIcon(Res.drawable.phonelink_ring, IconMaskColors.IconCyan) },
+                    onClick = { navigator.navigateTo(RemoteRoute.Servers) },
+                )
+            }
+            item("tools_network", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.tools_network)) },
+                    icon = { MaskedIcon(Res.drawable.wifi, IconMaskColors.IconLightBlue) },
+                    onClick = { navigator.navigateTo(RemoteRoute.Tools) },
+                )
+            }
+            item("backup", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.backup)) },
+                    icon = { MaskedIcon(Res.drawable.file_export, IconMaskColors.IconLightYellow) },
+                    onClick = { navigator.navigateTo(RemoteRoute.Backup) },
+                )
+            }
+            item("about", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.menu_about)) },
+                    icon = { MaskedIcon(Res.drawable.info, IconMaskColors.IconLavender) },
+                    onClick = { navigator.navigateTo(RemoteRoute.About) },
+                )
+            }
         }
     }
 }
@@ -155,7 +173,7 @@ internal fun GeneralSettingsScreen() {
         onBackPress = { navigator.popBackStack() },
     ) {
         preferenceGroup {
-            AppearanceSettingsGroup(
+            appearanceSettingsGroup(
                 appTheme = appTheme,
                 onAppThemeChange = { scope.launch { DataStore.appTheme.set(it) } },
                 nightTheme = nightTheme,
@@ -164,41 +182,47 @@ internal fun GeneralSettingsScreen() {
                 onAppLanguageChange = { scope.launch { DataStore.appLanguage.set(it) } },
                 nightModes = listOf(0, 1, 2),
             )
-            SpeedIntervalPreference(
-                value = speedInterval,
-                onValueChange = { scope.launch { DataStore.speedInterval.set(it) } },
-            )
-            LogTerminalModePreference(
-                value = logTerminalMode,
-                onValueChange = { scope.launch { DataStore.logTerminalMode.set(it) } },
-            )
-            SwitchPreference(
-                value = notificationsChecked,
-                onValueChange = { target ->
-                    if (!target) {
-                        scope.launch { DataStore.browserNotifications.set(false) }
-                    } else if (notificationPermission == BrowserNotificationPermission.GRANTED) {
-                        scope.launch { DataStore.browserNotifications.set(true) }
-                    } else {
-                        notifications.requestPermission { result ->
-                            scope.launch {
-                                DataStore.browserNotifications.set(
-                                    result == BrowserNotificationPermission.GRANTED,
-                                )
+            item(Key.SPEED_INTERVAL, PreferenceType.LIST) {
+                SpeedIntervalPreference(
+                    value = speedInterval,
+                    onValueChange = { scope.launch { DataStore.speedInterval.set(it) } },
+                )
+            }
+            item(Key.LOG_TERMINAL_MODE, PreferenceType.SWITCH) {
+                LogTerminalModePreference(
+                    value = logTerminalMode,
+                    onValueChange = { scope.launch { DataStore.logTerminalMode.set(it) } },
+                )
+            }
+            item("browser_notifications", PreferenceType.SWITCH) {
+                SwitchPreference(
+                    value = notificationsChecked,
+                    onValueChange = { target ->
+                        if (!target) {
+                            scope.launch { DataStore.browserNotifications.set(false) }
+                        } else if (notificationPermission == BrowserNotificationPermission.GRANTED) {
+                            scope.launch { DataStore.browserNotifications.set(true) }
+                        } else {
+                            notifications.requestPermission { result ->
+                                scope.launch {
+                                    DataStore.browserNotifications.set(
+                                        result == BrowserNotificationPermission.GRANTED,
+                                    )
+                                }
                             }
                         }
-                    }
-                },
-                enabled = notificationsAvailable,
-                title = { Text(stringResource(Res.string.web_browser_notifications)) },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.notifications,
-                        color = IconMaskColors.IconLightYellow,
-                    )
-                },
-                summary = { Text(stringResource(notificationSummary)) },
-            )
+                    },
+                    enabled = notificationsAvailable,
+                    title = { Text(stringResource(Res.string.web_browser_notifications)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.notifications,
+                            color = IconMaskColors.IconLightYellow,
+                        )
+                    },
+                    summary = { Text(stringResource(notificationSummary)) },
+                )
+            }
         }
     }
 }

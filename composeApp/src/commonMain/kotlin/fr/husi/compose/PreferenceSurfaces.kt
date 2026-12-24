@@ -1,71 +1,51 @@
 package fr.husi.compose
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import me.zhanghai.compose.preference.PreferenceDefaults
+
+/**
+ * Provides the [ListItemShapes] computed for the current row inside a [preferenceGroup] or
+ * [PreferenceGroup]. Rows outside a group fall back to a single-item segmented shape.
+ */
+val LocalPreferenceItemShapes = staticCompositionLocalOf<ListItemShapes?> { null }
 
 object PreferenceGroupDefaults {
     /**
-     * Radius of the group as a whole. The pair of radii is spelled out here rather than taken from
-     * [MaterialTheme.shapes] so that the outer and inner corners cannot drift apart.
+     * Outer corner radius for standalone cards (such as PeerSectionCard) that visually pair with
+     * segmented preference groups.
      */
     val GroupCornerRadius = 20.dp
 
-    /** Radius of a single row. Rows at the edges are rounded up by the group's clip. */
-    val ItemCornerRadius = 4.dp
-
     val groupShape: Shape
         @Composable get() = RoundedCornerShape(GroupCornerRadius)
-
-    val itemShape: Shape
-        @Composable get() = RoundedCornerShape(ItemCornerRadius)
 
     /** A row is brighter than the ground it sits on; see [screenContainerColor]. */
     val itemContainerColor: Color
         @Composable get() = MaterialTheme.colorScheme.surfaceBright
 
     /**
-     * Ground that a preference list sits on.
-     *
-     * It is darker than [itemContainerColor] so that rows read as raised entries, which is the
-     * relationship a native Android preference page uses in both light and dark themes.
+     * Ground that a preference list sits on, aligned with upstream [PreferenceDefaults.containerColor].
      * [ProvidePreferenceLocals] paints it.
      */
     val screenContainerColor: Color
-        @Composable get() = MaterialTheme.colorScheme.surfaceContainerLow
+        @Composable get() = PreferenceDefaults.containerColor()
 
-    /** Gap that separates two rows, matching a menu's group spacing. */
-    val ItemSpacing = 2.dp
+    /** Gap that separates two rows within a segmented group. */
+    val ItemSpacing: Dp = ListItemDefaults.SegmentedGap
 
-    /** Height every row reaches, so that rows without an icon match rows with one. */
-    val ItemMinHeight = 72.dp
+    /** Gap between preference sections. */
+    val SectionGap: Dp = PreferenceDefaults.SectionGap
 
-    /** Distance from the group's left edge to a [PreferenceCategory] title. */
-    val CategoryTitleIndent = 8.dp
-
-    /** Arrangement for a nested column of rows, such as the body of an `AnimatedVisibility`. */
+    /** Arrangement for a column of segmented rows. */
     val itemArrangement: Arrangement.Vertical = Arrangement.spacedBy(ItemSpacing)
-}
-
-/**
- * Container of a single preference row.
- *
- * Every row draws its own surface, so a group reads as separate entries the way a native Android
- * preference group does, rather than as one card cut up by divider lines.
- */
-@Composable
-fun PreferenceItemSurface(content: @Composable () -> Unit) {
-    Surface(
-        modifier = Modifier.heightIn(min = PreferenceGroupDefaults.ItemMinHeight),
-        shape = PreferenceGroupDefaults.itemShape,
-        color = PreferenceGroupDefaults.itemContainerColor,
-        content = content,
-    )
 }

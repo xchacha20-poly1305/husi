@@ -29,6 +29,7 @@ import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.PasswordPreference
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.ProvidePreferenceLocals
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextFieldPreference
@@ -78,7 +79,7 @@ fun RemoteServerEditContent(
     onSetSecret: (String) -> Unit,
     onTestConnection: () -> Unit,
     modifier: Modifier = Modifier,
-    backendPreference: @Composable () -> Unit = {},
+    backendPreference: (@Composable () -> Unit)? = null,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val windowInsets = safeDrawingInsets()
@@ -132,63 +133,73 @@ fun RemoteServerEditContent(
                     contentPadding = contentPadding,
                 ) {
                     preferenceGroup {
-                        TextFieldPreference(
-                            value = uiState.name,
-                            onValueChange = onSetName,
-                            title = { Text(stringResource(Res.string.profile_name)) },
-                            textToValue = { it },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.emoji_symbols,
-                                    color = IconMaskColors.IconCyan,
-                                )
-                            },
-                            summary = {
-                                Text(
-                                    uiState.name.ifBlank {
-                                        stringResource(Res.string.not_set)
-                                    },
-                                )
-                            },
-                            valueToText = { it },
-                        )
-                        TextFieldPreference(
-                            value = uiState.url,
-                            onValueChange = onSetUrl,
-                            title = { Text(stringResource(Res.string.server_address)) },
-                            textToValue = { it },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.link,
-                                    color = IconMaskColors.IconLightBlue,
-                                )
-                            },
-                            summary = {
-                                Text(
-                                    if (uiState.urlError) {
-                                        stringResource(Res.string.remote_server_url_invalid)
-                                    } else {
-                                        uiState.url.ifBlank {
-                                            stringResource(Res.string.remote_server_url_hint)
-                                        }
-                                    },
-                                )
-                            },
-                            valueToText = { it },
-                        )
-                        backendPreference()
-                        PasswordPreference(
-                            value = uiState.secret,
-                            onValueChange = onSetSecret,
-                            title = { Text(stringResource(Res.string.remote_server_secret)) },
-                            icon = {
-                                MaskedIcon(
-                                    resource = Res.drawable.password,
-                                    color = IconMaskColors.IconCoral,
-                                    shape = IconMaskShapes.credential(),
-                                )
-                            },
-                        )
+                        item("name", PreferenceType.TEXT_FIELD) {
+                            TextFieldPreference(
+                                value = uiState.name,
+                                onValueChange = onSetName,
+                                title = { Text(stringResource(Res.string.profile_name)) },
+                                textToValue = { it },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.emoji_symbols,
+                                        color = IconMaskColors.IconCyan,
+                                    )
+                                },
+                                summary = {
+                                    Text(
+                                        uiState.name.ifBlank {
+                                            stringResource(Res.string.not_set)
+                                        },
+                                    )
+                                },
+                                valueToText = { it },
+                            )
+                        }
+                        item("url", PreferenceType.TEXT_FIELD) {
+                            TextFieldPreference(
+                                value = uiState.url,
+                                onValueChange = onSetUrl,
+                                title = { Text(stringResource(Res.string.server_address)) },
+                                textToValue = { it },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.link,
+                                        color = IconMaskColors.IconLightBlue,
+                                    )
+                                },
+                                summary = {
+                                    Text(
+                                        if (uiState.urlError) {
+                                            stringResource(Res.string.remote_server_url_invalid)
+                                        } else {
+                                            uiState.url.ifBlank {
+                                                stringResource(Res.string.remote_server_url_hint)
+                                            }
+                                        },
+                                    )
+                                },
+                                valueToText = { it },
+                            )
+                        }
+                        backendPreference?.let { preference ->
+                            item("backend", PreferenceType.PREFERENCE) {
+                                preference()
+                            }
+                        }
+                        item("secret", PreferenceType.TEXT_FIELD) {
+                            PasswordPreference(
+                                value = uiState.secret,
+                                onValueChange = onSetSecret,
+                                title = { Text(stringResource(Res.string.remote_server_secret)) },
+                                icon = {
+                                    MaskedIcon(
+                                        resource = Res.drawable.password,
+                                        color = IconMaskColors.IconCoral,
+                                        shape = IconMaskShapes.credential(),
+                                    )
+                                },
+                            )
+                        }
                     }
                     item {
                         ConnectionTestStatus(

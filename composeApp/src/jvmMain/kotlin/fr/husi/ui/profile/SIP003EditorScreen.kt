@@ -179,35 +179,39 @@ private fun ObfsLocalForm(
             PreferenceCategory(text = { Text(stringResource(Res.string.plugin)) })
         }
         preferenceGroup {
-            ListPreference(
-                value = uiState.obfs,
-                values = ObfsMode.entries,
-                onValueChange = viewModel::setObfs,
-                title = { Text(stringResource(Res.string.obfs_mode)) },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.enhanced_encryption,
-                        color = IconMaskColors.IconLightOrange,
-                    )
-                },
-                summary = { Text(uiState.obfs.value) },
-                type = ListPreferenceType.DROPDOWN_MENU,
-                valueToText = { AnnotatedString(it.value) },
-            )
-            TextFieldPreference(
-                value = uiState.obfsHost,
-                onValueChange = viewModel::setObfsHost,
-                title = { Text(stringResource(Res.string.http_host)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.router,
-                        color = IconMaskColors.IconLightBlue,
-                    )
-                },
-                summary = { Text(contentOrUnset(uiState.obfsHost)) },
-                valueToText = { it },
-            )
+            item("obfs_mode", PreferenceType.LIST) {
+                ListPreference(
+                    value = uiState.obfs,
+                    values = ObfsMode.entries,
+                    onValueChange = viewModel::setObfs,
+                    title = { Text(stringResource(Res.string.obfs_mode)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.enhanced_encryption,
+                            color = IconMaskColors.IconLightOrange,
+                        )
+                    },
+                    summary = { Text(uiState.obfs.value) },
+                    type = ListPreferenceType.DROPDOWN_MENU,
+                    valueToText = { AnnotatedString(it.value) },
+                )
+            }
+            item("obfs_host", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.obfsHost,
+                    onValueChange = viewModel::setObfsHost,
+                    title = { Text(stringResource(Res.string.http_host)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.router,
+                            color = IconMaskColors.IconLightBlue,
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.obfsHost)) },
+                    valueToText = { it },
+                )
+            }
         }
         item("bottom", "padding") {
             Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -230,96 +234,108 @@ private fun V2RayPluginForm(
             PreferenceCategory(text = { Text(stringResource(Res.string.plugin)) })
         }
         preferenceGroup {
-            SwitchPreference(
-                value = uiState.tls,
-                onValueChange = viewModel::setTls,
-                title = { Text(stringResource(Res.string.tls)) },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.security,
-                        color = IconMaskColors.IconCoral,
-                    )
-                },
-            )
-            ListPreference(
-                value = uiState.mode,
-                values = V2RayMode.entries,
-                onValueChange = viewModel::setMode,
-                title = { Text(stringResource(Res.string.v2ray_transport)) },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.multiple_stop,
-                        color = IconMaskColors.IconLightGreen,
-                    )
-                },
-                summary = { Text(uiState.mode.value) },
-                type = ListPreferenceType.DROPDOWN_MENU,
-                valueToText = { AnnotatedString(it.value) },
-            )
-            TextFieldPreference(
-                value = uiState.host,
-                onValueChange = viewModel::setHost,
-                title = { Text(stringResource(Res.string.http_host)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.router,
-                        color = IconMaskColors.IconLightBlue,
-                    )
-                },
-                summary = { Text(contentOrUnset(uiState.host)) },
-                valueToText = { it },
-            )
-            TextFieldPreference(
-                value = uiState.path,
-                onValueChange = viewModel::setPath,
-                title = { Text(stringResource(Res.string.http_path)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.assistant_direction,
-                        color = IconMaskColors.IconLightOrange,
-                    )
-                },
-                summary = { Text(contentOrUnset(uiState.path)) },
-                valueToText = { it },
-            )
-            TextFieldPreference(
-                value = uiState.mux,
-                onValueChange = viewModel::setMux,
-                title = { Text(stringResource(Res.string.mux_number)) },
-                textToValue = { it.toIntOrNull() ?: DEFAULT_V2RAY_MUX },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.numbers,
-                        color = IconMaskColors.IconLightYellow,
-                        shape = IconMaskShapes.route(),
-                    )
-                },
-                summary = { Text(uiState.mux.toString()) },
-                valueToText = { it.toString() },
-                textField = { state, onOk ->
-                    UIntegerTextField(state, onOk)
-                },
-            )
-            TextFieldPreference(
-                value = uiState.certRaw,
-                onValueChange = viewModel::setCertRaw,
-                title = { Text(stringResource(Res.string.certificates)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.vpn_key,
-                        color = IconMaskColors.IconWarmGray,
-                        shape = IconMaskShapes.credential(),
-                    )
-                },
-                summary = { Text(contentOrUnset(uiState.certRaw)) },
-                valueToText = { it },
-                textField = { state, onOk ->
-                    MultilineTextField(state, onOk)
-                },
-            )
+            item("tls", PreferenceType.SWITCH) {
+                SwitchPreference(
+                    value = uiState.tls,
+                    onValueChange = viewModel::setTls,
+                    title = { Text(stringResource(Res.string.tls)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.security,
+                            color = IconMaskColors.IconCoral,
+                        )
+                    },
+                )
+            }
+            item("mode", PreferenceType.LIST) {
+                ListPreference(
+                    value = uiState.mode,
+                    values = V2RayMode.entries,
+                    onValueChange = viewModel::setMode,
+                    title = { Text(stringResource(Res.string.v2ray_transport)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.multiple_stop,
+                            color = IconMaskColors.IconLightGreen,
+                        )
+                    },
+                    summary = { Text(uiState.mode.value) },
+                    type = ListPreferenceType.DROPDOWN_MENU,
+                    valueToText = { AnnotatedString(it.value) },
+                )
+            }
+            item("host", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.host,
+                    onValueChange = viewModel::setHost,
+                    title = { Text(stringResource(Res.string.http_host)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.router,
+                            color = IconMaskColors.IconLightBlue,
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.host)) },
+                    valueToText = { it },
+                )
+            }
+            item("path", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.path,
+                    onValueChange = viewModel::setPath,
+                    title = { Text(stringResource(Res.string.http_path)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.assistant_direction,
+                            color = IconMaskColors.IconLightOrange,
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.path)) },
+                    valueToText = { it },
+                )
+            }
+            item("mux", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.mux,
+                    onValueChange = viewModel::setMux,
+                    title = { Text(stringResource(Res.string.mux_number)) },
+                    textToValue = { it.toIntOrNull() ?: DEFAULT_V2RAY_MUX },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.numbers,
+                            color = IconMaskColors.IconLightYellow,
+                            shape = IconMaskShapes.route(),
+                        )
+                    },
+                    summary = { Text(uiState.mux.toString()) },
+                    valueToText = { it.toString() },
+                    textField = { state, onOk ->
+                        UIntegerTextField(state, onOk)
+                    },
+                )
+            }
+            item("cert_raw", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.certRaw,
+                    onValueChange = viewModel::setCertRaw,
+                    title = { Text(stringResource(Res.string.certificates)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.vpn_key,
+                            color = IconMaskColors.IconWarmGray,
+                            shape = IconMaskShapes.credential(),
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.certRaw)) },
+                    valueToText = { it },
+                    textField = { state, onOk ->
+                        MultilineTextField(state, onOk)
+                    },
+                )
+            }
         }
         item("bottom", "padding") {
             Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))

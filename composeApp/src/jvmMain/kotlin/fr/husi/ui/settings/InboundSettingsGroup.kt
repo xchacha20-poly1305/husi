@@ -1,16 +1,16 @@
 package fr.husi.ui.settings
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import fr.husi.Key
 import fr.husi.compose.IconMaskColors
-import fr.husi.compose.collectAsStateWithLifecycle
-import fr.husi.compose.collectAdvancedFeatureAsStateWithLifecycle
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.PasswordPreference
 import fr.husi.compose.PortTextField
+import fr.husi.compose.PreferenceGroupScope
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
+import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.material3.Text
 import fr.husi.database.DataStore
 import fr.husi.database.preference.setBlocking
@@ -27,112 +27,123 @@ import fr.husi.resources.person
 import fr.husi.resources.port_local_dns
 import fr.husi.resources.port_proxy
 import fr.husi.resources.wifi
-import fr.husi.ui.PlatformAppendHttpProxyPreferences
+import fr.husi.ui.platformAppendHttpProxyPreferences
 import org.jetbrains.compose.resources.stringResource
 
-@Composable
-internal fun InboundSettingsGroup(
+internal fun PreferenceGroupScope.inboundSettingsGroup(
+    anchorSSIDEnabled: Boolean,
     needReload: () -> Unit,
 ) {
-    val anchorSSIDFeature by collectAdvancedFeatureAsStateWithLifecycle(Key.ANCHOR_SSID)
-
-    val mixedPort by DataStore.mixedPort.collectAsStateWithLifecycle()
-    val mixedPortValue = mixedPort.toString()
-    TextFieldPreference(
-        value = mixedPortValue,
-        onValueChange = {
-            DataStore.mixedPort.setBlocking(it.toIntOrNull() ?: 2080)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.port_proxy)) },
-        textToValue = { it },
-        icon = {
-            MaskedIcon(
-                Res.drawable.directions_boat,
-                color = IconMaskColors.IconLightBlue,
-            )
-        },
-        summary = { Text(contentOrUnset(mixedPortValue)) },
-        valueToText = { it },
-    ) { state, onOk ->
-        PortTextField(state, onOk)
-    }
-
-    val localDnsPort by DataStore.localDNSPort.collectAsStateWithLifecycle()
-    val localDnsPortValue = localDnsPort.toString()
-    TextFieldPreference(
-        value = localDnsPortValue,
-        onValueChange = {
-            DataStore.localDNSPort.setBlocking(it.toIntOrNull() ?: 0)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.port_local_dns)) },
-        textToValue = { it },
-        icon = {
-            MaskedIcon(Res.drawable.apps, color = IconMaskColors.IconWarmGray)
-        },
-        summary = { Text(contentOrUnset(localDnsPortValue)) },
-        valueToText = { it },
-    ) { state, onOk ->
-        PortTextField(state, onOk)
-    }
-
-    PlatformAppendHttpProxyPreferences(needReload)
-
-    val allowAccessValue by DataStore.allowAccess.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = allowAccessValue,
-        onValueChange = {
-            DataStore.allowAccess.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.allow_access)) },
-        icon = {
-            MaskedIcon(Res.drawable.nat, color = IconMaskColors.IconCoral)
-        },
-        summary = { Text(stringResource(Res.string.allow_access_sum)) },
-    )
-
-    val inboundUsernameValue by DataStore.inboundUsername.collectAsStateWithLifecycle()
-    TextFieldPreference(
-        value = inboundUsernameValue,
-        onValueChange = {
-            DataStore.inboundUsername.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.inbound_username)) },
-        textToValue = { it },
-        icon = {
-            MaskedIcon(Res.drawable.person, color = IconMaskColors.IconCyan)
-        },
-        summary = { Text(contentOrUnset(inboundUsernameValue)) },
-        valueToText = { it },
-    )
-
-    val inboundPasswordValue by DataStore.inboundPassword.collectAsStateWithLifecycle()
-    PasswordPreference(
-        value = inboundPasswordValue,
-        onValueChange = {
-            DataStore.inboundPassword.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.inbound_password)) },
-    )
-    if (anchorSSIDFeature != null) {
-        val anchorSSIDValue by DataStore.anchorSSID.collectAsStateWithLifecycle()
+    item(Key.MIXED_PORT, PreferenceType.TEXT_FIELD) {
+        val mixedPort by DataStore.mixedPort.collectAsStateWithLifecycle()
+        val mixedPortValue = mixedPort.toString()
         TextFieldPreference(
-            value = anchorSSIDValue,
+            value = mixedPortValue,
             onValueChange = {
-                DataStore.anchorSSID.setBlocking(it)
+                DataStore.mixedPort.setBlocking(it.toIntOrNull() ?: 2080)
                 needReload()
             },
-            title = { Text("Anchor SSIDs") },
+            title = { Text(stringResource(Res.string.port_proxy)) },
             textToValue = { it },
             icon = {
-                MaskedIcon(Res.drawable.wifi, color = IconMaskColors.IconCoral)
+                MaskedIcon(
+                    Res.drawable.directions_boat,
+                    color = IconMaskColors.IconLightBlue,
+                )
             },
-            summary = { Text(contentOrUnset(anchorSSIDValue)) },
+            summary = { Text(contentOrUnset(mixedPortValue)) },
+            valueToText = { it },
+        ) { state, onOk ->
+            PortTextField(state, onOk)
+        }
+    }
+
+    item(Key.LOCAL_DNS_PORT, PreferenceType.TEXT_FIELD) {
+        val localDnsPort by DataStore.localDNSPort.collectAsStateWithLifecycle()
+        val localDnsPortValue = localDnsPort.toString()
+        TextFieldPreference(
+            value = localDnsPortValue,
+            onValueChange = {
+                DataStore.localDNSPort.setBlocking(it.toIntOrNull() ?: 0)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.port_local_dns)) },
+            textToValue = { it },
+            icon = {
+                MaskedIcon(Res.drawable.apps, color = IconMaskColors.IconWarmGray)
+            },
+            summary = { Text(contentOrUnset(localDnsPortValue)) },
+            valueToText = { it },
+        ) { state, onOk ->
+            PortTextField(state, onOk)
+        }
+    }
+
+    platformAppendHttpProxyPreferences(needReload)
+
+    item(Key.ALLOW_ACCESS, PreferenceType.SWITCH) {
+        val allowAccessValue by DataStore.allowAccess.collectAsStateWithLifecycle()
+        SwitchPreference(
+            value = allowAccessValue,
+            onValueChange = {
+                DataStore.allowAccess.setBlocking(it)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.allow_access)) },
+            icon = {
+                MaskedIcon(Res.drawable.nat, color = IconMaskColors.IconCoral)
+            },
+            summary = { Text(stringResource(Res.string.allow_access_sum)) },
+        )
+    }
+
+    item(Key.INBOUND_USERNAME, PreferenceType.TEXT_FIELD) {
+        val inboundUsernameValue by DataStore.inboundUsername.collectAsStateWithLifecycle()
+        TextFieldPreference(
+            value = inboundUsernameValue,
+            onValueChange = {
+                DataStore.inboundUsername.setBlocking(it)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.inbound_username)) },
+            textToValue = { it },
+            icon = {
+                MaskedIcon(Res.drawable.person, IconMaskColors.IconCyan)
+            },
+            summary = { Text(contentOrUnset(inboundUsernameValue)) },
             valueToText = { it },
         )
+    }
+
+    item(Key.INBOUND_PASSWORD, PreferenceType.TEXT_FIELD) {
+        val inboundPasswordValue by DataStore.inboundPassword.collectAsStateWithLifecycle()
+        PasswordPreference(
+            value = inboundPasswordValue,
+            onValueChange = {
+                DataStore.inboundPassword.setBlocking(it)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.inbound_password)) },
+        )
+    }
+
+    if (anchorSSIDEnabled) {
+        item(Key.ANCHOR_SSID, PreferenceType.TEXT_FIELD) {
+            val anchorSSIDValue by DataStore.anchorSSID.collectAsStateWithLifecycle()
+            TextFieldPreference(
+                value = anchorSSIDValue,
+                onValueChange = {
+                    DataStore.anchorSSID.setBlocking(it)
+                    needReload()
+                },
+                title = { Text("Anchor SSIDs") },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.wifi, IconMaskColors.IconCoral)
+                },
+                summary = { Text(contentOrUnset(anchorSSIDValue)) },
+                valueToText = { it },
+            )
+        }
     }
 }

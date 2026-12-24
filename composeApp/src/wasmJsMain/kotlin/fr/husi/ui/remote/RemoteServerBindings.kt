@@ -119,10 +119,8 @@ internal fun RemoteServerEditorBinding(id: Long?) {
         onSetUrl = editor::setUrl,
         onSetSecret = editor::setSecret,
         onTestConnection = { editor.testConnection() },
-        backendPreference = {
-            editor.state.backend?.let { backend ->
-                RemoteBackendPreference(backend, editor::setBackend)
-            }
+        backendPreference = editor.state.backend?.let { backend ->
+            { RemoteBackendPreference(backend, editor::setBackend) }
         },
     )
 }

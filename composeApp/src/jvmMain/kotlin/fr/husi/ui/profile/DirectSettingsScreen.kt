@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.MaskedIcon
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
@@ -42,19 +43,21 @@ private fun LazyListScope.directSettings(
     viewModel: DirectSettingsViewModel,
 ) {
     preferenceGroup {
-        TextFieldPreference(
-            value = uiState.name,
-            onValueChange = { viewModel.setName(it) },
-            title = { Text(stringResource(Res.string.profile_name)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.emoji_symbols,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.name)) },
-            valueToText = { it },
-        )
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.name,
+                onValueChange = { viewModel.setName(it) },
+                title = { Text(stringResource(Res.string.profile_name)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.emoji_symbols,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.name)) },
+                valueToText = { it },
+            )
+        }
     }
 }

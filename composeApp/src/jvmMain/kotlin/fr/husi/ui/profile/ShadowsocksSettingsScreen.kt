@@ -1,7 +1,5 @@
 package fr.husi.ui.profile
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,7 +18,7 @@ import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.PasswordPreference
 import fr.husi.compose.PreferenceCategory
-import fr.husi.compose.PreferenceGroupDefaults
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
@@ -135,99 +133,111 @@ private fun LazyListScope.shadowsocksSettings(
     )
     val keyEnableMux = "enable_mux"
 
-    preferenceGroup(key = "name") {
-        TextFieldPreference(
-            value = uiState.name,
-            onValueChange = { viewModel.setName(it) },
-            title = { Text(stringResource(Res.string.profile_name)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.emoji_symbols,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.name)) },
-            valueToText = { it },
-        )
+    preferenceGroup {
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.name,
+                onValueChange = { viewModel.setName(it) },
+                title = { Text(stringResource(Res.string.profile_name)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.emoji_symbols,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.name)) },
+                valueToText = { it },
+            )
+        }
     }
 
-    item("category_proxy") {
+    item("category_proxy", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.proxy_cat)) })
     }
-    preferenceGroup(key = "address") {
-        TextFieldPreference(
-            value = uiState.address,
-            onValueChange = { viewModel.setAddress(it) },
-            title = { Text(stringResource(Res.string.server_address)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.router, color = IconMaskColors.IconCyan)
-            },
-            summary = { Text(contentOrUnset(uiState.address)) },
-            valueToText = { it },
-        )
-        TextFieldPreference(
-            value = uiState.port,
-            onValueChange = { viewModel.setPort(it) },
-            title = { Text(stringResource(Res.string.server_port)) },
-            textToValue = { it.toIntOrNull() ?: 8388 },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.directions_boat,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.port)) },
-            valueToText = { it.toString() },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
-        ListPreference(
-            value = uiState.method,
-            values = encryptionMethods,
-            onValueChange = { viewModel.setMethod(it) },
-            title = { Text(stringResource(Res.string.enc_method)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.enhanced_encryption,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.method)) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(it) },
-        )
-        PasswordPreference(
-            value = uiState.password,
-            onValueChange = { viewModel.setPassword(it) },
-        )
+    preferenceGroup {
+        item("address", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.address,
+                onValueChange = { viewModel.setAddress(it) },
+                title = { Text(stringResource(Res.string.server_address)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.router, color = IconMaskColors.IconCyan)
+                },
+                summary = { Text(contentOrUnset(uiState.address)) },
+                valueToText = { it },
+            )
+        }
+        item("port", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.port,
+                onValueChange = { viewModel.setPort(it) },
+                title = { Text(stringResource(Res.string.server_port)) },
+                textToValue = { it.toIntOrNull() ?: 8388 },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.directions_boat,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.port)) },
+                valueToText = { it.toString() },
+                textField = { state, onOk ->
+                    UIntegerTextField(state, onOk)
+                },
+            )
+        }
+        item("method", PreferenceType.LIST) {
+            ListPreference(
+                value = uiState.method,
+                values = encryptionMethods,
+                onValueChange = { viewModel.setMethod(it) },
+                title = { Text(stringResource(Res.string.enc_method)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.enhanced_encryption,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.method)) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(it) },
+            )
+        }
+        item("password", PreferenceType.TEXT_FIELD) {
+            PasswordPreference(
+                value = uiState.password,
+                onValueChange = { viewModel.setPassword(it) },
+            )
+        }
     }
 
-    item("category_mux") {
+    item("category_mux", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.mux_preference)) })
     }
-    preferenceGroup(key = keyEnableMux) {
-        SwitchPreference(
-            value = uiState.enableMux,
-            onValueChange = {
-                viewModel.setEnableMux(it)
-                if (it) {
-                    scrollTo(keyEnableMux)
-                }
-            },
-            title = { Text(stringResource(Res.string.enable_mux)) },
-            summary = { Text(stringResource(Res.string.mux_sum)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.multiple_stop,
-                    color = IconMaskColors.IconLightPink,
-                )
-            },
-        )
-        AnimatedVisibility(visible = uiState.enableMux) {
-            Column(verticalArrangement = PreferenceGroupDefaults.itemArrangement) {
+    preferenceGroup {
+        item(keyEnableMux, PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.enableMux,
+                onValueChange = {
+                    viewModel.setEnableMux(it)
+                    if (it) {
+                        scrollTo(keyEnableMux)
+                    }
+                },
+                title = { Text(stringResource(Res.string.enable_mux)) },
+                summary = { Text(stringResource(Res.string.mux_sum)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.multiple_stop,
+                        color = IconMaskColors.IconLightPink,
+                    )
+                },
+            )
+        }
+        if (uiState.enableMux) {
+            item("brutal", PreferenceType.SWITCH) {
                 SwitchPreference(
                     value = uiState.brutal,
                     onValueChange = { viewModel.setBrutal(it) },
@@ -240,6 +250,8 @@ private fun LazyListScope.shadowsocksSettings(
                         )
                     },
                 )
+            }
+            item("mux_type", PreferenceType.LIST) {
                 ListPreference(
                     value = uiState.muxType,
                     values = intListN(muxTypes.size),
@@ -255,6 +267,8 @@ private fun LazyListScope.shadowsocksSettings(
                     type = ListPreferenceType.DROPDOWN_MENU,
                     valueToText = { AnnotatedString(muxTypes[it]) },
                 )
+            }
+            item("mux_strategy", PreferenceType.LIST) {
                 ListPreference(
                     value = uiState.muxStrategy,
                     values = intListN(muxStrategies.size),
@@ -271,6 +285,8 @@ private fun LazyListScope.shadowsocksSettings(
                     valueToText = { AnnotatedString(stringResource(muxStrategies[it])) },
                     enabled = !uiState.brutal,
                 )
+            }
+            item("mux_number", PreferenceType.TEXT_FIELD) {
                 TextFieldPreference(
                     value = uiState.muxNumber,
                     onValueChange = { viewModel.setMuxNumber(it) },
@@ -287,6 +303,8 @@ private fun LazyListScope.shadowsocksSettings(
                     valueToText = { it.toString() },
                     enabled = !uiState.brutal,
                 )
+            }
+            item("mux_padding", PreferenceType.SWITCH) {
                 SwitchPreference(
                     value = uiState.muxPadding,
                     onValueChange = { viewModel.setMuxPadding(it) },
@@ -302,72 +320,78 @@ private fun LazyListScope.shadowsocksSettings(
         }
     }
 
-    item("category_plugin") {
+    item("category_plugin", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.plugin)) })
     }
-    preferenceGroup(key = "plugin_name") {
-        ListPreference(
-            value = uiState.pluginName,
-            values = listOf("", "obfs-local", "v2ray-plugin"),
-            onValueChange = { viewModel.setPluginName(it) },
-            title = { Text(stringResource(Res.string.plugin)) },
-            icon = {
-                MaskedIcon(Res.drawable.build, IconMaskColors.IconLightBlue)
-            },
-            summary = { Text(contentOrUnset(uiState.pluginName)) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(it) },
-        )
-        TextFieldPreference(
-            value = uiState.pluginConfig,
-            onValueChange = { viewModel.setPluginConfig(it) },
-            title = { Text(stringResource(Res.string.plugin_configure)) },
-            textToValue = { it },
-            enabled = uiState.pluginName.isNotBlank(),
-            icon = {
-                MaskedIcon(Res.drawable.settings, IconMaskColors.IconLightYellow)
-            },
-            summary = { Text(contentOrUnset(uiState.pluginConfig)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    MultilineTextField(
-                        state = state,
-                        onOk = onOk,
-                        modifier = Modifier.weight(1f),
-                    )
-                    SimpleIconButton(
-                        imageVector = vectorResource(Res.drawable.edit),
-                        contentDescription = stringResource(Res.string.edit),
-                        onClick = {
-                            onOpenSIP003Editor(
-                                NavRoutes.SIP003Editor(
-                                    pluginName = uiState.pluginName,
-                                    initialOpts = state.text.toString(),
-                                    resultKey = sip003ResultKey,
-                                ),
-                            )
-                        },
-                    )
-                }
-            },
-        )
+    preferenceGroup {
+        item("plugin_name", PreferenceType.LIST) {
+            ListPreference(
+                value = uiState.pluginName,
+                values = listOf("", "obfs-local", "v2ray-plugin"),
+                onValueChange = { viewModel.setPluginName(it) },
+                title = { Text(stringResource(Res.string.plugin)) },
+                icon = {
+                    MaskedIcon(Res.drawable.build, IconMaskColors.IconLightBlue)
+                },
+                summary = { Text(contentOrUnset(uiState.pluginName)) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(it) },
+            )
+        }
+        item("plugin_config", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.pluginConfig,
+                onValueChange = { viewModel.setPluginConfig(it) },
+                title = { Text(stringResource(Res.string.plugin_configure)) },
+                textToValue = { it },
+                enabled = uiState.pluginName.isNotBlank(),
+                icon = {
+                    MaskedIcon(Res.drawable.settings, IconMaskColors.IconLightYellow)
+                },
+                summary = { Text(contentOrUnset(uiState.pluginConfig)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        MultilineTextField(
+                            state = state,
+                            onOk = onOk,
+                            modifier = Modifier.weight(1f),
+                        )
+                        SimpleIconButton(
+                            imageVector = vectorResource(Res.drawable.edit),
+                            contentDescription = stringResource(Res.string.edit),
+                            onClick = {
+                                onOpenSIP003Editor(
+                                    NavRoutes.SIP003Editor(
+                                        pluginName = uiState.pluginName,
+                                        initialOpts = state.text.toString(),
+                                        resultKey = sip003ResultKey,
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                },
+            )
+        }
     }
 
-    item("category_experimental") {
+    item("category_experimental", PreferenceType.CATEGORY) {
         PreferenceCategory(
             text = { Text(stringResource(Res.string.experimental_settings)) },
         )
     }
-    preferenceGroup(key = "udp_over_tcp") {
-        SwitchPreference(
-            value = uiState.udpOverTcp,
-            onValueChange = { viewModel.setUdpOverTcp(it) },
-            title = { Text(stringResource(Res.string.udp_over_tcp)) },
-            enabled = !uiState.enableMux,
-            icon = { Spacer(Modifier.size(24.dp)) },
-        )
+    preferenceGroup {
+        item("udp_over_tcp", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.udpOverTcp,
+                onValueChange = { viewModel.setUdpOverTcp(it) },
+                title = { Text(stringResource(Res.string.udp_over_tcp)) },
+                enabled = !uiState.enableMux,
+                icon = { Spacer(Modifier.size(24.dp)) },
+            )
+        }
     }
 }

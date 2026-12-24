@@ -20,6 +20,7 @@ import fr.husi.compose.IconMaskColors
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.Preference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.fadingEdge
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
@@ -89,166 +90,196 @@ fun SettingsScreen(
                     contentPadding = contentPadding,
                 ) {
                     preferenceGroup {
-                        Preference(
-                            title = { Text(stringResource(Res.string.general_settings)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.settings,
-                                    color = IconMaskColors.IconLightBlue,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.General) },
-                        )
-                        if (!PlatformInfo.isAndroid) {
+                        item("general", PreferenceType.PREFERENCE) {
                             Preference(
-                                title = { Text(stringResource(Res.string.system_daemon)) },
+                                title = { Text(stringResource(Res.string.general_settings)) },
                                 icon = {
                                     MaskedIcon(
-                                        Res.drawable.developer_mode,
-                                        color = IconMaskColors.IconLavender,
+                                        Res.drawable.settings,
+                                        color = IconMaskColors.IconLightBlue,
                                     )
                                 },
-                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Daemon) },
+                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.General) },
                             )
                         }
-                        Preference(
-                            title = { Text(stringResource(Res.string.route_options)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.router,
-                                    color = IconMaskColors.IconLightGreen,
+                        if (!PlatformInfo.isAndroid) {
+                            item("daemon", PreferenceType.PREFERENCE) {
+                                Preference(
+                                    title = { Text(stringResource(Res.string.system_daemon)) },
+                                    icon = {
+                                        MaskedIcon(
+                                            Res.drawable.developer_mode,
+                                            color = IconMaskColors.IconLavender,
+                                        )
+                                    },
+                                    onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Daemon) },
                                 )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Route) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.protocol_settings)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.flight_takeoff,
-                                    color = IconMaskColors.IconLightYellow,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Protocol) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.cag_dns)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.dns,
-                                    color = IconMaskColors.IconCyan,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Dns) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.inbound_settings)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.nat,
-                                    color = IconMaskColors.IconCoral,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Inbound) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.cag_misc)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.cast_connected,
-                                    color = IconMaskColors.IconWarmGray,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Misc) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.ntp_category)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.timelapse,
-                                    color = IconMaskColors.IconLightPink,
-                                )
-                            },
-                            onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Ntp) },
-                        )
-                        if (PlatformInfo.isAndroid) {
+                            }
+                        }
+                        item("route", PreferenceType.PREFERENCE) {
                             Preference(
-                                title = { Text(stringResource(Res.string.app_update_settings)) },
+                                title = { Text(stringResource(Res.string.route_options)) },
                                 icon = {
                                     MaskedIcon(
-                                        Res.drawable.update,
+                                        Res.drawable.router,
                                         color = IconMaskColors.IconLightGreen,
                                     )
                                 },
-                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.AppUpdate) },
+                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Route) },
                             )
                         }
-                    }
-
-                    item { PreferenceCategory(text = { Text(stringResource(Res.string.more)) }) }
-                    preferenceGroup {
-                        Preference(
-                            title = { Text(stringResource(Res.string.remote_control)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.phonelink_ring,
-                                    color = IconMaskColors.IconCyan,
-                                )
-                            },
-                            onClick = openRemoteControl,
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.tools_network)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.wifi,
-                                    color = IconMaskColors.IconLightBlue,
-                                )
-                            },
-                            onClick = { openTool(NavRoutes.ToolsPage.Network) },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.backup)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.file_export,
-                                    color = IconMaskColors.IconLightYellow,
-                                )
-                            },
-                            onClick = { openTool(NavRoutes.ToolsPage.Backup) },
-                        )
-                        if (debugFeature != null) {
+                        item("protocol", PreferenceType.PREFERENCE) {
                             Preference(
-                                title = { Text("DEBUG") },
+                                title = { Text(stringResource(Res.string.protocol_settings)) },
                                 icon = {
                                     MaskedIcon(
-                                        Res.drawable.bug_report,
+                                        Res.drawable.flight_takeoff,
+                                        color = IconMaskColors.IconLightYellow,
+                                    )
+                                },
+                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Protocol) },
+                            )
+                        }
+                        item("dns", PreferenceType.PREFERENCE) {
+                            Preference(
+                                title = { Text(stringResource(Res.string.cag_dns)) },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.dns,
+                                        color = IconMaskColors.IconCyan,
+                                    )
+                                },
+                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Dns) },
+                            )
+                        }
+                        item("inbound", PreferenceType.PREFERENCE) {
+                            Preference(
+                                title = { Text(stringResource(Res.string.inbound_settings)) },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.nat,
                                         color = IconMaskColors.IconCoral,
                                     )
                                 },
-                                onClick = { openTool(NavRoutes.ToolsPage.Debug) },
+                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Inbound) },
                             )
                         }
-                        Preference(
-                            title = { Text(stringResource(Res.string.plugin)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.nfc,
-                                    color = IconMaskColors.IconCyan,
+                        item("misc", PreferenceType.PREFERENCE) {
+                            Preference(
+                                title = { Text(stringResource(Res.string.cag_misc)) },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.cast_connected,
+                                        color = IconMaskColors.IconWarmGray,
+                                    )
+                                },
+                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Misc) },
+                            )
+                        }
+                        item("ntp", PreferenceType.PREFERENCE) {
+                            Preference(
+                                title = { Text(stringResource(Res.string.ntp_category)) },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.timelapse,
+                                        color = IconMaskColors.IconLightPink,
+                                    )
+                                },
+                                onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.Ntp) },
+                            )
+                        }
+                        if (PlatformInfo.isAndroid) {
+                            item("app_update", PreferenceType.PREFERENCE) {
+                                Preference(
+                                    title = { Text(stringResource(Res.string.app_update_settings)) },
+                                    icon = {
+                                        MaskedIcon(
+                                            Res.drawable.update,
+                                            color = IconMaskColors.IconLightGreen,
+                                        )
+                                    },
+                                    onClick = { openSettingsPage(NavRoutes.SettingsPage.Kind.AppUpdate) },
                                 )
-                            },
-                            onClick = openPlugin,
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.menu_about)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.info,
-                                    color = IconMaskColors.IconLavender,
+                            }
+                        }
+                    }
+
+                    item("category_more", PreferenceType.CATEGORY) { PreferenceCategory(text = { Text(stringResource(Res.string.more)) }) }
+                    preferenceGroup {
+                        item("remote_control", PreferenceType.PREFERENCE) {
+                            Preference(
+                                title = { Text(stringResource(Res.string.remote_control)) },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.phonelink_ring,
+                                        color = IconMaskColors.IconCyan,
+                                    )
+                                },
+                                onClick = openRemoteControl,
+                            )
+                        }
+                        item("tools_network", PreferenceType.PREFERENCE) {
+                            Preference(
+                                title = { Text(stringResource(Res.string.tools_network)) },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.wifi,
+                                        color = IconMaskColors.IconLightBlue,
+                                    )
+                                },
+                                onClick = { openTool(NavRoutes.ToolsPage.Network) },
+                            )
+                        }
+                        item("backup", PreferenceType.PREFERENCE) {
+                            Preference(
+                                title = { Text(stringResource(Res.string.backup)) },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.file_export,
+                                        color = IconMaskColors.IconLightYellow,
+                                    )
+                                },
+                                onClick = { openTool(NavRoutes.ToolsPage.Backup) },
+                            )
+                        }
+                        if (debugFeature != null) {
+                            item("debug", PreferenceType.PREFERENCE) {
+                                Preference(
+                                    title = { Text("DEBUG") },
+                                    icon = {
+                                        MaskedIcon(
+                                            Res.drawable.bug_report,
+                                            color = IconMaskColors.IconCoral,
+                                        )
+                                    },
+                                    onClick = { openTool(NavRoutes.ToolsPage.Debug) },
                                 )
-                            },
-                            onClick = openAbout,
-                        )
+                            }
+                        }
+                        item("plugin", PreferenceType.PREFERENCE) {
+                            Preference(
+                                title = { Text(stringResource(Res.string.plugin)) },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.nfc,
+                                        color = IconMaskColors.IconCyan,
+                                    )
+                                },
+                                onClick = openPlugin,
+                            )
+                        }
+                        item("about", PreferenceType.PREFERENCE) {
+                            Preference(
+                                title = { Text(stringResource(Res.string.menu_about)) },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.info,
+                                        color = IconMaskColors.IconLavender,
+                                    )
+                                },
+                                onClick = openAbout,
+                            )
+                        }
                     }
                 }
 

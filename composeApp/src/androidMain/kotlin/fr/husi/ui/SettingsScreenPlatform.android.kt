@@ -19,17 +19,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.LocaleListCompat
+import fr.husi.Key
 import fr.husi.LauncherIcon
 import fr.husi.compose.HostTextField
-import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
+import fr.husi.compose.PreferenceGroupScope
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextButton
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.TwoTargetSwitchPreference
 import fr.husi.compose.ValidatedTextField
+import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.material3.Text
 import fr.husi.database.DataStore
 import fr.husi.database.preference.setBlocking
@@ -85,21 +88,22 @@ import fr.husi.ui.settings.appUpdateSettings
 import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
 
-@Composable
-internal actual fun AutoConnectPreference(showMessage: (String) -> Unit) {
-    val value by DataStore.persistAcrossReboot.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = value,
-        onValueChange = { DataStore.persistAcrossReboot.setBlocking(it) },
-        title = { Text(stringResource(Res.string.auto_connect)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.phonelink_ring,
-                color = IconMaskColors.IconLightPink,
-            )
-        },
-        summary = { Text(stringResource(Res.string.auto_connect_summary)) },
-    )
+internal actual fun PreferenceGroupScope.autoConnectPreference(showMessage: (String) -> Unit) {
+    item(Key.PERSIST_ACROSS_REBOOT, PreferenceType.SWITCH) {
+        val value by DataStore.persistAcrossReboot.collectAsStateWithLifecycle()
+        SwitchPreference(
+            value = value,
+            onValueChange = { DataStore.persistAcrossReboot.setBlocking(it) },
+            title = { Text(stringResource(Res.string.auto_connect)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.phonelink_ring,
+                    color = IconMaskColors.IconLightPink,
+                )
+            },
+            summary = { Text(stringResource(Res.string.auto_connect_summary)) },
+        )
+    }
 }
 
 @Composable
@@ -128,199 +132,218 @@ internal actual fun rememberApplyNightMode(): (Int) -> Unit {
     }
 }
 
-@Composable
-internal actual fun PlatformGeneralOptions(needReload: () -> Unit) {
-    val value by DataStore.vpnSessionName.collectAsStateWithLifecycle()
-    TextFieldPreference(
-        value = value,
-        onValueChange = {
-            DataStore.vpnSessionName.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.vpn_session_name)) },
-        textToValue = { it },
-        icon = {
-            MaskedIcon(Res.drawable.label, color = IconMaskColors.IconLightBlue)
-        },
-        summary = {
-            val text = value.ifBlank { stringResource(Res.string.vpn_session_name_summary) }
-            Text(text)
-        },
-        valueToText = { it },
-    ) { state, onOk ->
-        ValidatedTextField(
-            state = state,
-            onOk = onOk,
-            validator = { text ->
-                ifOrNull(text.lines().size > 1) {
-                    "Unexpected new line"
+internal actual fun PreferenceGroupScope.platformGeneralOptions(needReload: () -> Unit) {
+    item(Key.VPN_SESSION_NAME, PreferenceType.TEXT_FIELD) {
+        val value by DataStore.vpnSessionName.collectAsStateWithLifecycle()
+        TextFieldPreference(
+            value = value,
+            onValueChange = {
+                DataStore.vpnSessionName.setBlocking(it)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.vpn_session_name)) },
+            textToValue = { it },
+            icon = {
+                MaskedIcon(Res.drawable.label, IconMaskColors.IconLightBlue)
+            },
+            summary = {
+                val text = value.ifBlank {
+                    stringResource(Res.string.vpn_session_name_summary)
                 }
+                Text(text)
+            },
+            valueToText = { it },
+        ) { state, onOk ->
+            ValidatedTextField(
+                state = state,
+                onOk = onOk,
+                validator = { text ->
+                    ifOrNull(text.lines().size > 1) {
+                        "Unexpected new line"
+                    }
+                },
+            )
+        }
+    }
+
+    item(Key.SHOW_GROUP_IN_NOTIFICATION, PreferenceType.SWITCH) {
+        val showGroupValue by DataStore.showGroupInNotification.collectAsStateWithLifecycle()
+        SwitchPreference(
+            value = showGroupValue,
+            onValueChange = {
+                DataStore.showGroupInNotification.setBlocking(it)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.show_group_in_notification)) },
+            icon = {
+                MaskedIcon(Res.drawable.label, color = IconMaskColors.IconLightPink)
+            },
+        )
+    }
+}
+
+internal actual fun PreferenceGroupScope.platformRouteOptions(
+    needReload: () -> Unit,
+    isVpnMode: Boolean,
+) {
+    item(Key.BYPASS_LAN, PreferenceType.SWITCH) {
+        val value by DataStore.bypassLan.collectAsStateWithLifecycle()
+        SwitchPreference(
+            value = value,
+            onValueChange = {
+                DataStore.bypassLan.setBlocking(it)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.route_opt_bypass_lan)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.legend_toggle,
+                    color = IconMaskColors.IconLightGreen,
+                )
+            },
+        )
+    }
+}
+
+internal actual fun PreferenceGroupScope.proxyAppsPreferences(openAppManager: () -> Unit) {
+    item(Key.PROXY_APPS, PreferenceType.TWO_TARGET_SWITCH) {
+        val value by DataStore.proxyApps.collectAsStateWithLifecycle()
+        TwoTargetSwitchPreference(
+            value = value,
+            onValueChange = {
+                DataStore.proxyApps.setBlocking(it)
+                if (it) {
+                    openAppManager()
+                }
+            },
+            title = { Text(stringResource(Res.string.proxied_apps)) },
+            icon = {
+                MaskedIcon(Res.drawable.apps, color = IconMaskColors.IconCyan)
+            },
+            summary = { Text(stringResource(Res.string.proxied_apps_summary)) },
+            onClick = {
+                if (!value) {
+                    DataStore.proxyApps.setBlocking(true)
+                }
+                openAppManager()
+            },
+        )
+    }
+    item(Key.UPDATE_PROXY_APPS_WHEN_INSTALL, PreferenceType.SWITCH) {
+        val updateValue by DataStore.updateProxyAppsWhenInstall.collectAsStateWithLifecycle()
+        SwitchPreference(
+            value = updateValue,
+            onValueChange = { DataStore.updateProxyAppsWhenInstall.setBlocking(it) },
+            title = { Text(stringResource(Res.string.update_proxy_apps_when_install)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.keyboard_tab,
+                    color = IconMaskColors.IconLavender,
+                )
+            },
+        )
+    }
+}
+
+internal actual fun PreferenceGroupScope.platformSecurityOptions() {
+    item(Key.PRIVACY_MODE, PreferenceType.SWITCH) {
+        val value by DataStore.privacyMode.collectAsStateWithLifecycle()
+        SwitchPreference(
+            value = value,
+            onValueChange = { DataStore.privacyMode.setBlocking(it) },
+            title = { Text(stringResource(Res.string.privacy_mode)) },
+            icon = {
+                MaskedIcon(Res.drawable.privacy, color = IconMaskColors.IconCoral)
+            },
+            summary = { Text(stringResource(Res.string.privacy_mode_summary)) },
+        )
+    }
+}
+
+internal actual fun PreferenceGroupScope.meteredNetworkPreference(needReload: () -> Unit) {
+    item(Key.METERED_NETWORK, PreferenceType.SWITCH) {
+        val value by DataStore.meteredNetwork.collectAsStateWithLifecycle()
+        SwitchPreference(
+            value = value,
+            onValueChange = {
+                DataStore.meteredNetwork.setBlocking(it)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.metered)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.data_usage,
+                    color = IconMaskColors.IconLightBlue,
+                )
+            },
+            summary = { Text(stringResource(Res.string.metered_summary)) },
+        )
+    }
+}
+
+internal actual fun PreferenceGroupScope.platformAppendHttpProxyPreferences(needReload: () -> Unit) {
+    item(Key.APPEND_HTTP_PROXY, PreferenceType.SWITCH) {
+        val appendHttpProxyValue by DataStore.appendHttpProxy.collectAsStateWithLifecycle()
+        SwitchPreference(
+            value = appendHttpProxyValue,
+            onValueChange = {
+                DataStore.appendHttpProxy.setBlocking(it)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.append_http_proxy)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.app_registration,
+                    color = IconMaskColors.IconLightGreen,
+                )
+            },
+            summary = {
+                Text(stringResource(Res.string.append_http_proxy_sum))
             },
         )
     }
 
-    val showGroupValue by DataStore.showGroupInNotification.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = showGroupValue,
-        onValueChange = {
-            DataStore.showGroupInNotification.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.show_group_in_notification)) },
-        icon = {
-            MaskedIcon(Res.drawable.label, color = IconMaskColors.IconLightPink)
-        },
-    )
-}
-
-@Composable
-internal actual fun PlatformRouteOptions(needReload: () -> Unit, isVpnMode: Boolean) {
-    val value by DataStore.bypassLan.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = value,
-        onValueChange = {
-            DataStore.bypassLan.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.route_opt_bypass_lan)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.legend_toggle,
-                color = IconMaskColors.IconLightGreen,
-            )
-        },
-    )
-}
-
-@Composable
-internal actual fun ProxyAppsPreferences(openAppManager: () -> Unit) {
-    val value by DataStore.proxyApps.collectAsStateWithLifecycle()
-    TwoTargetSwitchPreference(
-        value = value,
-        onValueChange = {
-            DataStore.proxyApps.setBlocking(it)
-            if (it) {
-                openAppManager()
-            }
-        },
-        title = { Text(stringResource(Res.string.proxied_apps)) },
-        icon = {
-            MaskedIcon(Res.drawable.apps, color = IconMaskColors.IconCyan)
-        },
-        summary = { Text(stringResource(Res.string.proxied_apps_summary)) },
-        onClick = {
-            if (!value) {
-                DataStore.proxyApps.setBlocking(true)
-            }
-            openAppManager()
-        },
-    )
-    val updateValue by DataStore.updateProxyAppsWhenInstall.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = updateValue,
-        onValueChange = { DataStore.updateProxyAppsWhenInstall.setBlocking(it) },
-        title = { Text(stringResource(Res.string.update_proxy_apps_when_install)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.keyboard_tab,
-                color = IconMaskColors.IconLavender,
-            )
-        },
-    )
-}
-
-@Composable
-internal actual fun PlatformSecurityOptions() {
-    val value by DataStore.privacyMode.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = value,
-        onValueChange = { DataStore.privacyMode.setBlocking(it) },
-        title = { Text(stringResource(Res.string.privacy_mode)) },
-        icon = {
-            MaskedIcon(Res.drawable.privacy, color = IconMaskColors.IconCoral)
-        },
-        summary = { Text(stringResource(Res.string.privacy_mode_summary)) },
-    )
-}
-
-@Composable
-internal actual fun MeteredNetworkPreference(needReload: () -> Unit) {
-    val value by DataStore.meteredNetwork.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = value,
-        onValueChange = {
-            DataStore.meteredNetwork.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.metered)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.data_usage,
-                color = IconMaskColors.IconLightBlue,
-            )
-        },
-        summary = { Text(stringResource(Res.string.metered_summary)) },
-    )
-}
-
-@Composable
-internal actual fun PlatformAppendHttpProxyPreferences(needReload: () -> Unit) {
-    val appendHttpProxyValue by DataStore.appendHttpProxy.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = appendHttpProxyValue,
-        onValueChange = {
-            DataStore.appendHttpProxy.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.append_http_proxy)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.app_registration,
-                color = IconMaskColors.IconLightGreen,
-            )
-        },
-        summary = {
-            Text(stringResource(Res.string.append_http_proxy_sum))
-        },
-    )
-
-    val value by DataStore.httpProxyBypass.collectAsStateWithLifecycle()
-    TextFieldPreference(
-        value = value,
-        onValueChange = {
-            DataStore.httpProxyBypass.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.http_proxy_bypass)) },
-        textToValue = { it },
-        icon = {
-            MaskedIcon(Res.drawable.domain, color = IconMaskColors.IconCyan)
-        },
-        valueToText = { it },
-        enabled = appendHttpProxyValue,
-    ) { state, onOk ->
-        HostTextField(state, onOk)
+    item(Key.HTTP_PROXY_BYPASS, PreferenceType.TEXT_FIELD) {
+        val appendHttpProxyValue by DataStore.appendHttpProxy.collectAsStateWithLifecycle()
+        val value by DataStore.httpProxyBypass.collectAsStateWithLifecycle()
+        TextFieldPreference(
+            value = value,
+            onValueChange = {
+                DataStore.httpProxyBypass.setBlocking(it)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.http_proxy_bypass)) },
+            textToValue = { it },
+            icon = {
+                MaskedIcon(Res.drawable.domain, color = IconMaskColors.IconCyan)
+            },
+            valueToText = { it },
+            enabled = appendHttpProxyValue,
+        ) { state, onOk ->
+            HostTextField(state, onOk)
+        }
     }
 }
 
-@Composable
-internal actual fun PlatformMiscOptions(needReload: () -> Unit) {
-    val value by DataStore.acquireWakeLock.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = value,
-        onValueChange = {
-            DataStore.acquireWakeLock.setBlocking(it)
-            needReload()
-        },
-        title = { Text(stringResource(Res.string.acquire_wake_lock)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.developer_board,
-                color = IconMaskColors.IconLightGreen,
-            )
-        },
-        summary = { Text(stringResource(Res.string.acquire_wake_lock_summary)) },
-    )
+internal actual fun PreferenceGroupScope.platformMiscOptions(needReload: () -> Unit) {
+    item(Key.ACQUIRE_WAKE_LOCK, PreferenceType.SWITCH) {
+        val value by DataStore.acquireWakeLock.collectAsStateWithLifecycle()
+        SwitchPreference(
+            value = value,
+            onValueChange = {
+                DataStore.acquireWakeLock.setBlocking(it)
+                needReload()
+            },
+            title = { Text(stringResource(Res.string.acquire_wake_lock)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.developer_board,
+                    color = IconMaskColors.IconLightGreen,
+                )
+            },
+            summary = { Text(stringResource(Res.string.acquire_wake_lock_summary)) },
+        )
+    }
 }
 
 @Composable
@@ -368,126 +391,135 @@ private fun Context.setComponentEnabled(component: ComponentName, enabled: Boole
     )
 }
 
-@Composable
-internal actual fun HttpEngineSystemCertPreference() {
+internal actual fun PreferenceGroupScope.httpEngineSystemCertPreference() {
     if (!isHttpEngineSupported()) return
-    val value by DataStore.httpEngineAllowSystemCert.collectAsStateWithLifecycle()
-    SwitchPreference(
-        value = value,
-        onValueChange = { DataStore.httpEngineAllowSystemCert.setBlocking(it) },
-        title = { Text(stringResource(Res.string.http_engine_allow_system_cert)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.https,
-                color = IconMaskColors.IconCoral,
-                shape = IconMaskShapes.credential(),
-            )
-        },
-        summary = { Text(stringResource(Res.string.http_engine_allow_system_cert_summary)) },
-    )
-}
-
-@Composable
-internal actual fun DisableProcessTextPreference() {
-    val value by DataStore.disableProcessText.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    SwitchPreference(
-        value = value,
-        onValueChange = { disabled ->
-            DataStore.disableProcessText.setBlocking(disabled)
-            context.setComponentEnabled(
-                ComponentName(context, PROCESS_TEXT_ALIAS),
-                !disabled,
-            )
-        },
-        title = { Text(stringResource(Res.string.disable_process_text)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.format_align_left,
-                color = IconMaskColors.IconWarmGray,
-            )
-        },
-    )
-}
-
-@Composable
-internal actual fun EnableTaskerPreference() {
-    val value by DataStore.enableTasker.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    SwitchPreference(
-        value = value,
-        onValueChange = { enabled ->
-            DataStore.enableTasker.setBlocking(enabled)
-            context.setComponentEnabled(
-                ComponentName(context, TaskerReceiver::class.java),
-                enabled,
-            )
-            context.setComponentEnabled(
-                ComponentName(context, TaskerActivity::class.java),
-                enabled,
-            )
-        },
-        title = { Text(stringResource(Res.string.enable_tasker)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.bolt,
-                color = IconMaskColors.IconLavender,
-                shape = IconMaskShapes.risk(),
-            )
-        },
-        summary = { Text(stringResource(Res.string.enable_tasker_summary)) },
-    )
-}
-
-@Composable
-internal actual fun HideLauncherIconPreference() {
-    val value by DataStore.hideLauncherIcon.collectAsStateWithLifecycle()
-    var showConfirm by rememberSaveable { mutableStateOf(false) }
-
-    fun setHidden(hidden: Boolean) {
-        DataStore.hideLauncherIcon.setBlocking(hidden)
-        LauncherIcon.hidden = hidden
+    item(Key.HTTP_ENGINE_ALLOW_SYSTEM_CERT, PreferenceType.SWITCH) {
+        val value by DataStore.httpEngineAllowSystemCert.collectAsStateWithLifecycle()
+        SwitchPreference(
+            value = value,
+            onValueChange = { DataStore.httpEngineAllowSystemCert.setBlocking(it) },
+            title = { Text(stringResource(Res.string.http_engine_allow_system_cert)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.https,
+                    color = IconMaskColors.IconCoral,
+                    shape = IconMaskShapes.credential(),
+                )
+            },
+            summary = { Text(stringResource(Res.string.http_engine_allow_system_cert_summary)) },
+        )
     }
+}
 
-    SwitchPreference(
-        value = value,
-        onValueChange = { hide ->
-            if (hide) {
-                showConfirm = true
-            } else {
-                setHidden(false)
-            }
-        },
-        title = { Text(stringResource(Res.string.hide_launcher_icon)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.visibility_off,
-                color = IconMaskColors.IconLavender,
-            )
-        },
-        summary = {
-            Text(stringResource(Res.string.hide_launcher_icon_summary, LauncherIcon.DIAL_CODE))
-        },
-    )
-
-    if (showConfirm) {
-        AlertDialog(
-            onDismissRequest = { showConfirm = false },
-            title = { Text(stringResource(Res.string.hide_launcher_icon)) },
-            text = {
-                Text(stringResource(Res.string.hide_launcher_icon_confirm, LauncherIcon.DIAL_CODE))
+internal actual fun PreferenceGroupScope.disableProcessTextPreference() {
+    item(Key.DISABLE_PROCESS_TEXT, PreferenceType.SWITCH) {
+        val value by DataStore.disableProcessText.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        SwitchPreference(
+            value = value,
+            onValueChange = { disabled ->
+                DataStore.disableProcessText.setBlocking(disabled)
+                context.setComponentEnabled(
+                    ComponentName(context, PROCESS_TEXT_ALIAS),
+                    !disabled,
+                )
             },
-            confirmButton = {
-                TextButton(stringResource(Res.string.ok)) {
-                    showConfirm = false
-                    setHidden(true)
-                }
-            },
-            dismissButton = {
-                TextButton(stringResource(Res.string.cancel)) {
-                    showConfirm = false
-                }
+            title = { Text(stringResource(Res.string.disable_process_text)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.format_align_left,
+                    color = IconMaskColors.IconWarmGray,
+                )
             },
         )
+    }
+}
+
+internal actual fun PreferenceGroupScope.enableTaskerPreference() {
+    item(Key.ENABLE_TASKER, PreferenceType.SWITCH) {
+        val value by DataStore.enableTasker.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        SwitchPreference(
+            value = value,
+            onValueChange = { enabled ->
+                DataStore.enableTasker.setBlocking(enabled)
+                context.setComponentEnabled(
+                    ComponentName(context, TaskerReceiver::class.java),
+                    enabled,
+                )
+                context.setComponentEnabled(
+                    ComponentName(context, TaskerActivity::class.java),
+                    enabled,
+                )
+            },
+            title = { Text(stringResource(Res.string.enable_tasker)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.bolt,
+                    color = IconMaskColors.IconLavender,
+                    shape = IconMaskShapes.risk(),
+                )
+            },
+            summary = { Text(stringResource(Res.string.enable_tasker_summary)) },
+        )
+    }
+}
+
+internal actual fun PreferenceGroupScope.hideLauncherIconPreference() {
+    item(Key.HIDE_LAUNCHER_ICON, PreferenceType.SWITCH) {
+        val value by DataStore.hideLauncherIcon.collectAsStateWithLifecycle()
+        var showConfirm by rememberSaveable { mutableStateOf(false) }
+
+        fun setHidden(hidden: Boolean) {
+            DataStore.hideLauncherIcon.setBlocking(hidden)
+            LauncherIcon.hidden = hidden
+        }
+
+        SwitchPreference(
+            value = value,
+            onValueChange = { hide ->
+                if (hide) {
+                    showConfirm = true
+                } else {
+                    setHidden(false)
+                }
+            },
+            title = { Text(stringResource(Res.string.hide_launcher_icon)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.visibility_off,
+                    color = IconMaskColors.IconLavender,
+                )
+            },
+            summary = {
+                Text(stringResource(Res.string.hide_launcher_icon_summary, LauncherIcon.DIAL_CODE))
+            },
+        )
+
+        if (showConfirm) {
+            AlertDialog(
+                onDismissRequest = { showConfirm = false },
+                title = { Text(stringResource(Res.string.hide_launcher_icon)) },
+                text = {
+                    Text(
+                        stringResource(
+                            Res.string.hide_launcher_icon_confirm,
+                            LauncherIcon.DIAL_CODE,
+                        ),
+                    )
+                },
+                confirmButton = {
+                    TextButton(stringResource(Res.string.ok)) {
+                        showConfirm = false
+                        setHidden(true)
+                    }
+                },
+                dismissButton = {
+                    TextButton(stringResource(Res.string.cancel)) {
+                        showConfirm = false
+                    }
+                },
+            )
+        }
     }
 }

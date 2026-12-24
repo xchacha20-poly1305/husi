@@ -10,6 +10,7 @@ import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.PasswordPreference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.UIntegerTextField
@@ -88,206 +89,234 @@ private fun LazyListScope.tailscaleSettings(
     isSSHServerEnabled: Boolean,
 ) {
     preferenceGroup {
-        TextFieldPreference(
-            value = uiState.name,
-            onValueChange = { viewModel.setName(it) },
-            title = { Text(stringResource(Res.string.profile_name)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.emoji_symbols,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.name)) },
-            valueToText = { it },
-        )
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.name,
+                onValueChange = { viewModel.setName(it) },
+                title = { Text(stringResource(Res.string.profile_name)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.emoji_symbols,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.name)) },
+                valueToText = { it },
+            )
+        }
     }
 
-    item("category_proxy") {
+    item("category_proxy", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.proxy_cat)) })
     }
     preferenceGroup {
-        TextFieldPreference(
-            value = uiState.controlURL,
-            onValueChange = { viewModel.setControlURL(it) },
-            title = { Text(stringResource(Res.string.tailscale_control_url)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.link,
-                    color = IconMaskColors.IconLightBlue,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.controlURL)) },
-            valueToText = { it },
-        )
-        PasswordPreference(
-            value = uiState.authKey,
-            onValueChange = { viewModel.setAuthKey(it) },
-            title = { Text(stringResource(Res.string.tailscale_auth_key)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.vpn_key,
-                    color = IconMaskColors.IconLightGreen,
-                    shape = IconMaskShapes.credential(),
-                )
-            },
-        )
-        TextFieldPreference(
-            value = uiState.hostname,
-            onValueChange = { viewModel.setHostname(it) },
-            title = { Text(stringResource(Res.string.tailscale_hostname)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.domain,
-                    color = IconMaskColors.IconLavender,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.hostname)) },
-            valueToText = { it },
-        )
-        TextFieldPreference(
-            value = uiState.stateDirectory,
-            onValueChange = { viewModel.setStateDirectory(it) },
-            title = { Text(stringResource(Res.string.tailscale_state_directory)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.folder_open,
-                    color = IconMaskColors.IconLightYellow,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.stateDirectory)) },
-            valueToText = { it },
-        )
-        SwitchPreference(
-            value = uiState.ephemeral,
-            onValueChange = { viewModel.setEphemeral(it) },
-            title = { Text(stringResource(Res.string.tailscale_ephemeral)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.timelapse,
-                    color = IconMaskColors.IconLightOrange,
-                )
-            },
-        )
-        TextFieldPreference(
-            value = uiState.listenPort,
-            onValueChange = { viewModel.setListenPort(it) },
-            title = { Text(stringResource(Res.string.listen_port)) },
-            textToValue = { it.toIntOrNull() ?: 0 },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.stream,
-                    color = IconMaskColors.IconLightBlue,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.listenPort)) },
-            valueToText = { it.toString() },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
+        item("control_url", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.controlURL,
+                onValueChange = { viewModel.setControlURL(it) },
+                title = { Text(stringResource(Res.string.tailscale_control_url)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.link,
+                        color = IconMaskColors.IconLightBlue,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.controlURL)) },
+                valueToText = { it },
+            )
+        }
+        item("auth_key", PreferenceType.TEXT_FIELD) {
+            PasswordPreference(
+                value = uiState.authKey,
+                onValueChange = { viewModel.setAuthKey(it) },
+                title = { Text(stringResource(Res.string.tailscale_auth_key)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.vpn_key,
+                        color = IconMaskColors.IconLightGreen,
+                        shape = IconMaskShapes.credential(),
+                    )
+                },
+            )
+        }
+        item("hostname", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.hostname,
+                onValueChange = { viewModel.setHostname(it) },
+                title = { Text(stringResource(Res.string.tailscale_hostname)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.domain,
+                        color = IconMaskColors.IconLavender,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.hostname)) },
+                valueToText = { it },
+            )
+        }
+        item("state_directory", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.stateDirectory,
+                onValueChange = { viewModel.setStateDirectory(it) },
+                title = { Text(stringResource(Res.string.tailscale_state_directory)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.folder_open,
+                        color = IconMaskColors.IconLightYellow,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.stateDirectory)) },
+                valueToText = { it },
+            )
+        }
+        item("ephemeral", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.ephemeral,
+                onValueChange = { viewModel.setEphemeral(it) },
+                title = { Text(stringResource(Res.string.tailscale_ephemeral)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.timelapse,
+                        color = IconMaskColors.IconLightOrange,
+                    )
+                },
+            )
+        }
+        item("listen_port", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.listenPort,
+                onValueChange = { viewModel.setListenPort(it) },
+                title = { Text(stringResource(Res.string.listen_port)) },
+                textToValue = { it.toIntOrNull() ?: 0 },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.stream,
+                        color = IconMaskColors.IconLightBlue,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.listenPort)) },
+                valueToText = { it.toString() },
+                textField = { state, onOk ->
+                    UIntegerTextField(state, onOk)
+                },
+            )
+        }
     }
 
     preferenceGroup {
-        SwitchPreference(
-            value = uiState.acceptRoutes,
-            onValueChange = { viewModel.setAcceptRoutes(it) },
-            title = { Text(stringResource(Res.string.tailscale_accept_routes)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.route,
-                    color = IconMaskColors.IconCyan,
-                    shape = IconMaskShapes.route(),
-                )
-            },
-        )
-        TextFieldPreference(
-            value = uiState.exitNode,
-            onValueChange = { viewModel.setExitNode(it) },
-            title = { Text(stringResource(Res.string.tailscale_exit_node)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.outbond,
-                    color = IconMaskColors.IconLightGreen,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.exitNode)) },
-            valueToText = { it },
-        )
-        SwitchPreference(
-            value = uiState.exitNodeAllowLANAccess,
-            onValueChange = { viewModel.setExitNodeAllowLANAccess(it) },
-            title = { Text(stringResource(Res.string.tailscale_exit_node_allow_lan_access)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.home,
-                    color = IconMaskColors.IconLightYellow,
-                )
-            },
-        )
-        TextFieldPreference(
-            value = uiState.advertiseRoutes,
-            onValueChange = { viewModel.setAdvertiseRoutes(it) },
-            title = { Text(stringResource(Res.string.tailscale_advertise_routes)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.add_road,
-                    color = IconMaskColors.IconLavender,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.advertiseRoutes)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                MultilineTextField(state, onOk)
-            },
-        )
-        SwitchPreference(
-            value = uiState.advertiseFakeDNSRoutes,
-            onValueChange = { viewModel.setAdvertiseFakeDNSRoutes(it) },
-            title = { Text(stringResource(Res.string.tailscale_advertise_fake_dns_routes)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.nat,
-                    color = IconMaskColors.IconCyan,
-                    shape = IconMaskShapes.route(),
-                )
-            },
-            summary = { Text(stringResource(Res.string.tailscale_advertise_fake_dns_routes_summary)) },
-        )
-        SwitchPreference(
-            value = uiState.advertiseExitNode,
-            onValueChange = { viewModel.setAdvertiseExitNode(it) },
-            title = { Text(stringResource(Res.string.tailscale_advertise_exit_node)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.flight_takeoff,
-                    color = IconMaskColors.IconLightOrange,
-                )
-            },
-        )
-        TextFieldPreference(
-            value = uiState.advertiseTags,
-            onValueChange = { viewModel.setAdvertiseTags(it) },
-            title = { Text(stringResource(Res.string.tailscale_advertise_tags)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.label,
-                    color = IconMaskColors.IconLightBlue,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.advertiseTags)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                MultilineTextField(state, onOk)
-            },
-        )
+        item("accept_routes", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.acceptRoutes,
+                onValueChange = { viewModel.setAcceptRoutes(it) },
+                title = { Text(stringResource(Res.string.tailscale_accept_routes)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.route,
+                        color = IconMaskColors.IconCyan,
+                        shape = IconMaskShapes.route(),
+                    )
+                },
+            )
+        }
+        item("exit_node", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.exitNode,
+                onValueChange = { viewModel.setExitNode(it) },
+                title = { Text(stringResource(Res.string.tailscale_exit_node)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.outbond,
+                        color = IconMaskColors.IconLightGreen,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.exitNode)) },
+                valueToText = { it },
+            )
+        }
+        item("exit_node_allow_lan_access", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.exitNodeAllowLANAccess,
+                onValueChange = { viewModel.setExitNodeAllowLANAccess(it) },
+                title = { Text(stringResource(Res.string.tailscale_exit_node_allow_lan_access)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.home,
+                        color = IconMaskColors.IconLightYellow,
+                    )
+                },
+            )
+        }
+        item("advertise_routes", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.advertiseRoutes,
+                onValueChange = { viewModel.setAdvertiseRoutes(it) },
+                title = { Text(stringResource(Res.string.tailscale_advertise_routes)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.add_road,
+                        color = IconMaskColors.IconLavender,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.advertiseRoutes)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    MultilineTextField(state, onOk)
+                },
+            )
+        }
+        item("advertise_fake_dns_routes", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.advertiseFakeDNSRoutes,
+                onValueChange = { viewModel.setAdvertiseFakeDNSRoutes(it) },
+                title = { Text(stringResource(Res.string.tailscale_advertise_fake_dns_routes)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.nat,
+                        color = IconMaskColors.IconCyan,
+                        shape = IconMaskShapes.route(),
+                    )
+                },
+                summary = { Text(stringResource(Res.string.tailscale_advertise_fake_dns_routes_summary)) },
+            )
+        }
+        item("advertise_exit_node", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.advertiseExitNode,
+                onValueChange = { viewModel.setAdvertiseExitNode(it) },
+                title = { Text(stringResource(Res.string.tailscale_advertise_exit_node)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.flight_takeoff,
+                        color = IconMaskColors.IconLightOrange,
+                    )
+                },
+            )
+        }
+        item("advertise_tags", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.advertiseTags,
+                onValueChange = { viewModel.setAdvertiseTags(it) },
+                title = { Text(stringResource(Res.string.tailscale_advertise_tags)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.label,
+                        color = IconMaskColors.IconLightBlue,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.advertiseTags)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    MultilineTextField(state, onOk)
+                },
+            )
+        }
     }
 
     // Android has no SSH server support, and serves received files from the default directory
@@ -296,32 +325,36 @@ private fun LazyListScope.tailscaleSettings(
 
     preferenceGroup {
         if (isSSHServerEnabled) {
-            SwitchPreference(
-                value = uiState.sshServer,
-                onValueChange = { viewModel.setSSHServer(it) },
-                title = { Text(stringResource(Res.string.tailscale_ssh_server)) },
+            item("ssh_server", PreferenceType.SWITCH) {
+                SwitchPreference(
+                    value = uiState.sshServer,
+                    onValueChange = { viewModel.setSSHServer(it) },
+                    title = { Text(stringResource(Res.string.tailscale_ssh_server)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.code,
+                            color = IconMaskColors.IconCoral,
+                            shape = IconMaskShapes.risk(),
+                        )
+                    },
+                )
+            }
+        }
+        item("taildrop_directory", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.taildropDirectory,
+                onValueChange = { viewModel.setTaildropDirectory(it) },
+                title = { Text(stringResource(Res.string.taildrop_directory)) },
+                textToValue = { it },
                 icon = {
                     MaskedIcon(
-                        Res.drawable.code,
-                        color = IconMaskColors.IconCoral,
-                        shape = IconMaskShapes.risk(),
+                        Res.drawable.download,
+                        color = IconMaskColors.IconLightGreen,
                     )
                 },
+                summary = { Text(contentOrUnset(uiState.taildropDirectory)) },
+                valueToText = { it },
             )
         }
-        TextFieldPreference(
-            value = uiState.taildropDirectory,
-            onValueChange = { viewModel.setTaildropDirectory(it) },
-            title = { Text(stringResource(Res.string.taildrop_directory)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.download,
-                    color = IconMaskColors.IconLightGreen,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.taildropDirectory)) },
-            valueToText = { it },
-        )
     }
 }

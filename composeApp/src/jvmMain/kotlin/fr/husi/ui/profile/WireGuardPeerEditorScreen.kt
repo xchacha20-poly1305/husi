@@ -28,6 +28,7 @@ import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.PasswordPreference
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.ProvidePreferenceLocals
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextButton
@@ -137,111 +138,125 @@ fun WireGuardPeerEditorScreen(
                 contentPadding = innerPadding.withNavigation(),
             ) {
                 preferenceGroup {
-                    TextFieldPreference(
-                        value = uiState.tag,
-                        onValueChange = viewModel::setTag,
-                        title = { Text(stringResource(Res.string.wireguard_peer_tag)) },
-                        textToValue = { it.trim() },
-                        icon = {
-                            MaskedIcon(
-                                Res.drawable.label,
-                                color = IconMaskColors.IconLavender,
-                            )
-                        },
-                        summary = { Text(contentOrUnset(uiState.tag)) },
-                        valueToText = { it },
-                    )
-                    TextFieldPreference(
-                        value = uiState.address,
-                        onValueChange = viewModel::setAddress,
-                        title = { Text(stringResource(Res.string.server_address)) },
-                        textToValue = { it },
-                        icon = {
-                            MaskedIcon(
-                                Res.drawable.router,
-                                color = IconMaskColors.IconLightBlue,
-                            )
-                        },
-                        summary = { Text(contentOrUnset(uiState.address)) },
-                        valueToText = { it },
-                    )
-                    TextFieldPreference(
-                        value = uiState.port,
-                        onValueChange = viewModel::setPort,
-                        title = { Text(stringResource(Res.string.server_port)) },
-                        textToValue = { it.toIntOrNull() ?: DEFAULT_WIREGUARD_PORT },
-                        icon = {
-                            MaskedIcon(
-                                Res.drawable.directions_boat,
-                                color = IconMaskColors.IconLightOrange,
-                            )
-                        },
-                        summary = { Text(contentOrUnset(uiState.port)) },
-                        valueToText = { it.toString() },
-                        textField = { state, onOk ->
-                            UIntegerTextField(state, onOk)
-                        },
-                    )
-                    TextFieldPreference(
-                        value = uiState.publicKey,
-                        onValueChange = viewModel::setPublicKey,
-                        title = { Text(stringResource(Res.string.wireguard_public_key)) },
-                        textToValue = { it },
-                        icon = {
-                            MaskedIcon(Res.drawable.copyright, color = IconMaskColors.IconCyan)
-                        },
-                        summary = { Text(contentOrUnset(uiState.publicKey)) },
-                        valueToText = { it },
-                    )
-                    PasswordPreference(
-                        value = uiState.preSharedKey,
-                        onValueChange = viewModel::setPreSharedKey,
-                        title = { Text(stringResource(Res.string.pre_shared_key)) },
-                        icon = {
-                            MaskedIcon(
-                                resource = Res.drawable.vpn_key,
-                                color = IconMaskColors.IconCoral,
-                                shape = IconMaskShapes.risk(),
-                            )
-                        },
-                    )
-                    TextFieldPreference(
-                        value = uiState.reserved,
-                        onValueChange = viewModel::setReserved,
-                        title = { Text(stringResource(Res.string.reserved)) },
-                        textToValue = { it },
-                        icon = {
-                            MaskedIcon(
-                                resource = Res.drawable.fingerprint,
-                                color = IconMaskColors.IconCoral,
-                                shape = IconMaskShapes.route(),
-                            )
-                        },
-                        summary = { Text(contentOrUnset(uiState.reserved)) },
-                        valueToText = { it },
-                        textField = { state, onOk ->
-                            MultilineTextField(state, onOk)
-                        },
-                    )
-                    TextFieldPreference(
-                        value = uiState.persistentKeepaliveInterval,
-                        onValueChange = viewModel::setPersistentKeepaliveInterval,
-                        title = { Text(stringResource(Res.string.persistent_keepalive_interval)) },
-                        textToValue = { it.toIntOrNull() ?: 0 },
-                        icon = {
-                            MaskedIcon(
-                                Res.drawable.replay,
-                                color = IconMaskColors.IconLightOrange,
-                            )
-                        },
-                        summary = {
-                            Text(contentOrUnset(uiState.persistentKeepaliveInterval))
-                        },
-                        valueToText = { it.toString() },
-                        textField = { state, onOk ->
-                            UIntegerTextField(state, onOk)
-                        },
-                    )
+                    item("tag", PreferenceType.TEXT_FIELD) {
+                        TextFieldPreference(
+                            value = uiState.tag,
+                            onValueChange = viewModel::setTag,
+                            title = { Text(stringResource(Res.string.wireguard_peer_tag)) },
+                            textToValue = { it.trim() },
+                            icon = {
+                                MaskedIcon(
+                                    Res.drawable.label,
+                                    color = IconMaskColors.IconLavender,
+                                )
+                            },
+                            summary = { Text(contentOrUnset(uiState.tag)) },
+                            valueToText = { it },
+                        )
+                    }
+                    item("address", PreferenceType.TEXT_FIELD) {
+                        TextFieldPreference(
+                            value = uiState.address,
+                            onValueChange = viewModel::setAddress,
+                            title = { Text(stringResource(Res.string.server_address)) },
+                            textToValue = { it },
+                            icon = {
+                                MaskedIcon(
+                                    Res.drawable.router,
+                                    color = IconMaskColors.IconLightBlue,
+                                )
+                            },
+                            summary = { Text(contentOrUnset(uiState.address)) },
+                            valueToText = { it },
+                        )
+                    }
+                    item("port", PreferenceType.TEXT_FIELD) {
+                        TextFieldPreference(
+                            value = uiState.port,
+                            onValueChange = viewModel::setPort,
+                            title = { Text(stringResource(Res.string.server_port)) },
+                            textToValue = { it.toIntOrNull() ?: DEFAULT_WIREGUARD_PORT },
+                            icon = {
+                                MaskedIcon(
+                                    Res.drawable.directions_boat,
+                                    color = IconMaskColors.IconLightOrange,
+                                )
+                            },
+                            summary = { Text(contentOrUnset(uiState.port)) },
+                            valueToText = { it.toString() },
+                            textField = { state, onOk ->
+                                UIntegerTextField(state, onOk)
+                            },
+                        )
+                    }
+                    item("public_key", PreferenceType.TEXT_FIELD) {
+                        TextFieldPreference(
+                            value = uiState.publicKey,
+                            onValueChange = viewModel::setPublicKey,
+                            title = { Text(stringResource(Res.string.wireguard_public_key)) },
+                            textToValue = { it },
+                            icon = {
+                                MaskedIcon(Res.drawable.copyright, color = IconMaskColors.IconCyan)
+                            },
+                            summary = { Text(contentOrUnset(uiState.publicKey)) },
+                            valueToText = { it },
+                        )
+                    }
+                    item("pre_shared_key", PreferenceType.TEXT_FIELD) {
+                        PasswordPreference(
+                            value = uiState.preSharedKey,
+                            onValueChange = viewModel::setPreSharedKey,
+                            title = { Text(stringResource(Res.string.pre_shared_key)) },
+                            icon = {
+                                MaskedIcon(
+                                    resource = Res.drawable.vpn_key,
+                                    color = IconMaskColors.IconCoral,
+                                    shape = IconMaskShapes.risk(),
+                                )
+                            },
+                        )
+                    }
+                    item("reserved", PreferenceType.TEXT_FIELD) {
+                        TextFieldPreference(
+                            value = uiState.reserved,
+                            onValueChange = viewModel::setReserved,
+                            title = { Text(stringResource(Res.string.reserved)) },
+                            textToValue = { it },
+                            icon = {
+                                MaskedIcon(
+                                    resource = Res.drawable.fingerprint,
+                                    color = IconMaskColors.IconCoral,
+                                    shape = IconMaskShapes.route(),
+                                )
+                            },
+                            summary = { Text(contentOrUnset(uiState.reserved)) },
+                            valueToText = { it },
+                            textField = { state, onOk ->
+                                MultilineTextField(state, onOk)
+                            },
+                        )
+                    }
+                    item("persistent_keepalive_interval", PreferenceType.TEXT_FIELD) {
+                        TextFieldPreference(
+                            value = uiState.persistentKeepaliveInterval,
+                            onValueChange = viewModel::setPersistentKeepaliveInterval,
+                            title = { Text(stringResource(Res.string.persistent_keepalive_interval)) },
+                            textToValue = { it.toIntOrNull() ?: 0 },
+                            icon = {
+                                MaskedIcon(
+                                    Res.drawable.replay,
+                                    color = IconMaskColors.IconLightOrange,
+                                )
+                            },
+                            summary = {
+                                Text(contentOrUnset(uiState.persistentKeepaliveInterval))
+                            },
+                            valueToText = { it.toString() },
+                            textField = { state, onOk ->
+                                UIntegerTextField(state, onOk)
+                            },
+                        )
+                    }
                 }
             }
         }

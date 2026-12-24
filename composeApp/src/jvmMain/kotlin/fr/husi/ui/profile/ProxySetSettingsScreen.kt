@@ -59,6 +59,7 @@ import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.ListPreference
 import fr.husi.compose.MaskedIcon
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.ScrollableDialog
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.SwitchPreference
@@ -271,92 +272,108 @@ private fun LazyListScope.proxySetSettings(
     onEditProvider: (ProviderEdit) -> Unit,
 ) {
     preferenceGroup {
-        TextFieldPreference(
-            value = uiState.name,
-            onValueChange = { viewModel.setName(it) },
-            title = { Text(stringResource(Res.string.profile_name)) },
-            textToValue = { it },
-            icon = { MaskedIcon(Res.drawable.emoji_symbols) },
-            summary = { Text(contentOrUnset(uiState.name)) },
-            valueToText = { it },
-        )
-        fun managementName(management: Int) =
-            when (management) {
-                ProxySetBean.MANAGEMENT_SELECTOR -> Res.string.action_selector
-                ProxySetBean.MANAGEMENT_URLTEST -> Res.string.action_urltest
-                ProxySetBean.MANAGEMENT_BALANCER -> Res.string.action_balancer
-                else -> error("impossible")
-            }
-        ListPreference(
-            value = uiState.management,
-            onValueChange = { viewModel.setManagement(it) },
-            values = ProxySetBean.MANAGEMENTS,
-            title = { Text(stringResource(Res.string.management)) },
-            icon = { MaskedIcon(Res.drawable.widgets, IconMaskColors.IconLavender) },
-            summary = { Text(stringResource(managementName(uiState.management))) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(stringResource(managementName(it))) },
-        )
-        if (uiState.management != ProxySetBean.MANAGEMENT_BALANCER) {
-            SwitchPreference(
-                value = uiState.interruptExistConnections,
-                onValueChange = { viewModel.setInterruptExistConnections(it) },
-                title = { Text(stringResource(Res.string.interrupt_exist_connections)) },
-                icon = { MaskedIcon(Res.drawable.stop, IconMaskColors.IconCoral) },
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.name,
+                onValueChange = { viewModel.setName(it) },
+                title = { Text(stringResource(Res.string.profile_name)) },
+                textToValue = { it },
+                icon = { MaskedIcon(Res.drawable.emoji_symbols) },
+                summary = { Text(contentOrUnset(uiState.name)) },
+                valueToText = { it },
             )
+        }
+        item("management", PreferenceType.LIST) {
+            fun managementName(management: Int) =
+                when (management) {
+                    ProxySetBean.MANAGEMENT_SELECTOR -> Res.string.action_selector
+                    ProxySetBean.MANAGEMENT_URLTEST -> Res.string.action_urltest
+                    ProxySetBean.MANAGEMENT_BALANCER -> Res.string.action_balancer
+                    else -> error("impossible")
+                }
+            ListPreference(
+                value = uiState.management,
+                onValueChange = { viewModel.setManagement(it) },
+                values = ProxySetBean.MANAGEMENTS,
+                title = { Text(stringResource(Res.string.management)) },
+                icon = { MaskedIcon(Res.drawable.widgets, IconMaskColors.IconLavender) },
+                summary = { Text(stringResource(managementName(uiState.management))) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(stringResource(managementName(it))) },
+            )
+        }
+        if (uiState.management != ProxySetBean.MANAGEMENT_BALANCER) {
+            item("interrupt_exist_connections", PreferenceType.SWITCH) {
+                SwitchPreference(
+                    value = uiState.interruptExistConnections,
+                    onValueChange = { viewModel.setInterruptExistConnections(it) },
+                    title = { Text(stringResource(Res.string.interrupt_exist_connections)) },
+                    icon = { MaskedIcon(Res.drawable.stop, IconMaskColors.IconCoral) },
+                )
+            }
         }
         if (uiState.management == ProxySetBean.MANAGEMENT_BALANCER) {
-            IntervalPreference(
-                value = uiState.interval,
-                onValueChange = { viewModel.setInterval(it) },
-                title = Res.string.rotate_interval,
-            )
+            item("rotate_interval", PreferenceType.TEXT_FIELD) {
+                IntervalPreference(
+                    value = uiState.interval,
+                    onValueChange = { viewModel.setInterval(it) },
+                    title = Res.string.rotate_interval,
+                )
+            }
         }
         if (uiState.management == ProxySetBean.MANAGEMENT_URLTEST) {
-            TextFieldPreference(
-                value = uiState.testURL,
-                onValueChange = { viewModel.setTestURL(it) },
-                title = { Text(stringResource(Res.string.connection_test_url)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.cast_connected,
-                        color = IconMaskColors.IconLightOrange,
-                        shape = IconMaskShapes.route(),
-                    )
-                },
-                summary = { Text(contentOrUnset(uiState.testURL)) },
-                valueToText = { it },
-            )
-            IntervalPreference(
-                value = uiState.interval,
-                onValueChange = { viewModel.setInterval(it) },
-                title = Res.string.urltest_interval,
-            )
-            TextFieldPreference(
-                value = uiState.testIdleTimeout,
-                onValueChange = { viewModel.setTestIdleTimeout(it) },
-                title = { Text(stringResource(Res.string.idle_timeout)) },
-                textToValue = { it },
-                icon = { MaskedIcon(Res.drawable.photo_camera, IconMaskColors.IconWarmGray) },
-                summary = { Text(contentOrUnset(uiState.testIdleTimeout)) },
-                valueToText = { it },
-                textField = { state, onOk ->
-                    DurationTextField(state, onOk)
-                },
-            )
-            TextFieldPreference(
-                value = uiState.testTolerance,
-                onValueChange = { viewModel.setTestTolerance(it) },
-                title = { Text(stringResource(Res.string.urltest_tolerance)) },
-                textToValue = { it.toIntOrNull() ?: 50 },
-                icon = { MaskedIcon(Res.drawable.emoji_emotions, IconMaskColors.IconLightGreen) },
-                summary = { Text(uiState.testTolerance.toString()) },
-                valueToText = { it.toString() },
-                textField = { state, onOk ->
-                    UIntegerTextField(state, onOk)
-                },
-            )
+            item("test_url", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.testURL,
+                    onValueChange = { viewModel.setTestURL(it) },
+                    title = { Text(stringResource(Res.string.connection_test_url)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.cast_connected,
+                            color = IconMaskColors.IconLightOrange,
+                            shape = IconMaskShapes.route(),
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.testURL)) },
+                    valueToText = { it },
+                )
+            }
+            item("urltest_interval", PreferenceType.TEXT_FIELD) {
+                IntervalPreference(
+                    value = uiState.interval,
+                    onValueChange = { viewModel.setInterval(it) },
+                    title = Res.string.urltest_interval,
+                )
+            }
+            item("test_idle_timeout", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.testIdleTimeout,
+                    onValueChange = { viewModel.setTestIdleTimeout(it) },
+                    title = { Text(stringResource(Res.string.idle_timeout)) },
+                    textToValue = { it },
+                    icon = { MaskedIcon(Res.drawable.photo_camera, IconMaskColors.IconWarmGray) },
+                    summary = { Text(contentOrUnset(uiState.testIdleTimeout)) },
+                    valueToText = { it },
+                    textField = { state, onOk ->
+                        DurationTextField(state, onOk)
+                    },
+                )
+            }
+            item("test_tolerance", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.testTolerance,
+                    onValueChange = { viewModel.setTestTolerance(it) },
+                    title = { Text(stringResource(Res.string.urltest_tolerance)) },
+                    textToValue = { it.toIntOrNull() ?: 50 },
+                    icon = { MaskedIcon(Res.drawable.emoji_emotions, IconMaskColors.IconLightGreen) },
+                    summary = { Text(uiState.testTolerance.toString()) },
+                    valueToText = { it.toString() },
+                    textField = { state, onOk ->
+                        UIntegerTextField(state, onOk)
+                    },
+                )
+            }
         }
     }
 

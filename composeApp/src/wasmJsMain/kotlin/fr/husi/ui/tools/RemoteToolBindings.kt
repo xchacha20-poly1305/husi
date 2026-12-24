@@ -14,6 +14,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.Preference
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
 import fr.husi.ktx.Logs
@@ -39,9 +40,11 @@ internal fun RemoteNetworkBinding() {
     if (remote.isClash) {
         SettingsPage(Res.string.tools_network, onBackPress = { navigator.popBackStack() }) {
             preferenceGroup {
-                Preference(title = { Text(stringResource(Res.string.clash_dns)) },
-                    icon = { MaskedIcon(Res.drawable.wifi, IconMaskColors.IconLightBlue) },
-                    onClick = { navigator.navigateTo(RemoteRoute.Dns) })
+                item("clash_dns", PreferenceType.PREFERENCE) {
+                    Preference(title = { Text(stringResource(Res.string.clash_dns)) },
+                        icon = { MaskedIcon(Res.drawable.wifi, IconMaskColors.IconLightBlue) },
+                        onClick = { navigator.navigateTo(RemoteRoute.Dns) })
+                }
             }
         }
         return

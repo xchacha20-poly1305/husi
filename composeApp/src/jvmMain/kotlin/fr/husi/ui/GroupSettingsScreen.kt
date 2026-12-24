@@ -280,69 +280,77 @@ private fun LazyListScope.groupSettings(
         PreferenceCategory(text = { Text(stringResource(Res.string.group_settings)) })
     }
     preferenceGroup {
-        TextFieldPreference(
-            value = uiState.name,
-            onValueChange = { viewModel.setName(it) },
-            title = { Text(stringResource(Res.string.group_name)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.emoji_symbols,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.name)) },
-            valueToText = { it },
-        )
-        ListPreference(
-            value = uiState.type,
-            onValueChange = { viewModel.setType(it) },
-            values = intListN(2),
-            title = { Text(stringResource(Res.string.group_type)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.layers,
-                    color = IconMaskColors.IconLavender,
-                )
-            },
-            summary = { Text(stringResource(groupType(uiState.type))) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(stringResource(groupType(it))) },
-        )
-        ListPreference(
-            value = uiState.order,
-            onValueChange = { viewModel.setOrder(it) },
-            values = intListN(3),
-            title = { Text(stringResource(Res.string.group_order)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.low_priority,
-                    color = IconMaskColors.IconLightOrange,
-                )
-            },
-            summary = { Text(stringResource(groupOrder(uiState.order))) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(stringResource(groupOrder(it))) },
-        )
-        TextFieldPreference(
-            value = uiState.outboundDns,
-            onValueChange = { viewModel.setOutboundDns(it) },
-            title = { Text(stringResource(Res.string.outbound_dns)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.dns,
-                    color = IconMaskColors.IconLightGreen,
-                )
-            },
-            summary = {
-                Text(
-                    uiState.outboundDns.blankAsNull()
-                        ?: stringResource(Res.string.outbound_dns_sum),
-                )
-            },
-            valueToText = { it },
-        )
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.name,
+                onValueChange = { viewModel.setName(it) },
+                title = { Text(stringResource(Res.string.group_name)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.emoji_symbols,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.name)) },
+                valueToText = { it },
+            )
+        }
+        item("type", PreferenceType.LIST) {
+            ListPreference(
+                value = uiState.type,
+                onValueChange = { viewModel.setType(it) },
+                values = intListN(2),
+                title = { Text(stringResource(Res.string.group_type)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.layers,
+                        color = IconMaskColors.IconLavender,
+                    )
+                },
+                summary = { Text(stringResource(groupType(uiState.type))) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(stringResource(groupType(it))) },
+            )
+        }
+        item("order", PreferenceType.LIST) {
+            ListPreference(
+                value = uiState.order,
+                onValueChange = { viewModel.setOrder(it) },
+                values = intListN(3),
+                title = { Text(stringResource(Res.string.group_order)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.low_priority,
+                        color = IconMaskColors.IconLightOrange,
+                    )
+                },
+                summary = { Text(stringResource(groupOrder(uiState.order))) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(stringResource(groupOrder(it))) },
+            )
+        }
+        item("outbound_dns", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.outboundDns,
+                onValueChange = { viewModel.setOutboundDns(it) },
+                title = { Text(stringResource(Res.string.outbound_dns)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.dns,
+                        color = IconMaskColors.IconLightGreen,
+                    )
+                },
+                summary = {
+                    Text(
+                        uiState.outboundDns.blankAsNull()
+                            ?: stringResource(Res.string.outbound_dns_sum),
+                    )
+                },
+                valueToText = { it },
+            )
+        }
     }
 
     if (uiState.type == GroupType.SUBSCRIPTION) {
@@ -356,189 +364,211 @@ private fun LazyListScope.groupSettings(
             else -> error("impossible")
         }
         preferenceGroup {
-            ListPreference(
-                value = uiState.subscriptionType,
-                onValueChange = { viewModel.setSubscriptionType(it) },
-                values = intListN(3),
-                title = { Text(stringResource(Res.string.subscription_type)) },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.nfc,
-                        color = IconMaskColors.IconLightYellow,
-                    )
-                },
-                summary = { Text(stringResource(subType(uiState.subscriptionType))) },
-                type = ListPreferenceType.DROPDOWN_MENU,
-                valueToText = { AnnotatedString(stringResource(subType(it))) },
-            )
-            TextFieldPreference(
-                value = uiState.subscriptionLink,
-                onValueChange = { viewModel.setSubscriptionLink(it) },
-                title = { Text(stringResource(Res.string.group_subscription_link)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.link,
-                        color = IconMaskColors.IconLightBlue,
-                    )
-                },
-                summary = { Text(contentOrUnset(uiState.subscriptionLink)) },
-                valueToText = { it },
-                textField = { state, onOk ->
-                    LinkOrContentTextField(state, onOk)
-                },
-            )
-            TextFieldPreference(
-                value = uiState.subscriptionFilterNotRegex,
-                onValueChange = { viewModel.setSubscriptionFilterNotRegex(it) },
-                title = { Text(stringResource(Res.string.filter_regex)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.delete_sweep,
-                        color = IconMaskColors.IconLightGreen,
-                    )
-                },
-                summary = { Text(contentOrUnset(uiState.subscriptionFilterNotRegex)) },
-                valueToText = { it },
-            )
-            SwitchPreference(
-                value = uiState.subscriptionForceResolve,
-                onValueChange = { viewModel.setSubscriptionForceResolve(it) },
-                title = { Text(stringResource(Res.string.force_resolve)) },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.dns,
-                        color = IconMaskColors.IconLightBlue,
-                    )
-                },
-                summary = { Text(stringResource(Res.string.force_resolve_sum)) },
-            )
-            SwitchPreference(
-                value = uiState.subscriptionDeduplication,
-                onValueChange = { viewModel.setSubscriptionDeduplication(it) },
-                title = { Text(stringResource(Res.string.deduplication)) },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.content_copy,
-                        color = IconMaskColors.IconLightOrange,
-                    )
-                },
-                summary = { Text(stringResource(Res.string.deduplication_sum)) },
-            )
+            item("subscription_type", PreferenceType.LIST) {
+                ListPreference(
+                    value = uiState.subscriptionType,
+                    onValueChange = { viewModel.setSubscriptionType(it) },
+                    values = intListN(3),
+                    title = { Text(stringResource(Res.string.subscription_type)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.nfc,
+                            color = IconMaskColors.IconLightYellow,
+                        )
+                    },
+                    summary = { Text(stringResource(subType(uiState.subscriptionType))) },
+                    type = ListPreferenceType.DROPDOWN_MENU,
+                    valueToText = { AnnotatedString(stringResource(subType(it))) },
+                )
+            }
+            item("subscription_link", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.subscriptionLink,
+                    onValueChange = { viewModel.setSubscriptionLink(it) },
+                    title = { Text(stringResource(Res.string.group_subscription_link)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.link,
+                            color = IconMaskColors.IconLightBlue,
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.subscriptionLink)) },
+                    valueToText = { it },
+                    textField = { state, onOk ->
+                        LinkOrContentTextField(state, onOk)
+                    },
+                )
+            }
+            item("subscription_filter_not_regex", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.subscriptionFilterNotRegex,
+                    onValueChange = { viewModel.setSubscriptionFilterNotRegex(it) },
+                    title = { Text(stringResource(Res.string.filter_regex)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.delete_sweep,
+                            color = IconMaskColors.IconLightGreen,
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.subscriptionFilterNotRegex)) },
+                    valueToText = { it },
+                )
+            }
+            item("subscription_force_resolve", PreferenceType.SWITCH) {
+                SwitchPreference(
+                    value = uiState.subscriptionForceResolve,
+                    onValueChange = { viewModel.setSubscriptionForceResolve(it) },
+                    title = { Text(stringResource(Res.string.force_resolve)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.dns,
+                            color = IconMaskColors.IconLightBlue,
+                        )
+                    },
+                    summary = { Text(stringResource(Res.string.force_resolve_sum)) },
+                )
+            }
+            item("subscription_deduplication", PreferenceType.SWITCH) {
+                SwitchPreference(
+                    value = uiState.subscriptionDeduplication,
+                    onValueChange = { viewModel.setSubscriptionDeduplication(it) },
+                    title = { Text(stringResource(Res.string.deduplication)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.content_copy,
+                            color = IconMaskColors.IconLightOrange,
+                        )
+                    },
+                    summary = { Text(stringResource(Res.string.deduplication_sum)) },
+                )
+            }
         }
         val supportsAge = uiState.subscriptionType == SubscriptionType.RAW
         if (supportsAge) {
             preferenceGroup {
-                TextFieldPreference(
-                    value = uiState.subscriptionAgeIdentity,
-                    onValueChange = { viewModel.setSubscriptionAgeIdentity(it) },
-                    title = { Text(stringResource(Res.string.age_identity)) },
-                    textToValue = { text ->
-                        text.takeIf(::isValidAgeIdentityInput)?.ifBlank { "" }
-                    },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.security,
-                            color = IconMaskColors.IconCoral,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.subscriptionAgeIdentity)) },
-                    textField = { state, onOk ->
-                        AgeIdentitiesTextField(state = state, onOk = onOk, maxLines = 8)
-                    },
-                )
+                item("subscription_age_identity", PreferenceType.TEXT_FIELD) {
+                    TextFieldPreference(
+                        value = uiState.subscriptionAgeIdentity,
+                        onValueChange = { viewModel.setSubscriptionAgeIdentity(it) },
+                        title = { Text(stringResource(Res.string.age_identity)) },
+                        textToValue = { text ->
+                            text.takeIf(::isValidAgeIdentityInput)?.ifBlank { "" }
+                        },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.security,
+                                color = IconMaskColors.IconCoral,
+                            )
+                        },
+                        summary = { Text(contentOrUnset(uiState.subscriptionAgeIdentity)) },
+                        textField = { state, onOk ->
+                            AgeIdentitiesTextField(state = state, onOk = onOk, maxLines = 8)
+                        },
+                    )
+                }
             }
         }
         val isOOCv1 = uiState.subscriptionType == SubscriptionType.OOCv1
         if (isOOCv1) {
             preferenceGroup {
-                TextFieldPreference(
-                    value = uiState.subscriptionToken,
-                    onValueChange = { viewModel.setSubscriptionToken(it) },
-                    title = { Text(stringResource(Res.string.ooc_subscription_token)) },
-                    textToValue = { it },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.vpn_key,
-                            color = IconMaskColors.IconLavender,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.subscriptionToken)) },
-                    valueToText = { it },
-                )
+                item("subscription_token", PreferenceType.TEXT_FIELD) {
+                    TextFieldPreference(
+                        value = uiState.subscriptionToken,
+                        onValueChange = { viewModel.setSubscriptionToken(it) },
+                        title = { Text(stringResource(Res.string.ooc_subscription_token)) },
+                        textToValue = { it },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.vpn_key,
+                                color = IconMaskColors.IconLavender,
+                            )
+                        },
+                        summary = { Text(contentOrUnset(uiState.subscriptionToken)) },
+                        valueToText = { it },
+                    )
+                }
             }
         }
         item("category_update", PreferenceType.CATEGORY) {
             PreferenceCategory(text = { Text(stringResource(Res.string.update_settings)) })
         }
         preferenceGroup {
-            SwitchPreference(
-                value = uiState.subscriptionUpdateWhenConnectedOnly,
-                onValueChange = { viewModel.setSubscriptionUpdateWhenConnectedOnly(it) },
-                title = { Text(stringResource(Res.string.update_when_connected_only)) },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.security,
-                        color = IconMaskColors.IconLightYellow,
-                    )
-                },
-                summary = { Text(stringResource(Res.string.update_when_connected_only_sum)) },
-            )
-            TextFieldPreference(
-                value = uiState.subscriptionUserAgent,
-                onValueChange = { viewModel.setSubscriptionUserAgent(it) },
-                title = { Text(stringResource(Res.string.user_agent)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.grid_3x3,
-                        color = IconMaskColors.IconCyan,
-                    )
-                },
-                summary = {
-                    val defaultUserAgent by viewModel.defaultUserAgent.collectAsStateWithLifecycle()
-                    val text = uiState.subscriptionUserAgent.blankAsNull() ?: defaultUserAgent
-                    Text(text)
-                },
-                valueToText = { it },
-            )
-            SwitchPreference(
-                value = uiState.subscriptionAutoUpdate,
-                onValueChange = { viewModel.setSubscriptionAutoUpdate(it) },
-                title = { Text(stringResource(Res.string.auto_update)) },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.flip_camera_android,
-                        color = IconMaskColors.IconLavender,
-                    )
-                },
-            )
-            TextFieldPreference(
-                value = uiState.subscriptionUpdateDelay,
-                onValueChange = { viewModel.setSubscriptionUpdateDelay(it) },
-                title = { Text(stringResource(Res.string.auto_update_delay)) },
-                textToValue = { it.toIntOrNull() ?: 1440 },
-                enabled = uiState.subscriptionAutoUpdate,
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.grid_3x3,
-                        color = IconMaskColors.IconLightOrange,
-                    )
-                },
-                summary = {
-                    Text(
-                        if (uiState.subscriptionUpdateDelay > 0) {
-                            stringResource(Res.string.auto_update_on, uiState.subscriptionUpdateDelay)
-                        } else {
-                            stringResource(Res.string.auto_update_off)
-                        },
-                    )
-                },
-                textField = { state, onOk ->
-                    UIntegerTextField(state, onOk)
-                },
-            )
+            item("subscription_update_when_connected_only", PreferenceType.SWITCH) {
+                SwitchPreference(
+                    value = uiState.subscriptionUpdateWhenConnectedOnly,
+                    onValueChange = { viewModel.setSubscriptionUpdateWhenConnectedOnly(it) },
+                    title = { Text(stringResource(Res.string.update_when_connected_only)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.security,
+                            color = IconMaskColors.IconLightYellow,
+                        )
+                    },
+                    summary = { Text(stringResource(Res.string.update_when_connected_only_sum)) },
+                )
+            }
+            item("subscription_user_agent", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.subscriptionUserAgent,
+                    onValueChange = { viewModel.setSubscriptionUserAgent(it) },
+                    title = { Text(stringResource(Res.string.user_agent)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.grid_3x3,
+                            color = IconMaskColors.IconCyan,
+                        )
+                    },
+                    summary = {
+                        val defaultUserAgent by viewModel.defaultUserAgent.collectAsStateWithLifecycle()
+                        val text = uiState.subscriptionUserAgent.blankAsNull() ?: defaultUserAgent
+                        Text(text)
+                    },
+                    valueToText = { it },
+                )
+            }
+            item("subscription_auto_update", PreferenceType.SWITCH) {
+                SwitchPreference(
+                    value = uiState.subscriptionAutoUpdate,
+                    onValueChange = { viewModel.setSubscriptionAutoUpdate(it) },
+                    title = { Text(stringResource(Res.string.auto_update)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.flip_camera_android,
+                            color = IconMaskColors.IconLavender,
+                        )
+                    },
+                )
+            }
+            item("subscription_update_delay", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.subscriptionUpdateDelay,
+                    onValueChange = { viewModel.setSubscriptionUpdateDelay(it) },
+                    title = { Text(stringResource(Res.string.auto_update_delay)) },
+                    textToValue = { it.toIntOrNull() ?: 1440 },
+                    enabled = uiState.subscriptionAutoUpdate,
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.grid_3x3,
+                            color = IconMaskColors.IconLightOrange,
+                        )
+                    },
+                    summary = {
+                        Text(
+                            if (uiState.subscriptionUpdateDelay > 0) {
+                                stringResource(Res.string.auto_update_on, uiState.subscriptionUpdateDelay)
+                            } else {
+                                stringResource(Res.string.auto_update_off)
+                            },
+                        )
+                    },
+                    textField = { state, onOk ->
+                        UIntegerTextField(state, onOk)
+                    },
+                )
+            }
         }
     }
 }

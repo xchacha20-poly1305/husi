@@ -2,13 +2,11 @@ package fr.husi.ui.tailscale
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -19,9 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import fr.husi.compose.PreferenceGroupDefaults
+import fr.husi.compose.PreferenceGroup
 import fr.husi.compose.ProvidePreferenceLocals
 import fr.husi.compose.material3.Text
 import fr.husi.resources.Res
@@ -40,7 +37,6 @@ import org.jetbrains.compose.resources.stringResource
  * [emptyMessage] explains why no peer is listed.
  * Dismissing the sheet leaves an in-flight send running.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TaildropTargetPicker(
     visible: Boolean,
@@ -122,16 +118,15 @@ fun TaildropTargetPicker(
             }
             if (visibleSessions.isNotEmpty()) {
                 ProvidePreferenceLocals {
-                    Column(
-                        modifier = Modifier.clip(PreferenceGroupDefaults.groupShape),
-                        verticalArrangement = PreferenceGroupDefaults.itemArrangement,
-                    ) {
+                    PreferenceGroup {
                         for (session in visibleSessions) {
-                            TaildropSendSessionRow(
-                                session = session,
-                                onCancel = { onCancelSession(session.id) },
-                                onDismiss = { onDismissSession(session.id) },
-                            )
+                            item {
+                                TaildropSendSessionRow(
+                                    session = session,
+                                    onCancel = { onCancelSession(session.id) },
+                                    onDismiss = { onDismissSession(session.id) },
+                                )
+                            }
                         }
                     }
                 }

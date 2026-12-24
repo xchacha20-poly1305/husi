@@ -3,13 +3,20 @@ package fr.husi.ui.settings
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.husi.Key
 import fr.husi.bg.Executable
+import fr.husi.compose.LocalSnackbarEmitter
+import fr.husi.compose.collectAdvancedFeatureAsStateWithLifecycle
+import fr.husi.compose.collectAsStateWithLifecycle
 import fr.husi.compose.preferenceGroup
 import fr.husi.database.DataStore
 import fr.husi.database.SagerDatabase
 import fr.husi.ktx.restartApplication
 import fr.husi.ktx.runOnDefaultDispatcher
+import fr.husi.repository.LocalRepository
 import fr.husi.repository.resolveRepository
 import fr.husi.resources.Res
 import fr.husi.resources.app_update_settings
@@ -24,15 +31,18 @@ import fr.husi.resources.ntp_category
 import fr.husi.resources.protocol_settings
 import fr.husi.resources.route_options
 import fr.husi.resources.system_daemon
-import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.ui.NavRoutes
 import fr.husi.ui.PlatformDaemonSettingsGroup
 import fr.husi.ui.StringOrRes
 import fr.husi.ui.platformAppUpdateSettings
+import fr.husi.ui.rememberAppLanguageController
+import fr.husi.ui.rememberApplyNightMode
+import fr.husi.ui.rememberThemeExtraColors
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 
 @Composable
 fun SettingsPageScreen(
@@ -42,6 +52,17 @@ fun SettingsPageScreen(
     modifier: Modifier = Modifier,
 ) {
     val snackbar = LocalSnackbarEmitter.current
+    val repository = koinInject<LocalRepository>()
+    val applyNightMode = rememberApplyNightMode()
+    val extraColors = rememberThemeExtraColors()
+    val languageController = rememberAppLanguageController(defaultTag = "")
+    val appTheme by DataStore.appTheme.collectAsStateWithLifecycle()
+    val nightTheme by DataStore.nightTheme.collectAsStateWithLifecycle()
+    val appLanguage by languageController.flow.collectAsStateWithLifecycle(languageController.value)
+    val debugListenFeature by collectAdvancedFeatureAsStateWithLifecycle(Key.DEBUG_LISTEN)
+    val serviceModeValue by DataStore.serviceMode.collectAsStateWithLifecycle()
+    val rulesProviderValue by DataStore.rulesProvider.collectAsStateWithLifecycle()
+    val anchorSSIDFeature by collectAdvancedFeatureAsStateWithLifecycle(Key.ANCHOR_SSID)
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -91,7 +112,15 @@ fun SettingsPageScreen(
     SettingsPage(title = title, modifier = modifier, onBackPress = onBackPress) {
         when (kind) {
             NavRoutes.SettingsPage.Kind.General -> preferenceGroup {
-                GeneralSettingsGroup(
+                generalSettingsGroup(
+                    repository = repository,
+                    appTheme = appTheme,
+                    nightTheme = nightTheme,
+                    appLanguage = appLanguage,
+                    extraColors = extraColors,
+                    applyNightMode = applyNightMode,
+                    onAppLanguageChange = { languageController.value = it },
+                    debugListenEnabled = debugListenFeature != null,
                     needReload = { needReload() },
                     needRestart = { needRestart() },
                     showMessage = { message ->
@@ -99,7 +128,7 @@ fun SettingsPageScreen(
                     },
                 )
             }
-            NavRoutes.SettingsPage.Kind.Daemon -> preferenceGroup {
+            NavRoutes.SettingsPage.Kind.Daemon -> item("daemon") {
                 PlatformDaemonSettingsGroup(
                     showMessage = { message ->
                         snackbar.show(StringOrRes.Direct(message))
@@ -107,34 +136,37 @@ fun SettingsPageScreen(
                 )
             }
             NavRoutes.SettingsPage.Kind.Route -> preferenceGroup {
-                RouteSettingsGroup(
+                routeSettingsGroup(
+                    isVpnMode = serviceModeValue == Key.MODE_VPN,
+                    rulesProviderValue = rulesProviderValue,
                     needReload = { needReload() },
                     openAppManager = openAppManager,
                 )
             }
             NavRoutes.SettingsPage.Kind.Protocol -> preferenceGroup {
-                ProtocolSettingsGroup(
+                protocolSettingsGroup(
                     needReload = { needReload() },
                 )
             }
             NavRoutes.SettingsPage.Kind.Dns -> preferenceGroup {
-                DnsSettingsGroup(
+                dnsSettingsGroup(
                     needReload = { needReload() },
                 )
             }
             NavRoutes.SettingsPage.Kind.Inbound -> preferenceGroup {
-                InboundSettingsGroup(
+                inboundSettingsGroup(
+                    anchorSSIDEnabled = anchorSSIDFeature != null,
                     needReload = { needReload() },
                 )
             }
             NavRoutes.SettingsPage.Kind.Misc -> preferenceGroup {
-                MiscSettingsGroup(
+                miscSettingsGroup(
                     needReload = { needReload() },
                     needRestart = { needRestart() },
                 )
             }
             NavRoutes.SettingsPage.Kind.Ntp -> preferenceGroup {
-                NtpSettingsGroup(
+                ntpSettingsGroup(
                     needReload = { needReload() },
                 )
             }

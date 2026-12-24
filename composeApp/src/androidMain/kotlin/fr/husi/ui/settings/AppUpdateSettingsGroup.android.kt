@@ -2,7 +2,7 @@
 
 package fr.husi.ui.settings
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,8 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.husi.bg.AppUpdateChecker
@@ -27,6 +29,8 @@ import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.PasswordPreference
 import fr.husi.compose.Preference
+import fr.husi.compose.PreferenceGroup
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextButton
 import fr.husi.compose.collectAsStateWithLifecycle
@@ -78,12 +82,14 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 internal fun LazyListScope.appUpdateSettings() {
-    preferenceGroup {
+    item(key = "app_update") {
         AppUpdateSettingsGroup()
     }
     if (!isObtainiumInstalled()) return
     preferenceGroup {
-        ObtainiumPreference()
+        item("obtainium", PreferenceType.PREFERENCE) {
+            ObtainiumPreference()
+        }
     }
 }
 
@@ -135,119 +141,139 @@ private fun AppUpdateSettingsGroup() {
         }
     }
 
-    SwitchPreference(
-        value = autoCheck,
-        onValueChange = { DataStore.appUpdateAutoCheck.setBlocking(it) },
-        title = { Text(stringResource(Res.string.app_update_auto_check)) },
-        icon = { MaskedIcon(Res.drawable.update, color = IconMaskColors.IconLightGreen) },
-        summary = { Text(stringResource(Res.string.app_update_auto_check_sum)) },
-    )
-
-    AnimatedVisibility(visible = autoCheck) {
-        SwitchPreference(
-            value = onlyWhenConnected,
-            onValueChange = { DataStore.appUpdateOnlyWhenConnected.setBlocking(it) },
-            title = { Text(stringResource(Res.string.app_update_only_when_connected)) },
-            icon = { MaskedIcon(Res.drawable.public_icon, color = IconMaskColors.IconLightBlue) },
-            summary = { Text(stringResource(Res.string.app_update_only_when_connected_sum)) },
-        )
-    }
-
-    SwitchPreference(
-        value = preRelease,
-        onValueChange = { DataStore.appUpdatePreRelease.setBlocking(it) },
-        title = { Text(stringResource(Res.string.app_update_pre_release)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.fiber_smart_record,
-                color = IconMaskColors.IconLightYellow,
-                shape = IconMaskShapes.risk(),
+    PreferenceGroup(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        item(key = "auto_check") {
+            SwitchPreference(
+                value = autoCheck,
+                onValueChange = { DataStore.appUpdateAutoCheck.setBlocking(it) },
+                title = { Text(stringResource(Res.string.app_update_auto_check)) },
+                icon = { MaskedIcon(Res.drawable.update, color = IconMaskColors.IconLightGreen) },
+                summary = { Text(stringResource(Res.string.app_update_auto_check_sum)) },
             )
-        },
-        summary = { Text(stringResource(Res.string.app_update_pre_release_sum)) },
-    )
+        }
 
-    PasswordPreference(
-        value = token,
-        onValueChange = { DataStore.appUpdateToken.setBlocking(it) },
-        title = { Text(stringResource(Res.string.app_update_token)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.password,
-                color = IconMaskColors.IconCoral,
-                shape = IconMaskShapes.credential(),
-            )
-        },
-        dialogFooter = {
-            TextButton(
-                text = stringResource(Res.string.app_update_token_create),
-                onClick = { uriHandler.openUri(GITHUB_NEW_TOKEN_URL) },
-            )
-        },
-    )
-
-    if (permission.canRequestPermission(AppPermission.InstallPackages)) {
-        Preference(
-            title = { Text(stringResource(Res.string.app_update_install_permission)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.android,
-                    color = IconMaskColors.IconLightGreen,
-                    shape = IconMaskShapes.risk(),
+        if (autoCheck) {
+            item(key = "only_when_connected") {
+                SwitchPreference(
+                    value = onlyWhenConnected,
+                    onValueChange = { DataStore.appUpdateOnlyWhenConnected.setBlocking(it) },
+                    title = { Text(stringResource(Res.string.app_update_only_when_connected)) },
+                    icon = {
+                        MaskedIcon(Res.drawable.public_icon, color = IconMaskColors.IconLightBlue)
+                    },
+                    summary = { Text(stringResource(Res.string.app_update_only_when_connected_sum)) },
                 )
-            },
-            summary = ifOrNull(!installPermissionGranted) {
-                { Text(stringResource(Res.string.app_update_install_permission_sum)) }
-            },
-            onClick = {
-                permission.requestPermission(AppPermission.InstallPackages) { granted ->
-                    installPermissionGranted = granted
-                }
-            },
-        )
-    }
+            }
+        }
 
-    SwitchPreference(
-        value = useShizuku,
-        onValueChange = { enable ->
-            if (!enable) {
-                DataStore.appUpdateUseShizuku.setBlocking(false)
-                return@SwitchPreference
-            }
-            scope.launch {
-                val granted =
-                    AppUpdateInstaller.requestShizukuPermission() == ShizukuAvailability.Granted
-                DataStore.appUpdateUseShizuku.setBlocking(granted)
-            }
-        },
-        title = { Text(stringResource(Res.string.app_update_use_shizuku)) },
-        enabled = shizuku == ShizukuAvailability.Granted ||
-            shizuku == ShizukuAvailability.NotGranted,
-        icon = {
-            MaskedIcon(
-                Res.drawable.security,
-                color = IconMaskColors.IconLavender,
-                shape = IconMaskShapes.risk(),
+        item(key = "pre_release") {
+            SwitchPreference(
+                value = preRelease,
+                onValueChange = { DataStore.appUpdatePreRelease.setBlocking(it) },
+                title = { Text(stringResource(Res.string.app_update_pre_release)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.fiber_smart_record,
+                        color = IconMaskColors.IconLightYellow,
+                        shape = IconMaskShapes.risk(),
+                    )
+                },
+                summary = { Text(stringResource(Res.string.app_update_pre_release_sum)) },
             )
-        },
-        summary = { Text(stringResource(shizukuSummary(shizuku))) },
-    )
+        }
 
-    Preference(
-        title = { Text(stringResource(Res.string.app_update_check_now)) },
-        enabled = !checking,
-        icon = { MaskedIcon(Res.drawable.cached, color = IconMaskColors.IconCyan) },
-        summary = {
-            Text(
-                if (checking) {
-                    stringResource(Res.string.app_update_checking)
-                } else {
-                    lastCheckSummary(lastCheckEpochDay)
+        item(key = "token") {
+            PasswordPreference(
+                value = token,
+                onValueChange = { DataStore.appUpdateToken.setBlocking(it) },
+                title = { Text(stringResource(Res.string.app_update_token)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.password,
+                        color = IconMaskColors.IconCoral,
+                        shape = IconMaskShapes.credential(),
+                    )
+                },
+                dialogFooter = {
+                    TextButton(
+                        text = stringResource(Res.string.app_update_token_create),
+                        onClick = { uriHandler.openUri(GITHUB_NEW_TOKEN_URL) },
+                    )
                 },
             )
-        },
-        onClick = { checkNow() },
-    )
+        }
+
+        if (permission.canRequestPermission(AppPermission.InstallPackages)) {
+            item(key = "install_permission") {
+                Preference(
+                    title = { Text(stringResource(Res.string.app_update_install_permission)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.android,
+                            color = IconMaskColors.IconLightGreen,
+                            shape = IconMaskShapes.risk(),
+                        )
+                    },
+                    summary = ifOrNull(!installPermissionGranted) {
+                        { Text(stringResource(Res.string.app_update_install_permission_sum)) }
+                    },
+                    onClick = {
+                        permission.requestPermission(AppPermission.InstallPackages) { granted ->
+                            installPermissionGranted = granted
+                        }
+                    },
+                )
+            }
+        }
+
+        item(key = "use_shizuku") {
+            SwitchPreference(
+                value = useShizuku,
+                onValueChange = { enable ->
+                    if (!enable) {
+                        DataStore.appUpdateUseShizuku.setBlocking(false)
+                        return@SwitchPreference
+                    }
+                    scope.launch {
+                        val granted =
+                            AppUpdateInstaller.requestShizukuPermission() == ShizukuAvailability.Granted
+                        DataStore.appUpdateUseShizuku.setBlocking(granted)
+                    }
+                },
+                title = { Text(stringResource(Res.string.app_update_use_shizuku)) },
+                enabled = shizuku == ShizukuAvailability.Granted ||
+                    shizuku == ShizukuAvailability.NotGranted,
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.security,
+                        color = IconMaskColors.IconLavender,
+                        shape = IconMaskShapes.risk(),
+                    )
+                },
+                summary = { Text(stringResource(shizukuSummary(shizuku))) },
+            )
+        }
+
+        item(key = "check_now") {
+            Preference(
+                title = { Text(stringResource(Res.string.app_update_check_now)) },
+                enabled = !checking,
+                icon = { MaskedIcon(Res.drawable.cached, color = IconMaskColors.IconCyan) },
+                summary = {
+                    Text(
+                        if (checking) {
+                            stringResource(Res.string.app_update_checking)
+                        } else {
+                            lastCheckSummary(lastCheckEpochDay)
+                        },
+                    )
+                },
+                onClick = { checkNow() },
+            )
+        }
+    }
 
     found?.let { info ->
         AppUpdateDialog(

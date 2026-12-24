@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.Preference
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.material3.Icon
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
@@ -62,42 +63,46 @@ fun TailscaleExitNodeContent(
         }
         val current = endpoint ?: return@TailscaleScreenScaffold
         val selectedId = current.exitNode?.stableId
-        preferenceGroup(key = "exit-nodes") {
-            Preference(
-                title = { Text(stringResource(Res.string.disabled)) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.block,
-                        color = IconMaskColors.IconWarmGray,
-                    )
-                },
-                widgetContainer = checkMark(selectedId == null),
-                onClick = { onSetExitNode("") },
-            )
-            for (peer in current.exitNodeCandidates()) {
-                if (!peer.matchesExitNodeQuery(query)) continue
+        preferenceGroup {
+            item("disabled", PreferenceType.PREFERENCE) {
                 Preference(
-                    title = { Text(peer.displayName) },
-                    summary = {
-                        Text(
-                            exitNodeSummary(peer),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
+                    title = { Text(stringResource(Res.string.disabled)) },
                     icon = {
                         MaskedIcon(
-                            resource = Res.drawable.public_icon,
-                            color =
-                                if (peer.online) {
-                                    IconMaskColors.IconLightGreen
-                                } else {
-                                    IconMaskColors.IconWarmGray
-                                },
+                            resource = Res.drawable.block,
+                            color = IconMaskColors.IconWarmGray,
                         )
                     },
-                    widgetContainer = checkMark(peer.stableId == selectedId),
-                    onClick = { onSetExitNode(peer.stableId) },
+                    widgetContainer = checkMark(selectedId == null),
+                    onClick = { onSetExitNode("") },
                 )
+            }
+            for (peer in current.exitNodeCandidates()) {
+                if (!peer.matchesExitNodeQuery(query)) continue
+                item("exit_node:${peer.stableId}", PreferenceType.PREFERENCE) {
+                    Preference(
+                        title = { Text(peer.displayName) },
+                        summary = {
+                            Text(
+                                exitNodeSummary(peer),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        icon = {
+                            MaskedIcon(
+                                resource = Res.drawable.public_icon,
+                                color =
+                                    if (peer.online) {
+                                        IconMaskColors.IconLightGreen
+                                    } else {
+                                        IconMaskColors.IconWarmGray
+                                    },
+                            )
+                        },
+                        widgetContainer = checkMark(peer.stableId == selectedId),
+                        onClick = { onSetExitNode(peer.stableId) },
+                    )
+                }
             }
         }
     }

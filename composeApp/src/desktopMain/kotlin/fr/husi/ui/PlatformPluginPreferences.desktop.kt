@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.Preference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextButton
@@ -53,7 +54,6 @@ import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.absolutePath
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.parent
-import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -64,33 +64,30 @@ internal actual fun LazyListScope.platformPluginPreferences(
     isCustomPluginPrefixEnabled: Boolean,
     needRestart: () -> Unit,
 ) {
-    item("desktop_plugins_category") {
+    item("desktop_plugins_category", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.desktop_plugins)) })
     }
-    preferenceGroup("desktop_plugins") {
-        DesktopPluginPreferences()
-    }
-}
-
-@Composable
-private fun DesktopPluginPreferences() {
-    val scope = rememberCoroutineScope()
-    val plugins by SagerDatabase.pluginDao.getAll().collectAsStateWithLifecycle(emptyList())
-    val pluginMap = remember(plugins) { plugins.associateBy { it.pluginId } }
-    val knownEntries = remember { enumEntries<PluginEntry>() }
-
-    for (entry in knownEntries) {
-        val current = pluginMap[entry.pluginId]
-        PluginPathPreference(
-            pluginId = entry.pluginId,
-            displayName = stringResource(entry.displayName),
-            current = current,
-            onUpdate = { pluginId, plugin ->
-                scope.launch(Dispatchers.IO) {
-                    upsertPlugin(pluginId, plugin)
+    preferenceGroup {
+        for (entry in enumEntries<PluginEntry>()) {
+            item(entry.pluginId, PreferenceType.PREFERENCE) {
+                val scope = rememberCoroutineScope()
+                val plugins by SagerDatabase.pluginDao.getAll()
+                    .collectAsStateWithLifecycle(emptyList())
+                val current = remember(plugins, entry.pluginId) {
+                    plugins.firstOrNull { it.pluginId == entry.pluginId }
                 }
-            },
-        )
+                PluginPathPreference(
+                    pluginId = entry.pluginId,
+                    displayName = stringResource(entry.displayName),
+                    current = current,
+                    onUpdate = { pluginId, plugin ->
+                        scope.launch(Dispatchers.IO) {
+                            upsertPlugin(pluginId, plugin)
+                        }
+                    },
+                )
+            }
+        }
     }
 }
 

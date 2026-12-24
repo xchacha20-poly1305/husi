@@ -30,6 +30,7 @@ import com.ernestoyaquello.dragdropswipelazycolumn.DragDropSwipeLazyColumn
 import com.ernestoyaquello.dragdropswipelazycolumn.DraggableSwipeableItem
 import com.ernestoyaquello.dragdropswipelazycolumn.config.DraggableSwipeableItemColors
 import fr.husi.compose.MaskedIcon
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.material3.Icon
@@ -173,16 +174,18 @@ private fun LazyListScope.chainSettings(
     onReplace: (index: Int, hop: ChainHopUiItem) -> Unit,
     onEditParameters: (index: Int, hop: ChainHopUiItem) -> Unit,
 ) {
-    preferenceGroup(key = "name") {
-        TextFieldPreference(
-            value = uiState.name,
-            onValueChange = { viewModel.setName(it) },
-            title = { Text(stringResource(Res.string.profile_name)) },
-            textToValue = { it },
-            icon = { MaskedIcon(Res.drawable.emoji_symbols) },
-            summary = { Text(contentOrUnset(uiState.name)) },
-            valueToText = { it },
-        )
+    preferenceGroup {
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.name,
+                onValueChange = { viewModel.setName(it) },
+                title = { Text(stringResource(Res.string.profile_name)) },
+                textToValue = { it },
+                icon = { MaskedIcon(Res.drawable.emoji_symbols) },
+                summary = { Text(contentOrUnset(uiState.name)) },
+                valueToText = { it },
+            )
+        }
     }
 
     item("add_profile") {

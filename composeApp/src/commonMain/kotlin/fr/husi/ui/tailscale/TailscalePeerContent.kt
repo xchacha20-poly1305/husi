@@ -11,6 +11,7 @@ import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.Preference
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
@@ -73,68 +74,76 @@ internal fun LazyListScope.tailscalePeerContent(
     sendSessions: LazyListScope.() -> Unit = {},
 ) {
     val isSelf = endpoint.selfPeer?.id == peer.id
-    preferenceGroup(key = "identity") {
+    preferenceGroup {
         if (isSelf && endpoint.networkName.isNotEmpty()) {
-            Preference(
-                title = { Text(stringResource(Res.string.tools_network)) },
-                summary = { Text(endpoint.networkName) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.dns,
-                        color = IconMaskColors.IconLightBlue,
-                    )
-                },
-            )
-        }
-        if (peer.dnsName.isNotEmpty()) {
-            Preference(
-                title = { Text(stringResource(Res.string.tailscale_magic_dns)) },
-                summary = { Text(peer.dnsName) },
-                widgetContainer = { CopyButton(peer.dnsName) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.dns,
-                        color = IconMaskColors.IconCyan,
-                    )
-                },
-            )
-        }
-        if (peer.hostName.isNotEmpty()) {
-            Preference(
-                title = { Text(stringResource(Res.string.tailscale_hostname)) },
-                summary = { Text(peer.hostName) },
-                widgetContainer = { CopyButton(peer.hostName) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.person,
-                        color = IconMaskColors.IconWarmGray,
-                    )
-                },
-            )
-        }
-    }
-    if (peer.tailscaleIps.isNotEmpty()) {
-        preferenceGroup(key = "addresses") {
-            for (address in peer.tailscaleIps) {
-                val label =
-                    stringResource(
-                        if (address.contains(':')) {
-                            Res.string.ipv6
-                        } else {
-                            Res.string.ipv4
-                        },
-                    )
+            item("network_name", PreferenceType.PREFERENCE) {
                 Preference(
-                    title = { Text(label) },
-                    summary = { Text(address) },
+                    title = { Text(stringResource(Res.string.tools_network)) },
+                    summary = { Text(endpoint.networkName) },
                     icon = {
                         MaskedIcon(
                             resource = Res.drawable.dns,
                             color = IconMaskColors.IconLightBlue,
                         )
                     },
-                    widgetContainer = { CopyButton(address) },
                 )
+            }
+        }
+        if (peer.dnsName.isNotEmpty()) {
+            item("dns_name", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.tailscale_magic_dns)) },
+                    summary = { Text(peer.dnsName) },
+                    widgetContainer = { CopyButton(peer.dnsName) },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.dns,
+                            color = IconMaskColors.IconCyan,
+                        )
+                    },
+                )
+            }
+        }
+        if (peer.hostName.isNotEmpty()) {
+            item("host_name", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.tailscale_hostname)) },
+                    summary = { Text(peer.hostName) },
+                    widgetContainer = { CopyButton(peer.hostName) },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.person,
+                            color = IconMaskColors.IconWarmGray,
+                        )
+                    },
+                )
+            }
+        }
+    }
+    if (peer.tailscaleIps.isNotEmpty()) {
+        preferenceGroup {
+            for (address in peer.tailscaleIps) {
+                item("address:$address", PreferenceType.PREFERENCE) {
+                    val label =
+                        stringResource(
+                            if (address.contains(':')) {
+                                Res.string.ipv6
+                            } else {
+                                Res.string.ipv4
+                            },
+                        )
+                    Preference(
+                        title = { Text(label) },
+                        summary = { Text(address) },
+                        icon = {
+                            MaskedIcon(
+                                resource = Res.drawable.dns,
+                                color = IconMaskColors.IconLightBlue,
+                            )
+                        },
+                        widgetContainer = { CopyButton(address) },
+                    )
+                }
             }
         }
     }
@@ -149,18 +158,20 @@ internal fun LazyListScope.tailscalePeerContent(
         }
     }
     if (canSSH) {
-        preferenceGroup(key = "ssh") {
-            Preference(
-                title = { Text(stringResource(Res.string.tailscale_ssh)) },
-                summary = { Text(stringResource(Res.string.tailscale_ssh_summary)) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.terminal,
-                        color = IconMaskColors.IconLightGreen,
-                    )
-                },
-                onClick = onSsh,
-            )
+        preferenceGroup {
+            item("ssh", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.tailscale_ssh)) },
+                    summary = { Text(stringResource(Res.string.tailscale_ssh_summary)) },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.terminal,
+                            color = IconMaskColors.IconLightGreen,
+                        )
+                    },
+                    onClick = onSsh,
+                )
+            }
         }
     }
     if (canSend) {
@@ -174,132 +185,151 @@ internal fun LazyListScope.tailscalePeerContent(
         }
         sendSessions()
     }
-    preferenceGroup(key = "details") {
+    preferenceGroup {
         if (peer.operatingSystem.isNotEmpty()) {
-            Preference(
-                title = { Text(stringResource(Res.string.tailscale_os)) },
-                summary = { Text(peer.operatingSystem) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.person,
-                        color = IconMaskColors.IconWarmGray,
-                    )
-                },
-            )
-        }
-        Preference(
-            title = { Text(stringResource(Res.string.tailscale_key_expiry)) },
-            summary = {
-                Text(
-                    text = tailscaleKeyExpiryText(peer),
-                    color =
-                        if (peer.expired) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            Color.Unspecified
-                        },
+            item("os", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.tailscale_os)) },
+                    summary = { Text(peer.operatingSystem) },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.person,
+                            color = IconMaskColors.IconWarmGray,
+                        )
+                    },
                 )
-            },
-            icon = {
-                MaskedIcon(
-                    resource = Res.drawable.computer_cancel,
-                    color =
-                        if (peer.expired) IconMaskColors.IconCoral
-                        else IconMaskColors.IconLightOrange,
-                )
-            },
-        )
-        if (!peer.online && peer.lastSeen > 0L) {
-            Preference(
-                title = { Text(stringResource(Res.string.tailscale_last_seen)) },
-                summary = { Text(tailscaleSeenText(peer.lastSeen)) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.person,
-                        color = IconMaskColors.IconWarmGray,
-                    )
-                },
-            )
+            }
         }
-        if (!isSelf) {
+        item("key_expiry", PreferenceType.PREFERENCE) {
             Preference(
-                title = { Text(stringResource(Res.string.tailscale_received)) },
-                summary = { Text(peer.receivedBytes.formatBytes()) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.send,
-                        color = IconMaskColors.IconLightGreen,
-                    )
-                },
-            )
-            Preference(
-                title = { Text(stringResource(Res.string.tailscale_transmitted)) },
-                summary = { Text(peer.transmittedBytes.formatBytes()) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.send,
-                        color = IconMaskColors.IconLightBlue,
-                    )
-                },
-            )
-        }
-        peerBadgeSummary(peer)?.let { summary ->
-            Preference(
-                title = { Text(stringResource(Res.string.details)) },
-                summary = { Text(summary) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.person,
-                        color = IconMaskColors.IconLavender,
-                    )
-                },
-            )
-        }
-        val interactiveAuth = isSelf
-            && !endpoint.keyAuth
-            && endpoint.backendState == TAILSCALE_STATE_RUNNING
-        if (interactiveAuth && supportsReauthenticate) {
-            Preference(
-                title = { Text(stringResource(Res.string.tailscale_reauthenticate)) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.vpn_key,
-                        color = IconMaskColors.IconLavender,
-                        shape = IconMaskShapes.credential(),
-                    )
-                },
-                onClick = onReauthenticate,
-            )
-        }
-        if (interactiveAuth) {
-            Preference(
-                title = {
+                title = { Text(stringResource(Res.string.tailscale_key_expiry)) },
+                summary = {
                     Text(
-                        text = stringResource(Res.string.tailscale_logout),
-                        color = MaterialTheme.colorScheme.error,
+                        text = tailscaleKeyExpiryText(peer),
+                        color =
+                            if (peer.expired) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                Color.Unspecified
+                            },
                     )
                 },
                 icon = {
                     MaskedIcon(
                         resource = Res.drawable.computer_cancel,
-                        color = IconMaskColors.IconCoral,
+                        color =
+                            if (peer.expired) IconMaskColors.IconCoral
+                            else IconMaskColors.IconLightOrange,
                     )
                 },
-                onClick = onLogout,
             )
+        }
+        if (!peer.online && peer.lastSeen > 0L) {
+            item("last_seen", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.tailscale_last_seen)) },
+                    summary = { Text(tailscaleSeenText(peer.lastSeen)) },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.person,
+                            color = IconMaskColors.IconWarmGray,
+                        )
+                    },
+                )
+            }
+        }
+        if (!isSelf) {
+            item("received", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.tailscale_received)) },
+                    summary = { Text(peer.receivedBytes.formatBytes()) },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.send,
+                            color = IconMaskColors.IconLightGreen,
+                        )
+                    },
+                )
+            }
+            item("transmitted", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.tailscale_transmitted)) },
+                    summary = { Text(peer.transmittedBytes.formatBytes()) },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.send,
+                            color = IconMaskColors.IconLightBlue,
+                        )
+                    },
+                )
+            }
+        }
+        if (hasPeerBadges(peer)) {
+            item("badges", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.details)) },
+                    summary = { Text(peerBadgeSummary(peer)) },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.person,
+                            color = IconMaskColors.IconLavender,
+                        )
+                    },
+                )
+            }
+        }
+        val interactiveAuth = isSelf
+            && !endpoint.keyAuth
+            && endpoint.backendState == TAILSCALE_STATE_RUNNING
+        if (interactiveAuth && supportsReauthenticate) {
+            item("reauthenticate", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.tailscale_reauthenticate)) },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.vpn_key,
+                            color = IconMaskColors.IconLavender,
+                            shape = IconMaskShapes.credential(),
+                        )
+                    },
+                    onClick = onReauthenticate,
+                )
+            }
+        }
+        if (interactiveAuth) {
+            item("logout", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = {
+                        Text(
+                            text = stringResource(Res.string.tailscale_logout),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.computer_cancel,
+                            color = IconMaskColors.IconCoral,
+                        )
+                    },
+                    onClick = onLogout,
+                )
+            }
         }
     }
 }
 
+private fun hasPeerBadges(peer: TailscalePeerState): Boolean =
+    peer.exitNode || peer.active || peer.expired || peer.shareeNode
+
 @Composable
-private fun peerBadgeSummary(peer: TailscalePeerState): String? {
+private fun peerBadgeSummary(peer: TailscalePeerState): String {
     val parts = buildList {
         if (peer.exitNode) add(stringResource(Res.string.tailscale_exit_node))
         if (peer.active) add(stringResource(Res.string.active))
         if (peer.expired) add(stringResource(Res.string.tailscale_expired))
         if (peer.shareeNode) add(stringResource(Res.string.tailscale_shared_in))
     }
-    return parts.takeIf { it.isNotEmpty() }?.joinToString(separator = " · ")
+    return parts.joinToString(separator = " · ")
 }
 
 @Composable

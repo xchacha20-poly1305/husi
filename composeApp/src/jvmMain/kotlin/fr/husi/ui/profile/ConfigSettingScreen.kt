@@ -31,6 +31,7 @@ import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.Preference
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.ProvidePreferenceLocals
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.SwitchPreference
@@ -155,73 +156,79 @@ fun ConfigSettingScreen(
                     state = listState,
                     modifier = Modifier.weight(1f).fillMaxHeight().padding(innerPadding),
                 ) {
-                    preferenceGroup(key = "settings") {
-                        TextFieldPreference(
-                            value = uiState.name,
-                            onValueChange = { viewModel.setName(it) },
-                            title = { Text(stringResource(Res.string.profile_name)) },
-                            textToValue = { it },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.emoji_symbols,
-                                    color = IconMaskColors.IconCyan,
-                                )
-                            },
-                            summary = { Text(contentOrUnset(uiState.name)) },
-                            valueToText = { it },
-                        )
-                        SwitchPreference(
-                            value = uiState.type == ConfigBean.TYPE_OUTBOUND,
-                            onValueChange = {
-                                viewModel.setType(
-                                    if (it) {
-                                        ConfigBean.TYPE_OUTBOUND
-                                    } else {
-                                        ConfigBean.TYPE_CONFIG
-                                    },
-                                )
-                            },
-                            title = { Text(stringResource(Res.string.is_outbound_only)) },
-                            icon = {
-                                MaskedIcon(
-                                    resource = Res.drawable.outbond,
-                                    color = IconMaskColors.IconLightOrange,
-                                    shape = IconMaskShapes.credential(),
-                                )
-                            },
-                        )
-                        Preference(
-                            title = { Text(stringResource(Res.string.custom_config)) },
-                            icon = {
-                                MaskedIcon(
-                                    resource = Res.drawable.layers,
-                                    color = IconMaskColors.IconLightYellow,
-                                )
-                            },
-                            summary = {
-                                val text =
-                                    if (config.isBlank()) {
-                                        stringResource(Res.string.not_set)
-                                    } else {
-                                        val count = config.count { it == '\n' } + 1
-                                        pluralStringResource(Res.plurals.lines, count, count)
-                                    }
-                                Text(text)
-                            },
-                            onClick = {
-                                onOpenConfigEditor(
-                                    NavRoutes.ConfigEditor(
-                                        initialText = config,
-                                        resultKey = resultKey,
-                                        schema = when (uiState.type) {
-                                            ConfigBean.TYPE_CONFIG -> ConfigSchema.CONFIG
-                                            ConfigBean.TYPE_OUTBOUND -> ConfigSchema.OUTBOUND
-                                            else -> error("impossible")
+                    preferenceGroup {
+                        item("name", PreferenceType.TEXT_FIELD) {
+                            TextFieldPreference(
+                                value = uiState.name,
+                                onValueChange = { viewModel.setName(it) },
+                                title = { Text(stringResource(Res.string.profile_name)) },
+                                textToValue = { it },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.emoji_symbols,
+                                        color = IconMaskColors.IconCyan,
+                                    )
+                                },
+                                summary = { Text(contentOrUnset(uiState.name)) },
+                                valueToText = { it },
+                            )
+                        }
+                        item("is_outbound_only", PreferenceType.SWITCH) {
+                            SwitchPreference(
+                                value = uiState.type == ConfigBean.TYPE_OUTBOUND,
+                                onValueChange = {
+                                    viewModel.setType(
+                                        if (it) {
+                                            ConfigBean.TYPE_OUTBOUND
+                                        } else {
+                                            ConfigBean.TYPE_CONFIG
                                         },
-                                    ),
-                                )
-                            },
-                        )
+                                    )
+                                },
+                                title = { Text(stringResource(Res.string.is_outbound_only)) },
+                                icon = {
+                                    MaskedIcon(
+                                        resource = Res.drawable.outbond,
+                                        color = IconMaskColors.IconLightOrange,
+                                        shape = IconMaskShapes.credential(),
+                                    )
+                                },
+                            )
+                        }
+                        item("custom_config", PreferenceType.PREFERENCE) {
+                            Preference(
+                                title = { Text(stringResource(Res.string.custom_config)) },
+                                icon = {
+                                    MaskedIcon(
+                                        resource = Res.drawable.layers,
+                                        color = IconMaskColors.IconLightYellow,
+                                    )
+                                },
+                                summary = {
+                                    val text =
+                                        if (config.isBlank()) {
+                                            stringResource(Res.string.not_set)
+                                        } else {
+                                            val count = config.count { it == '\n' } + 1
+                                            pluralStringResource(Res.plurals.lines, count, count)
+                                        }
+                                    Text(text)
+                                },
+                                onClick = {
+                                    onOpenConfigEditor(
+                                        NavRoutes.ConfigEditor(
+                                            initialText = config,
+                                            resultKey = resultKey,
+                                            schema = when (uiState.type) {
+                                                ConfigBean.TYPE_CONFIG -> ConfigSchema.CONFIG
+                                                ConfigBean.TYPE_OUTBOUND -> ConfigSchema.OUTBOUND
+                                                else -> error("impossible")
+                                            },
+                                        ),
+                                    )
+                                },
+                            )
+                        }
                     }
                     item("bottom_padding") {
                         Spacer(

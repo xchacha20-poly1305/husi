@@ -30,6 +30,7 @@ import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.PasswordPreference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.UIntegerTextField
@@ -121,93 +122,103 @@ private fun LazyListScope.wireGuardSettings(
     onAddPeer: () -> Unit,
     onEditPeer: (index: Int, peer: WireGuardPeer) -> Unit,
 ) {
-    preferenceGroup(key = "name") {
-        TextFieldPreference(
-            value = uiState.name,
-            onValueChange = { viewModel.setName(it) },
-            title = { Text(stringResource(Res.string.profile_name)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.emoji_symbols,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.name)) },
-            valueToText = { it },
-        )
+    preferenceGroup {
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.name,
+                onValueChange = { viewModel.setName(it) },
+                title = { Text(stringResource(Res.string.profile_name)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.emoji_symbols,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.name)) },
+                valueToText = { it },
+            )
+        }
     }
 
-    item("category_proxy") {
+    item("category_proxy", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.proxy_cat)) })
     }
-    preferenceGroup(key = "interface") {
-        TextFieldPreference(
-            value = uiState.localAddress,
-            onValueChange = { viewModel.setLocalAddress(it) },
-            title = { Text(stringResource(Res.string.wireguard_local_address)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.domain,
-                    color = IconMaskColors.IconLavender,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.localAddress)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                MultilineTextField(state, onOk)
-            },
-        )
-        PasswordPreference(
-            value = uiState.privateKey,
-            onValueChange = { viewModel.setPrivateKey(it) },
-            title = { Text(stringResource(Res.string.ssh_private_key)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.vpn_key,
-                    color = IconMaskColors.IconLightGreen,
-                    shape = IconMaskShapes.credential(),
-                )
-            },
-        )
-        TextFieldPreference(
-            value = uiState.mtu,
-            onValueChange = { viewModel.setMtu(it) },
-            title = { Text(stringResource(Res.string.mtu)) },
-            textToValue = { it.toIntOrNull() ?: 1420 },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.public_icon,
-                    color = IconMaskColors.IconLightYellow,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.mtu.toString())) },
-            valueToText = { it.toString() },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.listenPort,
-            onValueChange = { viewModel.setListenPort(it) },
-            title = { Text(stringResource(Res.string.listen_port)) },
-            textToValue = { it.toIntOrNull() ?: 0 },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.stream,
-                    color = IconMaskColors.IconLightBlue,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.listenPort)) },
-            valueToText = { it.toString() },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
+    preferenceGroup {
+        item("local_address", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.localAddress,
+                onValueChange = { viewModel.setLocalAddress(it) },
+                title = { Text(stringResource(Res.string.wireguard_local_address)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.domain,
+                        color = IconMaskColors.IconLavender,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.localAddress)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    MultilineTextField(state, onOk)
+                },
+            )
+        }
+        item("private_key", PreferenceType.TEXT_FIELD) {
+            PasswordPreference(
+                value = uiState.privateKey,
+                onValueChange = { viewModel.setPrivateKey(it) },
+                title = { Text(stringResource(Res.string.ssh_private_key)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.vpn_key,
+                        color = IconMaskColors.IconLightGreen,
+                        shape = IconMaskShapes.credential(),
+                    )
+                },
+            )
+        }
+        item("mtu", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.mtu,
+                onValueChange = { viewModel.setMtu(it) },
+                title = { Text(stringResource(Res.string.mtu)) },
+                textToValue = { it.toIntOrNull() ?: 1420 },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.public_icon,
+                        color = IconMaskColors.IconLightYellow,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.mtu.toString())) },
+                valueToText = { it.toString() },
+                textField = { state, onOk ->
+                    UIntegerTextField(state, onOk)
+                },
+            )
+        }
+        item("listen_port", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.listenPort,
+                onValueChange = { viewModel.setListenPort(it) },
+                title = { Text(stringResource(Res.string.listen_port)) },
+                textToValue = { it.toIntOrNull() ?: 0 },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.stream,
+                        color = IconMaskColors.IconLightBlue,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.listenPort)) },
+                valueToText = { it.toString() },
+                textField = { state, onOk ->
+                    UIntegerTextField(state, onOk)
+                },
+            )
+        }
     }
 
-    item("category_peers") {
+    item("category_peers", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.peers)) })
     }
     item("add_peer") {

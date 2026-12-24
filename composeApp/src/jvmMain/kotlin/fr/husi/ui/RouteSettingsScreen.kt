@@ -59,6 +59,8 @@ import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultiSelectListPreference
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceGroupScope
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.ProvidePreferenceLocals
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.SingleLineTextField
@@ -473,6 +475,16 @@ private fun RouteSettings(
             routeCustomGeoDir(externalAssetsDir),
         )
     }
+    val selectedProfile by produceState<ProxyEntity?>(
+        initialValue = null,
+        key1 = uiState.outbound,
+    ) {
+        value = ifOrNull(uiState.outbound > 0L) {
+            withContext(Dispatchers.IO) {
+                SagerDatabase.proxyDao.getById(uiState.outbound)
+            }
+        }
+    }
 
     val listState = rememberLazyListState()
     val contentPadding = paddings.withNavigation()
@@ -499,343 +511,380 @@ private fun RouteSettings(
                 add(CUSTOM_OUTBOUND_OPTION)
             }
 
-            preferenceGroup(key = "basic") {
-                TextFieldPreference(
-                    value = uiState.name,
-                    onValueChange = { viewModel.setName(it) },
-                    title = { Text(stringResource(Res.string.route_name)) },
-                    textToValue = { it },
-                    icon = {
-                        MaskedIcon(
-                            resource = Res.drawable.emoji_symbols,
-                            color = IconMaskColors.IconLightYellow,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.name)) },
-                    valueToText = { it },
-                )
-                AppSelectPreference(uiState.packages, onSelectApps)
-                if (PlatformInfo.isAndroid) {
+            preferenceGroup {
+                item("name", PreferenceType.TEXT_FIELD) {
                     TextFieldPreference(
-                        value = uiState.packageNameRegex,
-                        onValueChange = { viewModel.setPackageNameRegex(it) },
-                        title = { Text(stringResource(Res.string.package_name_regex)) },
+                        value = uiState.name,
+                        onValueChange = { viewModel.setName(it) },
+                        title = { Text(stringResource(Res.string.route_name)) },
                         textToValue = { it },
                         icon = {
                             MaskedIcon(
-                                resource = Res.drawable.fiber_smart_record,
-                                color = IconMaskColors.IconCyan,
+                                resource = Res.drawable.emoji_symbols,
+                                color = IconMaskColors.IconLightYellow,
                             )
                         },
-                        summary = { Text(contentOrUnset(uiState.packageNameRegex)) },
+                        summary = { Text(contentOrUnset(uiState.name)) },
                         valueToText = { it },
                     )
                 }
-                MultiSelectListPreference(
-                    value = uiState.networkType,
-                    onValueChange = { viewModel.setNetworkType(it) },
-                    values = networkTypes,
-                    title = { Text(stringResource(Res.string.network_type)) },
-                    icon = {
-                        MaskedIcon(
-                            resource = Res.drawable.public_icon,
-                            color = IconMaskColors.IconLightBlue,
+                item("packages", PreferenceType.PREFERENCE) {
+                    AppSelectPreference(uiState.packages, onSelectApps)
+                }
+                if (PlatformInfo.isAndroid) {
+                    item("package_name_regex", PreferenceType.TEXT_FIELD) {
+                        TextFieldPreference(
+                            value = uiState.packageNameRegex,
+                            onValueChange = { viewModel.setPackageNameRegex(it) },
+                            title = { Text(stringResource(Res.string.package_name_regex)) },
+                            textToValue = { it },
+                            icon = {
+                                MaskedIcon(
+                                    resource = Res.drawable.fiber_smart_record,
+                                    color = IconMaskColors.IconCyan,
+                                )
+                            },
+                            summary = { Text(contentOrUnset(uiState.packageNameRegex)) },
+                            valueToText = { it },
                         )
-                    },
-                    summary = {
-                        val text = if (uiState.networkType.isEmpty()) {
-                            stringResource(Res.string.not_set)
-                        } else {
-                            uiState.networkType.joinToString("\n")
-                        }
-                        Text(text)
-                    },
-                    valueToText = { AnnotatedString(it) },
-                )
-                ListPreference(
-                    value = uiState.action,
-                    onValueChange = { viewModel.setAction(it) },
-                    values = buildList {
-                        add(SingBoxConstants.ACTION_ROUTE)
-                        if (PlatformInfo.isLinux) {
-                            add(SingBoxConstants.ACTION_BYPASS)
-                        }
-                        add(SingBoxConstants.ACTION_ROUTE_OPTIONS)
-                        add(SingBoxConstants.ACTION_SNIFF)
-                        add(SingBoxConstants.ACTION_RESOLVE)
-                        add(SingBoxConstants.ACTION_HIJACK_DNS)
-                        add(SingBoxConstants.ACTION_REJECT)
-                    },
-                    title = { Text(stringResource(Res.string.route_action)) },
-                    icon = {
-                        MaskedIcon(
-                            resource = Res.drawable.shuffle,
-                            color = IconMaskColors.IconLavender,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.action)) },
-                    type = ListPreferenceType.DROPDOWN_MENU,
-                    valueToText = { AnnotatedString(it) },
-                )
-            }
-
-            item("category_settings") {
-                PreferenceCategory(text = { Text(stringResource(Res.string.settings)) })
-            }
-            preferenceGroup {
-                TextFieldPreference(
-                    value = uiState.domains,
-                    onValueChange = { viewModel.setDomains(it) },
-                    title = { Text("domain") },
-                    textToValue = { it },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.domain,
-                            color = IconMaskColors.IconCyan,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.domains)) },
-                    valueToText = { it },
-                    textField = { state, onOk ->
-                        RuleSetAutoCompleteTextField(
-                            state = state,
-                            onOk = onOk,
-                            geoDirs = geoDirs,
-                        )
-                    },
-                )
-                TextFieldPreference(
-                    value = uiState.ip,
-                    onValueChange = { viewModel.setIp(it) },
-                    title = { Text("ip") },
-                    textToValue = { it },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.add_road,
-                            color = IconMaskColors.IconLightBlue,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.ip)) },
-                    valueToText = { it },
-                    textField = { state, onOk ->
-                        RuleSetAutoCompleteTextField(
-                            state = state,
-                            onOk = onOk,
-                            geoDirs = geoDirs,
-                        )
-                    },
-                )
-                TextFieldPreference(
-                    value = uiState.port,
-                    onValueChange = { viewModel.setPort(it) },
-                    title = { Text("port") },
-                    textToValue = { it },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.directions_boat,
-                            color = IconMaskColors.IconLightOrange,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.port)) },
-                    valueToText = { it },
-                    textField = { state, onOk ->
-                        MultilineTextField(state, onOk)
-                    },
-                )
-                TextFieldPreference(
-                    value = uiState.sourcePort,
-                    onValueChange = { viewModel.setSourcePort(it) },
-                    title = { Text("sourcePort") },
-                    textToValue = { it },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.home,
-                            color = IconMaskColors.IconLavender,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.sourcePort)) },
-                    valueToText = { it },
-                    textField = { state, onOk ->
-                        MultilineTextField(state, onOk)
-                    },
-                )
-                MultiSelectListPreference(
-                    value = uiState.network,
-                    onValueChange = { viewModel.setNetwork(it) },
-                    values = listOf(
-                        SingBoxConstants.NetworkTCP,
-                        SingBoxConstants.NetworkUDP,
-                        SingBoxConstants.NetworkICMP,
-                    ),
-                    title = { Text("network") },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.compare_arrows,
-                            color = IconMaskColors.IconLightGreen,
-                        )
-                    },
-                    summary = {
-                        val text = if (uiState.network.isEmpty()) {
-                            stringResource(Res.string.not_set)
-                        } else {
-                            uiState.network.joinToString("\n")
-                        }
-                        Text(text)
-                    },
-                    valueToText = { AnnotatedString(it) },
-                )
-                TextFieldPreference(
-                    value = uiState.source,
-                    onValueChange = { viewModel.setSource(it) },
-                    title = { Text("source") },
-                    textToValue = { it },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.local_bar,
-                            color = IconMaskColors.IconCoral,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.source)) },
-                    valueToText = { it },
-                    textField = { state, onOk ->
-                        MultilineTextField(state, onOk)
-                    },
-                )
-                MultiSelectListPreference(
-                    value = uiState.protocol,
-                    onValueChange = { viewModel.setProtocol(it) },
-                    values = sniffers,
-                    title = { Text("protocol") },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.layers,
-                            color = IconMaskColors.IconWarmGray,
-                        )
-                    },
-                    summary = {
-                        val text = if (uiState.protocol.isEmpty()) {
-                            stringResource(Res.string.not_set)
-                        } else {
-                            uiState.protocol.joinToString("\n")
-                        }
-                        Text(text)
-                    },
-                    valueToText = { AnnotatedString(it) },
-                )
-                TextFieldPreference(
-                    value = uiState.client,
-                    onValueChange = { viewModel.setClient(it) },
-                    title = { Text("client") },
-                    textToValue = { it },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.fingerprint,
-                            color = IconMaskColors.IconLightPink,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.client)) },
-                    valueToText = { it },
-                    textField = { state, onOk ->
-                        ClientAutoCompleteTextField(state, onOk)
-                    },
-                )
-                val showWifi = uiState.networkType.contains(SingBoxConstants.NETWORK_TYPE_WIFI)
-                if (showWifi) {
-                    TextFieldPreference(
-                        value = uiState.ssid,
-                        onValueChange = { viewModel.setSsid(it) },
-                        title = { Text("SSID") },
-                        textToValue = { it },
+                    }
+                }
+                item("network_type", PreferenceType.MULTI_SELECT_LIST) {
+                    MultiSelectListPreference(
+                        value = uiState.networkType,
+                        onValueChange = { viewModel.setNetworkType(it) },
+                        values = networkTypes,
+                        title = { Text(stringResource(Res.string.network_type)) },
                         icon = {
                             MaskedIcon(
-                                Res.drawable.wifi,
+                                resource = Res.drawable.public_icon,
                                 color = IconMaskColors.IconLightBlue,
                             )
                         },
-                        summary = { Text(contentOrUnset(uiState.ssid)) },
-                        valueToText = { it },
-                        textField = { state, onOk ->
-                            MultilineTextField(state, onOk)
+                        summary = {
+                            val text = if (uiState.networkType.isEmpty()) {
+                                stringResource(Res.string.not_set)
+                            } else {
+                                uiState.networkType.joinToString("\n")
+                            }
+                            Text(text)
                         },
+                        valueToText = { AnnotatedString(it) },
                     )
+                }
+                item("action", PreferenceType.LIST) {
+                    ListPreference(
+                        value = uiState.action,
+                        onValueChange = { viewModel.setAction(it) },
+                        values = buildList {
+                            add(SingBoxConstants.ACTION_ROUTE)
+                            if (PlatformInfo.isLinux) {
+                                add(SingBoxConstants.ACTION_BYPASS)
+                            }
+                            add(SingBoxConstants.ACTION_ROUTE_OPTIONS)
+                            add(SingBoxConstants.ACTION_SNIFF)
+                            add(SingBoxConstants.ACTION_RESOLVE)
+                            add(SingBoxConstants.ACTION_HIJACK_DNS)
+                            add(SingBoxConstants.ACTION_REJECT)
+                        },
+                        title = { Text(stringResource(Res.string.route_action)) },
+                        icon = {
+                            MaskedIcon(
+                                resource = Res.drawable.shuffle,
+                                color = IconMaskColors.IconLavender,
+                            )
+                        },
+                        summary = { Text(contentOrUnset(uiState.action)) },
+                        type = ListPreferenceType.DROPDOWN_MENU,
+                        valueToText = { AnnotatedString(it) },
+                    )
+                }
+            }
+
+            item("category_settings", PreferenceType.CATEGORY) {
+                PreferenceCategory(text = { Text(stringResource(Res.string.settings)) })
+            }
+            preferenceGroup {
+                item("domains", PreferenceType.TEXT_FIELD) {
                     TextFieldPreference(
-                        value = uiState.bssid,
-                        onValueChange = { viewModel.setBssid(it) },
-                        title = { Text("BSSID") },
+                        value = uiState.domains,
+                        onValueChange = { viewModel.setDomains(it) },
+                        title = { Text("domain") },
                         textToValue = { it },
                         icon = {
                             MaskedIcon(
-                                Res.drawable.wifi_find,
+                                Res.drawable.domain,
                                 color = IconMaskColors.IconCyan,
                             )
                         },
-                        summary = { Text(contentOrUnset(uiState.bssid)) },
+                        summary = { Text(contentOrUnset(uiState.domains)) },
+                        valueToText = { it },
+                        textField = { state, onOk ->
+                            RuleSetAutoCompleteTextField(
+                                state = state,
+                                onOk = onOk,
+                                geoDirs = geoDirs,
+                            )
+                        },
+                    )
+                }
+                item("ip", PreferenceType.TEXT_FIELD) {
+                    TextFieldPreference(
+                        value = uiState.ip,
+                        onValueChange = { viewModel.setIp(it) },
+                        title = { Text("ip") },
+                        textToValue = { it },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.add_road,
+                                color = IconMaskColors.IconLightBlue,
+                            )
+                        },
+                        summary = { Text(contentOrUnset(uiState.ip)) },
+                        valueToText = { it },
+                        textField = { state, onOk ->
+                            RuleSetAutoCompleteTextField(
+                                state = state,
+                                onOk = onOk,
+                                geoDirs = geoDirs,
+                            )
+                        },
+                    )
+                }
+                item("port", PreferenceType.TEXT_FIELD) {
+                    TextFieldPreference(
+                        value = uiState.port,
+                        onValueChange = { viewModel.setPort(it) },
+                        title = { Text("port") },
+                        textToValue = { it },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.directions_boat,
+                                color = IconMaskColors.IconLightOrange,
+                            )
+                        },
+                        summary = { Text(contentOrUnset(uiState.port)) },
                         valueToText = { it },
                         textField = { state, onOk ->
                             MultilineTextField(state, onOk)
                         },
                     )
                 }
-                TextFieldPreference(
-                    value = uiState.clashMode,
-                    onValueChange = { viewModel.setClashMode(it) },
-                    title = { Text(stringResource(Res.string.clash_mode)) },
-                    textToValue = { it },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.category,
-                            color = IconMaskColors.IconLightYellow,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.clashMode)) },
-                    valueToText = { it },
-                    textField = { state, onOk ->
-                        SingleLineTextField(
-                            state = state,
-                            onOk = onOk,
-                            supportingText = {
-                                Text(stringResource(Res.string.clash_mode_lowercase_hint))
+                item("source_port", PreferenceType.TEXT_FIELD) {
+                    TextFieldPreference(
+                        value = uiState.sourcePort,
+                        onValueChange = { viewModel.setSourcePort(it) },
+                        title = { Text("sourcePort") },
+                        textToValue = { it },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.home,
+                                color = IconMaskColors.IconLavender,
+                            )
+                        },
+                        summary = { Text(contentOrUnset(uiState.sourcePort)) },
+                        valueToText = { it },
+                        textField = { state, onOk ->
+                            MultilineTextField(state, onOk)
+                        },
+                    )
+                }
+                item("network", PreferenceType.MULTI_SELECT_LIST) {
+                    MultiSelectListPreference(
+                        value = uiState.network,
+                        onValueChange = { viewModel.setNetwork(it) },
+                        values = listOf(
+                            SingBoxConstants.NetworkTCP,
+                            SingBoxConstants.NetworkUDP,
+                            SingBoxConstants.NetworkICMP,
+                        ),
+                        title = { Text("network") },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.compare_arrows,
+                                color = IconMaskColors.IconLightGreen,
+                            )
+                        },
+                        summary = {
+                            val text = if (uiState.network.isEmpty()) {
+                                stringResource(Res.string.not_set)
+                            } else {
+                                uiState.network.joinToString("\n")
+                            }
+                            Text(text)
+                        },
+                        valueToText = { AnnotatedString(it) },
+                    )
+                }
+                item("source", PreferenceType.TEXT_FIELD) {
+                    TextFieldPreference(
+                        value = uiState.source,
+                        onValueChange = { viewModel.setSource(it) },
+                        title = { Text("source") },
+                        textToValue = { it },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.local_bar,
+                                color = IconMaskColors.IconCoral,
+                            )
+                        },
+                        summary = { Text(contentOrUnset(uiState.source)) },
+                        valueToText = { it },
+                        textField = { state, onOk ->
+                            MultilineTextField(state, onOk)
+                        },
+                    )
+                }
+                item("protocol", PreferenceType.MULTI_SELECT_LIST) {
+                    MultiSelectListPreference(
+                        value = uiState.protocol,
+                        onValueChange = { viewModel.setProtocol(it) },
+                        values = sniffers,
+                        title = { Text("protocol") },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.layers,
+                                color = IconMaskColors.IconWarmGray,
+                            )
+                        },
+                        summary = {
+                            val text = if (uiState.protocol.isEmpty()) {
+                                stringResource(Res.string.not_set)
+                            } else {
+                                uiState.protocol.joinToString("\n")
+                            }
+                            Text(text)
+                        },
+                        valueToText = { AnnotatedString(it) },
+                    )
+                }
+                item("client", PreferenceType.TEXT_FIELD) {
+                    TextFieldPreference(
+                        value = uiState.client,
+                        onValueChange = { viewModel.setClient(it) },
+                        title = { Text("client") },
+                        textToValue = { it },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.fingerprint,
+                                color = IconMaskColors.IconLightPink,
+                            )
+                        },
+                        summary = { Text(contentOrUnset(uiState.client)) },
+                        valueToText = { it },
+                        textField = { state, onOk ->
+                            ClientAutoCompleteTextField(state, onOk)
+                        },
+                    )
+                }
+                val showWifi = uiState.networkType.contains(SingBoxConstants.NETWORK_TYPE_WIFI)
+                if (showWifi) {
+                    item("ssid", PreferenceType.TEXT_FIELD) {
+                        TextFieldPreference(
+                            value = uiState.ssid,
+                            onValueChange = { viewModel.setSsid(it) },
+                            title = { Text("SSID") },
+                            textToValue = { it },
+                            icon = {
+                                MaskedIcon(
+                                    Res.drawable.wifi,
+                                    color = IconMaskColors.IconLightBlue,
+                                )
+                            },
+                            summary = { Text(contentOrUnset(uiState.ssid)) },
+                            valueToText = { it },
+                            textField = { state, onOk ->
+                                MultilineTextField(state, onOk)
                             },
                         )
-                    },
-                )
-                SwitchPreference(
-                    value = uiState.networkIsExpensive,
-                    onValueChange = { viewModel.setNetworkIsExpensive(it) },
-                    title = { Text(stringResource(Res.string.network_expensive)) },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.monetization_on,
-                            color = IconMaskColors.IconCoral,
+                    }
+                    item("bssid", PreferenceType.TEXT_FIELD) {
+                        TextFieldPreference(
+                            value = uiState.bssid,
+                            onValueChange = { viewModel.setBssid(it) },
+                            title = { Text("BSSID") },
+                            textToValue = { it },
+                            icon = {
+                                MaskedIcon(
+                                    Res.drawable.wifi_find,
+                                    color = IconMaskColors.IconCyan,
+                                )
+                            },
+                            summary = { Text(contentOrUnset(uiState.bssid)) },
+                            valueToText = { it },
+                            textField = { state, onOk ->
+                                MultilineTextField(state, onOk)
+                            },
                         )
-                    },
-                )
-                MapPreference(
-                    value = uiState.networkInterfaceAddress,
-                    keys = LinkedHashSet(networkTypes),
-                    onValueChange = { viewModel.setNetworkInterfaceAddress(it) },
-                    displayKey = { it },
-                    valueToText = { it },
-                    textToValue = { it },
-                    title = { Text("networkInterfaceAddress") },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.local_airport,
-                            color = IconMaskColors.IconLightGreen,
-                        )
-                    },
-                    summary = { Text(uiState.networkInterfaceAddress.toString()) },
-                )
+                    }
+                }
+                item("clash_mode", PreferenceType.TEXT_FIELD) {
+                    TextFieldPreference(
+                        value = uiState.clashMode,
+                        onValueChange = { viewModel.setClashMode(it) },
+                        title = { Text(stringResource(Res.string.clash_mode)) },
+                        textToValue = { it },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.category,
+                                color = IconMaskColors.IconLightYellow,
+                            )
+                        },
+                        summary = { Text(contentOrUnset(uiState.clashMode)) },
+                        valueToText = { it },
+                        textField = { state, onOk ->
+                            SingleLineTextField(
+                                state = state,
+                                onOk = onOk,
+                                supportingText = {
+                                    Text(stringResource(Res.string.clash_mode_lowercase_hint))
+                                },
+                            )
+                        },
+                    )
+                }
+                item("network_is_expensive", PreferenceType.SWITCH) {
+                    SwitchPreference(
+                        value = uiState.networkIsExpensive,
+                        onValueChange = { viewModel.setNetworkIsExpensive(it) },
+                        title = { Text(stringResource(Res.string.network_expensive)) },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.monetization_on,
+                                color = IconMaskColors.IconCoral,
+                            )
+                        },
+                    )
+                }
+                item("network_interface_address", PreferenceType.PREFERENCE) {
+                    MapPreference(
+                        value = uiState.networkInterfaceAddress,
+                        keys = LinkedHashSet(networkTypes),
+                        onValueChange = { viewModel.setNetworkInterfaceAddress(it) },
+                        displayKey = { it },
+                        valueToText = { it },
+                        textToValue = { it },
+                        title = { Text("networkInterfaceAddress") },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.local_airport,
+                                color = IconMaskColors.IconLightGreen,
+                            )
+                        },
+                        summary = { Text(uiState.networkInterfaceAddress.toString()) },
+                    )
+                }
             }
 
             when (uiState.action) {
                 "", SingBoxConstants.ACTION_ROUTE -> {
-                    item(KEY_ACTION_OPTIONS) {
+                    item(KEY_ACTION_OPTIONS, PreferenceType.CATEGORY) {
                         PreferenceCategory(text = { Text(stringResource(Res.string.menu_route)) })
                     }
                     preferenceGroup {
-                        RouteOutboundPreferences(
+                        routeOutboundPreferences(
                             uiState = uiState,
+                            selectedProfile = selectedProfile,
                             outbounds = outbounds,
                             outboundTitle = Res.string.outbound,
                             viewModel = viewModel,
@@ -845,12 +894,13 @@ private fun RouteSettings(
                 }
 
                 SingBoxConstants.ACTION_BYPASS -> {
-                    item(KEY_ACTION_OPTIONS) {
+                    item(KEY_ACTION_OPTIONS, PreferenceType.CATEGORY) {
                         PreferenceCategory(text = { Text(SingBoxConstants.ACTION_BYPASS) })
                     }
                     preferenceGroup {
-                        RouteOutboundPreferences(
+                        routeOutboundPreferences(
                             uiState = uiState,
+                            selectedProfile = selectedProfile,
                             outbounds = outbounds,
                             outboundTitle = Res.string.fallback_outbound,
                             viewModel = viewModel,
@@ -860,240 +910,266 @@ private fun RouteSettings(
                 }
 
                 SingBoxConstants.ACTION_ROUTE_OPTIONS -> {
-                    item(KEY_ACTION_OPTIONS) {
+                    item(KEY_ACTION_OPTIONS, PreferenceType.CATEGORY) {
                         PreferenceCategory(text = { Text(stringResource(Res.string.route_options)) })
                     }
                     preferenceGroup {
-                        TextFieldPreference(
-                            value = uiState.overrideAddress,
-                            onValueChange = { viewModel.setOverrideAddress(it) },
-                            title = { Text(stringResource(Res.string.override_address)) },
-                            textToValue = { it },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.location_on,
-                                    color = IconMaskColors.IconCoral,
-                                )
-                            },
-                            summary = { Text(contentOrUnset(uiState.overrideAddress)) },
-                            valueToText = { it },
-                        )
-                        TextFieldPreference(
-                            value = uiState.overridePort,
-                            onValueChange = { viewModel.setOverridePort(it) },
-                            title = { Text(stringResource(Res.string.override_port)) },
-                            textToValue = { it.toIntOrNull() ?: 0 },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.pin_drop,
-                                    color = IconMaskColors.IconLightOrange,
-                                )
-                            },
-                            summary = { Text(contentOrUnset(uiState.overridePort)) },
-                            textField = { state, onOk ->
-                                UIntegerTextField(state, onOk)
-                            },
-                        )
-                        ListPreference(
-                            value = uiState.tlsFragment,
-                            values = tlsFragmentMethods,
-                            onValueChange = { viewModel.setTlsFragment(it) },
-                            title = { Text(stringResource(Res.string.tls_fragment)) },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.segment,
-                                    color = IconMaskColors.IconLightYellow,
-                                )
-                            },
-                            summary = { Text(tlsFragmentMethodLabel(uiState.tlsFragment)) },
-                            type = ListPreferenceType.DROPDOWN_MENU,
-                            valueToText = { AnnotatedString(tlsFragmentMethodLabel(it)) },
-                        )
-                        TextFieldPreference(
-                            value = uiState.tlsFragmentFallbackDelay,
-                            onValueChange = { viewModel.setTlsFragmentFallbackDelay(it) },
-                            title = { Text(stringResource(Res.string.tls_fragment_fallback_delay)) },
-                            textToValue = { it },
-                            enabled = uiState.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT,
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.hourglass_top,
-                                    color = IconMaskColors.IconLightBlue,
-                                )
-                            },
-                            summary = { Text(contentOrUnset(uiState.tlsFragmentFallbackDelay)) },
-                            textField = { state, onOk ->
-                                DurationTextField(state, onOk)
-                            },
-                        )
-                        if (!PlatformInfo.isAndroid) {
+                        item("override_address", PreferenceType.TEXT_FIELD) {
                             TextFieldPreference(
-                                value = uiState.tlsSpoof,
-                                onValueChange = { viewModel.setTlsSpoof(it) },
-                                title = { Text(stringResource(Res.string.tls_spoof)) },
+                                value = uiState.overrideAddress,
+                                onValueChange = { viewModel.setOverrideAddress(it) },
+                                title = { Text(stringResource(Res.string.override_address)) },
                                 textToValue = { it },
                                 icon = {
                                     MaskedIcon(
-                                        Res.drawable.domino_mask,
-                                        color = IconMaskColors.IconWarmGray,
+                                        Res.drawable.location_on,
+                                        color = IconMaskColors.IconCoral,
                                     )
                                 },
-                                summary = { Text(contentOrUnset(uiState.tlsSpoof)) },
+                                summary = { Text(contentOrUnset(uiState.overrideAddress)) },
                                 valueToText = { it },
                             )
-                            ListPreference(
-                                value = uiState.tlsSpoofMethod,
-                                values = tlsSpoofMethod,
-                                onValueChange = { viewModel.setTlsSpoofMethod(it) },
-                                title = { Text(stringResource(Res.string.tls_spoof_method)) },
-                                enabled = uiState.tlsSpoof.isNotBlank(),
+                        }
+                        item("override_port", PreferenceType.TEXT_FIELD) {
+                            TextFieldPreference(
+                                value = uiState.overridePort,
+                                onValueChange = { viewModel.setOverridePort(it) },
+                                title = { Text(stringResource(Res.string.override_port)) },
+                                textToValue = { it.toIntOrNull() ?: 0 },
                                 icon = {
                                     MaskedIcon(
-                                        Res.drawable.computer_cancel,
-                                        color = IconMaskColors.IconCyan,
+                                        Res.drawable.pin_drop,
+                                        color = IconMaskColors.IconLightOrange,
                                     )
                                 },
-                                summary = { Text(contentOrUnset(uiState.tlsSpoofMethod)) },
-                                type = ListPreferenceType.DROPDOWN_MENU,
-                                valueToText = { AnnotatedString(it) },
+                                summary = { Text(contentOrUnset(uiState.overridePort)) },
+                                textField = { state, onOk ->
+                                    UIntegerTextField(state, onOk)
+                                },
                             )
+                        }
+                        item("tls_fragment", PreferenceType.LIST) {
+                            ListPreference(
+                                value = uiState.tlsFragment,
+                                values = tlsFragmentMethods,
+                                onValueChange = { viewModel.setTlsFragment(it) },
+                                title = { Text(stringResource(Res.string.tls_fragment)) },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.segment,
+                                        color = IconMaskColors.IconLightYellow,
+                                    )
+                                },
+                                summary = { Text(tlsFragmentMethodLabel(uiState.tlsFragment)) },
+                                type = ListPreferenceType.DROPDOWN_MENU,
+                                valueToText = { AnnotatedString(tlsFragmentMethodLabel(it)) },
+                            )
+                        }
+                        item("tls_fragment_fallback_delay", PreferenceType.TEXT_FIELD) {
+                            TextFieldPreference(
+                                value = uiState.tlsFragmentFallbackDelay,
+                                onValueChange = { viewModel.setTlsFragmentFallbackDelay(it) },
+                                title = { Text(stringResource(Res.string.tls_fragment_fallback_delay)) },
+                                textToValue = { it },
+                                enabled = uiState.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT,
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.hourglass_top,
+                                        color = IconMaskColors.IconLightBlue,
+                                    )
+                                },
+                                summary = { Text(contentOrUnset(uiState.tlsFragmentFallbackDelay)) },
+                                textField = { state, onOk ->
+                                    DurationTextField(state, onOk)
+                                },
+                            )
+                        }
+                        if (!PlatformInfo.isAndroid) {
+                            item("tls_spoof", PreferenceType.TEXT_FIELD) {
+                                TextFieldPreference(
+                                    value = uiState.tlsSpoof,
+                                    onValueChange = { viewModel.setTlsSpoof(it) },
+                                    title = { Text(stringResource(Res.string.tls_spoof)) },
+                                    textToValue = { it },
+                                    icon = {
+                                        MaskedIcon(
+                                            Res.drawable.domino_mask,
+                                            color = IconMaskColors.IconWarmGray,
+                                        )
+                                    },
+                                    summary = { Text(contentOrUnset(uiState.tlsSpoof)) },
+                                    valueToText = { it },
+                                )
+                            }
+                            item("tls_spoof_method", PreferenceType.LIST) {
+                                ListPreference(
+                                    value = uiState.tlsSpoofMethod,
+                                    values = tlsSpoofMethod,
+                                    onValueChange = { viewModel.setTlsSpoofMethod(it) },
+                                    title = { Text(stringResource(Res.string.tls_spoof_method)) },
+                                    enabled = uiState.tlsSpoof.isNotBlank(),
+                                    icon = {
+                                        MaskedIcon(
+                                            Res.drawable.computer_cancel,
+                                            color = IconMaskColors.IconCyan,
+                                        )
+                                    },
+                                    summary = { Text(contentOrUnset(uiState.tlsSpoofMethod)) },
+                                    type = ListPreferenceType.DROPDOWN_MENU,
+                                    valueToText = { AnnotatedString(it) },
+                                )
+                            }
                         }
                     }
                 }
 
                 SingBoxConstants.ACTION_RESOLVE -> {
-                    item(KEY_ACTION_OPTIONS) {
+                    item(KEY_ACTION_OPTIONS, PreferenceType.CATEGORY) {
                         PreferenceCategory(text = { Text("Resolve") })
                     }
                     preferenceGroup {
-                        SwitchPreference(
-                            value = uiState.resolveRouteOnly,
-                            onValueChange = { viewModel.setResolveRouteOnly(it) },
-                            title = { Text("Route Only") },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.route,
-                                    color = IconMaskColors.IconLightGreen,
-                                    shape = IconMaskShapes.route(),
-                                )
-                            },
-                        )
-                        ListPreference(
-                            value = uiState.resolveStrategy,
-                            onValueChange = { viewModel.setResolveStrategy(it) },
-                            values = listOf(
-                                "",
-                                SingBoxConstants.STRATEGY_PREFER_IPV6,
-                                SingBoxConstants.STRATEGY_PREFER_IPV4,
-                                SingBoxConstants.STRATEGY_IPV4_ONLY,
-                                SingBoxConstants.STRATEGY_IPV6_ONLY,
-                            ),
-                            title = { Text("Resolve Strategy") },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.dns,
-                                    color = IconMaskColors.IconLightBlue,
-                                )
-                            },
-                            summary = {
-                                val text = uiState.resolveStrategy.blankAsNull()
-                                    ?: stringResource(Res.string.auto)
-                                Text(text)
-                            },
-                            type = ListPreferenceType.DROPDOWN_MENU,
-                            valueToText = { AnnotatedString(it) },
-                        )
-                        SwitchPreference(
-                            value = uiState.resolveDisableCache,
-                            onValueChange = { viewModel.setResolveDisableCache(it) },
-                            title = { Text("Disable Cache") },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.cached,
-                                    color = IconMaskColors.IconWarmGray,
-                                )
-                            },
-                        )
-                        TextFieldPreference(
-                            value = uiState.resolveRewriteTTL,
-                            onValueChange = { viewModel.setResolveRewriteTTL(it) },
-                            title = { Text("Rewrite TTL") },
-                            textToValue = { it.toIntOrNull() ?: 0 },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.timer,
-                                    color = IconMaskColors.IconLightOrange,
-                                )
-                            },
-                            summary = {
-                                val text =
-                                    uiState.resolveRewriteTTL.takeIf { it > 0 }?.toString()
-                                        ?: stringResource(Res.string.not_set)
-                                Text(text)
-                            },
-                            textField = { state, onOk ->
-                                UIntegerTextField(state, onOk)
-                            },
-                        )
-                        TextFieldPreference(
-                            value = uiState.resolveClientSubnet,
-                            onValueChange = { viewModel.setResolveClientSubnet(it) },
-                            title = { Text("Client Subnet") },
-                            textToValue = { it },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.push_pin,
-                                    color = IconMaskColors.IconCoral,
-                                )
-                            },
-                            summary = { Text(contentOrUnset(uiState.resolveClientSubnet)) },
-                            valueToText = { it },
-                        )
+                        item("resolve_route_only", PreferenceType.SWITCH) {
+                            SwitchPreference(
+                                value = uiState.resolveRouteOnly,
+                                onValueChange = { viewModel.setResolveRouteOnly(it) },
+                                title = { Text("Route Only") },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.route,
+                                        color = IconMaskColors.IconLightGreen,
+                                        shape = IconMaskShapes.route(),
+                                    )
+                                },
+                            )
+                        }
+                        item("resolve_strategy", PreferenceType.LIST) {
+                            ListPreference(
+                                value = uiState.resolveStrategy,
+                                onValueChange = { viewModel.setResolveStrategy(it) },
+                                values = listOf(
+                                    "",
+                                    SingBoxConstants.STRATEGY_PREFER_IPV6,
+                                    SingBoxConstants.STRATEGY_PREFER_IPV4,
+                                    SingBoxConstants.STRATEGY_IPV4_ONLY,
+                                    SingBoxConstants.STRATEGY_IPV6_ONLY,
+                                ),
+                                title = { Text("Resolve Strategy") },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.dns,
+                                        color = IconMaskColors.IconLightBlue,
+                                    )
+                                },
+                                summary = {
+                                    val text = uiState.resolveStrategy.blankAsNull()
+                                        ?: stringResource(Res.string.auto)
+                                    Text(text)
+                                },
+                                type = ListPreferenceType.DROPDOWN_MENU,
+                                valueToText = { AnnotatedString(it) },
+                            )
+                        }
+                        item("resolve_disable_cache", PreferenceType.SWITCH) {
+                            SwitchPreference(
+                                value = uiState.resolveDisableCache,
+                                onValueChange = { viewModel.setResolveDisableCache(it) },
+                                title = { Text("Disable Cache") },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.cached,
+                                        color = IconMaskColors.IconWarmGray,
+                                    )
+                                },
+                            )
+                        }
+                        item("resolve_rewrite_ttl", PreferenceType.TEXT_FIELD) {
+                            TextFieldPreference(
+                                value = uiState.resolveRewriteTTL,
+                                onValueChange = { viewModel.setResolveRewriteTTL(it) },
+                                title = { Text("Rewrite TTL") },
+                                textToValue = { it.toIntOrNull() ?: 0 },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.timer,
+                                        color = IconMaskColors.IconLightOrange,
+                                    )
+                                },
+                                summary = {
+                                    val text =
+                                        uiState.resolveRewriteTTL.takeIf { it > 0 }?.toString()
+                                            ?: stringResource(Res.string.not_set)
+                                    Text(text)
+                                },
+                                textField = { state, onOk ->
+                                    UIntegerTextField(state, onOk)
+                                },
+                            )
+                        }
+                        item("resolve_client_subnet", PreferenceType.TEXT_FIELD) {
+                            TextFieldPreference(
+                                value = uiState.resolveClientSubnet,
+                                onValueChange = { viewModel.setResolveClientSubnet(it) },
+                                title = { Text("Client Subnet") },
+                                textToValue = { it },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.push_pin,
+                                        color = IconMaskColors.IconCoral,
+                                    )
+                                },
+                                summary = { Text(contentOrUnset(uiState.resolveClientSubnet)) },
+                                valueToText = { it },
+                            )
+                        }
                     }
                 }
 
                 SingBoxConstants.ACTION_SNIFF -> {
-                    item(KEY_ACTION_OPTIONS) {
+                    item(KEY_ACTION_OPTIONS, PreferenceType.CATEGORY) {
                         PreferenceCategory(text = { Text(stringResource(Res.string.sniff)) })
                     }
                     preferenceGroup {
-                        TextFieldPreference(
-                            value = uiState.sniffTimeout,
-                            onValueChange = { viewModel.setSniffTimeout(it) },
-                            title = { Text(stringResource(Res.string.sniff_timeout)) },
-                            textToValue = { it },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.timelapse,
-                                    color = IconMaskColors.IconLightBlue,
-                                )
-                            },
-                            summary = { Text(contentOrUnset(uiState.sniffTimeout)) },
-                            textField = { state, onOk ->
-                                DurationTextField(state, onOk)
-                            },
-                        )
-                        MultiSelectListPreference(
-                            value = uiState.sniffers,
-                            onValueChange = { viewModel.setSniffers(it) },
-                            values = sniffers,
-                            title = { Text("Sniffers") },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.layers,
-                                    color = IconMaskColors.IconLavender,
-                                )
-                            },
-                            summary = {
-                                val text = if (uiState.sniffers.isEmpty()) {
-                                    stringResource(Res.string.not_set)
-                                } else {
-                                    uiState.sniffers.joinToString("\n")
-                                }
-                                Text(text)
-                            },
-                            valueToText = { AnnotatedString(it) },
-                        )
+                        item("sniff_timeout", PreferenceType.TEXT_FIELD) {
+                            TextFieldPreference(
+                                value = uiState.sniffTimeout,
+                                onValueChange = { viewModel.setSniffTimeout(it) },
+                                title = { Text(stringResource(Res.string.sniff_timeout)) },
+                                textToValue = { it },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.timelapse,
+                                        color = IconMaskColors.IconLightBlue,
+                                    )
+                                },
+                                summary = { Text(contentOrUnset(uiState.sniffTimeout)) },
+                                textField = { state, onOk ->
+                                    DurationTextField(state, onOk)
+                                },
+                            )
+                        }
+                        item("sniffers", PreferenceType.MULTI_SELECT_LIST) {
+                            MultiSelectListPreference(
+                                value = uiState.sniffers,
+                                onValueChange = { viewModel.setSniffers(it) },
+                                values = sniffers,
+                                title = { Text("Sniffers") },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.layers,
+                                        color = IconMaskColors.IconLavender,
+                                    )
+                                },
+                                summary = {
+                                    val text = if (uiState.sniffers.isEmpty()) {
+                                        stringResource(Res.string.not_set)
+                                    } else {
+                                        uiState.sniffers.joinToString("\n")
+                                    }
+                                    Text(text)
+                                },
+                                valueToText = { AnnotatedString(it) },
+                            )
+                        }
                     }
                 }
             }
@@ -1302,118 +1378,114 @@ private fun RuleSetAutoCompleteTextField(
     }
 }
 
-@Composable
-private fun RouteOutboundPreferences(
+private fun PreferenceGroupScope.routeOutboundPreferences(
     uiState: RouteSettingsUiState,
+    selectedProfile: ProxyEntity?,
     outbounds: List<Long>,
     outboundTitle: StringResource,
     viewModel: RouteSettingsViewModel,
     onSelectOutboundProfile: (Long) -> Unit,
 ) {
-    val selectedProfile by produceState<ProxyEntity?>(
-        initialValue = null,
-        key1 = uiState.outbound,
-    ) {
-        value = ifOrNull(uiState.outbound > 0L) {
-            withContext(Dispatchers.IO) {
-                SagerDatabase.proxyDao.getById(uiState.outbound)
-            }
-        }
+    item("outbound", PreferenceType.LIST) {
+        ListPreference(
+            value = uiState.outbound,
+            onValueChange = {
+                when (it) {
+                    RuleEntity.OUTBOUND_PROXY,
+                    RuleEntity.OUTBOUND_DIRECT,
+                    RuleEntity.OUTBOUND_BLOCK,
+                    RuleEntity.OUTBOUND_BRIDGE,
+                        -> viewModel.setOutbound(it)
+
+                    else -> onSelectOutboundProfile(uiState.outbound)
+                }
+            },
+            values = outbounds,
+            title = { Text(stringResource(outboundTitle)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.router,
+                    color = IconMaskColors.IconLightBlue,
+                )
+            },
+            summary = {
+                val text = builtinOutboundName(uiState.outbound)?.let { stringResource(it) }
+                    ?: selectedProfile?.displayName()
+                    ?: stringResource(Res.string.not_set)
+                Text(text)
+            },
+            type = ListPreferenceType.DROPDOWN_MENU,
+            valueToText = {
+                val id = builtinOutboundName(it) ?: Res.string.select_profile
+                AnnotatedString(stringResource(id))
+            },
+        )
     }
 
-    ListPreference(
-        value = uiState.outbound,
-        onValueChange = {
-            when (it) {
-                RuleEntity.OUTBOUND_PROXY,
-                RuleEntity.OUTBOUND_DIRECT,
-                RuleEntity.OUTBOUND_BLOCK,
-                RuleEntity.OUTBOUND_BRIDGE,
-                    -> viewModel.setOutbound(it)
-
-                else -> onSelectOutboundProfile(uiState.outbound)
-            }
-        },
-        values = outbounds,
-        title = { Text(stringResource(outboundTitle)) },
-        icon = {
-            MaskedIcon(
-                Res.drawable.router,
-                color = IconMaskColors.IconLightBlue,
-            )
-        },
-        summary = {
-            val text = builtinOutboundName(uiState.outbound)?.let { stringResource(it) }
-                ?: selectedProfile?.displayName()
-                ?: stringResource(Res.string.not_set)
-            Text(text)
-        },
-        type = ListPreferenceType.DROPDOWN_MENU,
-        valueToText = {
-            val id = builtinOutboundName(it) ?: Res.string.select_profile
-            AnnotatedString(stringResource(id))
-        },
-    )
-
     val profile = selectedProfile ?: return
-    val defaultLabel = stringResource(Res.string.outbound_default)
     when (profile.type) {
         ProxyEntity.TYPE_WG -> {
             val currentPeer = uiState.outboundParameters.peer
             if (profile.wireGuardPeerTags().isNotEmpty() || currentPeer.isNotEmpty()) {
-                val peerOptions = remember(profile, currentPeer) {
-                    profile.wireGuardPeerOptions(currentPeer)
+                item("wireguard_peer", PreferenceType.LIST) {
+                    val defaultLabel = stringResource(Res.string.outbound_default)
+                    val peerOptions = remember(profile, currentPeer) {
+                        profile.wireGuardPeerOptions(currentPeer)
+                    }
+                    ListPreference(
+                        value = currentPeer,
+                        onValueChange = { peer ->
+                            viewModel.setOutboundParameters(
+                                if (peer.isBlank()) {
+                                    OutboundRefParameters.EMPTY
+                                } else {
+                                    OutboundRefParameters(peer = peer)
+                                },
+                            )
+                        },
+                        values = peerOptions,
+                        title = { Text(stringResource(Res.string.wireguard_peer)) },
+                        icon = {
+                            MaskedIcon(
+                                Res.drawable.label,
+                                color = IconMaskColors.IconLavender,
+                            )
+                        },
+                        summary = { Text(currentPeer.ifEmpty { defaultLabel }) },
+                        type = ListPreferenceType.DROPDOWN_MENU,
+                        valueToText = { AnnotatedString(it.ifEmpty { defaultLabel }) },
+                    )
                 }
-                ListPreference(
-                    value = currentPeer,
-                    onValueChange = { peer ->
-                        viewModel.setOutboundParameters(
-                            if (peer.isBlank()) {
-                                OutboundRefParameters.EMPTY
-                            } else {
-                                OutboundRefParameters(peer = peer)
-                            },
-                        )
-                    },
-                    values = peerOptions,
-                    title = { Text(stringResource(Res.string.wireguard_peer)) },
-                    icon = {
-                        MaskedIcon(
-                            Res.drawable.label,
-                            color = IconMaskColors.IconLavender,
-                        )
-                    },
-                    summary = { Text(currentPeer.ifEmpty { defaultLabel }) },
-                    type = ListPreferenceType.DROPDOWN_MENU,
-                    valueToText = { AnnotatedString(it.ifEmpty { defaultLabel }) },
-                )
             }
         }
 
         ProxyEntity.TYPE_TAILSCALE -> {
             val currentExitNode = uiState.outboundParameters.exitNode
-            TextFieldPreference(
-                value = currentExitNode,
-                onValueChange = { node ->
-                    viewModel.setOutboundParameters(
-                        if (node.isBlank()) {
-                            OutboundRefParameters.EMPTY
-                        } else {
-                            OutboundRefParameters(exitNode = node)
-                        },
-                    )
-                },
-                title = { Text(stringResource(Res.string.tailscale_exit_node)) },
-                textToValue = { it.trim() },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.outbond,
-                        color = IconMaskColors.IconLightGreen,
-                    )
-                },
-                summary = { Text(currentExitNode.ifEmpty { defaultLabel }) },
-                valueToText = { it },
-            )
+            item("tailscale_exit_node", PreferenceType.TEXT_FIELD) {
+                val defaultLabel = stringResource(Res.string.outbound_default)
+                TextFieldPreference(
+                    value = currentExitNode,
+                    onValueChange = { node ->
+                        viewModel.setOutboundParameters(
+                            if (node.isBlank()) {
+                                OutboundRefParameters.EMPTY
+                            } else {
+                                OutboundRefParameters(exitNode = node)
+                            },
+                        )
+                    },
+                    title = { Text(stringResource(Res.string.tailscale_exit_node)) },
+                    textToValue = { it.trim() },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.outbond,
+                            color = IconMaskColors.IconLightGreen,
+                        )
+                    },
+                    summary = { Text(currentExitNode.ifEmpty { defaultLabel }) },
+                    valueToText = { it },
+                )
+            }
         }
     }
 }

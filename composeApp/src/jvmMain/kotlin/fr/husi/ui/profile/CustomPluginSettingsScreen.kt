@@ -18,6 +18,7 @@ import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.Preference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextButton
@@ -113,153 +114,171 @@ private fun LazyListScope.customPluginSettings(
     viewModel: CustomPluginSettingsViewModel,
     onOpenConfigContentEditor: () -> Unit,
 ) {
-    preferenceGroup(key = "general") {
-        TextFieldPreference(
-            value = uiState.name,
-            onValueChange = viewModel::setName,
-            title = { Text(stringResource(Res.string.profile_name)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.emoji_symbols,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.name)) },
-            valueToText = { it },
-        )
-        CustomPluginExecutableRow(
-            pluginId = uiState.pluginId,
-            executablePath = uiState.executablePath,
-            onPluginIdChange = viewModel::setPluginId,
-            onExecutablePathChange = viewModel::setExecutablePath,
-        )
-        SwitchPreference(
-            value = uiState.supportProtect,
-            onValueChange = viewModel::setSupportProtect,
-            title = { Text(stringResource(Res.string.custom_plugin_support_protect)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.security,
-                    color = IconMaskColors.IconLightGreen,
-                )
-            },
-            summary = { Text(stringResource(Res.string.custom_plugin_support_protect_summary)) },
-        )
+    preferenceGroup {
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.name,
+                onValueChange = viewModel::setName,
+                title = { Text(stringResource(Res.string.profile_name)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.emoji_symbols,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.name)) },
+                valueToText = { it },
+            )
+        }
+        item("plugin_executable", PreferenceType.PREFERENCE) {
+            CustomPluginExecutableRow(
+                pluginId = uiState.pluginId,
+                executablePath = uiState.executablePath,
+                onPluginIdChange = viewModel::setPluginId,
+                onExecutablePathChange = viewModel::setExecutablePath,
+            )
+        }
+        item("support_protect", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.supportProtect,
+                onValueChange = viewModel::setSupportProtect,
+                title = { Text(stringResource(Res.string.custom_plugin_support_protect)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.security,
+                        color = IconMaskColors.IconLightGreen,
+                    )
+                },
+                summary = { Text(stringResource(Res.string.custom_plugin_support_protect_summary)) },
+            )
+        }
     }
 
-    item("category_launch_config") {
+    item("category_launch_config", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.custom_plugin_launch_config)) })
     }
-    preferenceGroup(key = "launch_config") {
-        MultilineTextWithPlaceholdersPreference(
-            value = uiState.commandArgs,
-            onValueChange = viewModel::setCommandArgs,
-            title = stringResource(Res.string.custom_plugin_command_args),
-            icon = {
-                MaskedIcon(
-                    Res.drawable.terminal,
-                    color = IconMaskColors.IconLightOrange,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.commandArgs)) },
-        )
-        TextFieldPreference(
-            value = uiState.configFileName,
-            onValueChange = viewModel::setConfigFileName,
-            title = { Text(stringResource(Res.string.custom_plugin_config_file_name)) },
-            textToValue = { it.trim().ifBlank { CustomPluginBean.DEFAULT_CONFIG_FILE_NAME } },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.description,
-                    color = IconMaskColors.IconLightYellow,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.configFileName)) },
-            valueToText = { it },
-        )
-        Preference(
-            title = { Text(stringResource(Res.string.custom_plugin_config_content)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.code,
-                    color = IconMaskColors.IconLightBlue,
-                )
-            },
-            summary = {
-                val text = if (uiState.config.isBlank()) {
-                    stringResource(Res.string.not_set)
-                } else {
-                    val count = uiState.config.count { it == '\n' } + 1
-                    pluralStringResource(Res.plurals.lines, count, count)
-                }
-                Text(text)
-            },
-            onClick = onOpenConfigContentEditor,
-        )
-        MultilineTextWithPlaceholdersPreference(
-            value = uiState.environment,
-            onValueChange = viewModel::setEnvironment,
-            title = stringResource(Res.string.custom_plugin_environment),
-            icon = {
-                MaskedIcon(
-                    Res.drawable.view_list,
-                    color = IconMaskColors.IconLavender,
-                )
-            },
-            summary = {
-                val text = if (uiState.environment.isBlank()) {
-                    stringResource(Res.string.custom_plugin_environment_summary_empty)
-                } else {
-                    val count = uiState.environment.lineSequence().count { it.isNotBlank() }
-                    pluralStringResource(Res.plurals.lines, count, count)
-                }
-                Text(text)
-            },
-        )
+    preferenceGroup {
+        item("command_args", PreferenceType.PREFERENCE) {
+            MultilineTextWithPlaceholdersPreference(
+                value = uiState.commandArgs,
+                onValueChange = viewModel::setCommandArgs,
+                title = stringResource(Res.string.custom_plugin_command_args),
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.terminal,
+                        color = IconMaskColors.IconLightOrange,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.commandArgs)) },
+            )
+        }
+        item("config_file_name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.configFileName,
+                onValueChange = viewModel::setConfigFileName,
+                title = { Text(stringResource(Res.string.custom_plugin_config_file_name)) },
+                textToValue = { it.trim().ifBlank { CustomPluginBean.DEFAULT_CONFIG_FILE_NAME } },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.description,
+                        color = IconMaskColors.IconLightYellow,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.configFileName)) },
+                valueToText = { it },
+            )
+        }
+        item("config_content", PreferenceType.PREFERENCE) {
+            Preference(
+                title = { Text(stringResource(Res.string.custom_plugin_config_content)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.code,
+                        color = IconMaskColors.IconLightBlue,
+                    )
+                },
+                summary = {
+                    val text = if (uiState.config.isBlank()) {
+                        stringResource(Res.string.not_set)
+                    } else {
+                        val count = uiState.config.count { it == '\n' } + 1
+                        pluralStringResource(Res.plurals.lines, count, count)
+                    }
+                    Text(text)
+                },
+                onClick = onOpenConfigContentEditor,
+            )
+        }
+        item("environment", PreferenceType.PREFERENCE) {
+            MultilineTextWithPlaceholdersPreference(
+                value = uiState.environment,
+                onValueChange = viewModel::setEnvironment,
+                title = stringResource(Res.string.custom_plugin_environment),
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.view_list,
+                        color = IconMaskColors.IconLavender,
+                    )
+                },
+                summary = {
+                    val text = if (uiState.environment.isBlank()) {
+                        stringResource(Res.string.custom_plugin_environment_summary_empty)
+                    } else {
+                        val count = uiState.environment.lineSequence().count { it.isNotBlank() }
+                        pluralStringResource(Res.plurals.lines, count, count)
+                    }
+                    Text(text)
+                },
+            )
+        }
     }
 
-    item("category_server_mapping") {
+    item("category_server_mapping", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.custom_plugin_server_mapping)) })
     }
-    preferenceGroup(key = "server_mapping") {
-        TextFieldPreference(
-            value = uiState.serverAddress,
-            onValueChange = { viewModel.setServerAddress(it.trim()) },
-            title = { Text(stringResource(Res.string.server_address)) },
-            textToValue = { it.trim() },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.router,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = {
-                Text(
-                    uiState.serverAddress.ifBlank {
-                        stringResource(Res.string.custom_plugin_server_address_summary)
-                    },
-                )
-            },
-            valueToText = { it },
-        )
-        TextFieldPreference(
-            value = uiState.serverPort,
-            onValueChange = viewModel::setServerPort,
-            title = { Text(stringResource(Res.string.server_port)) },
-            textToValue = { it.toIntOrNull()?.takeIf { port -> port in 1..65535 } ?: 0 },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.directions_boat,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.serverPort)) },
-            valueToText = { if (it in 1..65535) it.toString() else "" },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
+    preferenceGroup {
+        item("server_address", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.serverAddress,
+                onValueChange = { viewModel.setServerAddress(it.trim()) },
+                title = { Text(stringResource(Res.string.server_address)) },
+                textToValue = { it.trim() },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.router,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = {
+                    Text(
+                        uiState.serverAddress.ifBlank {
+                            stringResource(Res.string.custom_plugin_server_address_summary)
+                        },
+                    )
+                },
+                valueToText = { it },
+            )
+        }
+        item("server_port", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.serverPort,
+                onValueChange = viewModel::setServerPort,
+                title = { Text(stringResource(Res.string.server_port)) },
+                textToValue = { it.toIntOrNull()?.takeIf { port -> port in 1..65535 } ?: 0 },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.directions_boat,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.serverPort)) },
+                valueToText = { if (it in 1..65535) it.toString() else "" },
+                textField = { state, onOk ->
+                    UIntegerTextField(state, onOk)
+                },
+            )
+        }
     }
 }
 

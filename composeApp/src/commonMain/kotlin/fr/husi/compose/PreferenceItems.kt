@@ -1,10 +1,16 @@
 package fr.husi.compose
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import me.zhanghai.compose.preference.ListPreferenceType
+import me.zhanghai.compose.preference.PreferenceAlertDialogDefaults
+import me.zhanghai.compose.preference.SwitchPreferenceDefaults
 import me.zhanghai.compose.preference.ListPreference as BaseListPreference
 import me.zhanghai.compose.preference.MultiSelectListPreference as BaseMultiSelectListPreference
 import me.zhanghai.compose.preference.Preference as BasePreference
@@ -13,9 +19,6 @@ import me.zhanghai.compose.preference.SwitchPreference as BaseSwitchPreference
 import me.zhanghai.compose.preference.TextFieldPreference as BaseTextFieldPreference
 import me.zhanghai.compose.preference.TwoTargetSwitchPreference as BaseTwoTargetSwitchPreference
 
-/**
- * [me.zhanghai.compose.preference.TextFieldPreferenceDefaults] is `internal` so we copy out.
- */
 object PreferenceTextFieldDefaults {
     val TextField: @Composable (
         state: TextFieldState,
@@ -26,25 +29,29 @@ object PreferenceTextFieldDefaults {
 }
 
 @Composable
+private fun currentPreferenceShapes(): ListItemShapes =
+    LocalPreferenceItemShapes.current ?: ListItemDefaults.segmentedShapes(index = 0, count = 1)
+
+@Composable
 fun Preference(
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    shapes: ListItemShapes = currentPreferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
     widgetContainer: @Composable (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
-) = PreferenceItemSurface {
-    BasePreference(
-        title = title,
-        modifier = modifier,
-        enabled = enabled,
-        icon = icon,
-        summary = summary,
-        widgetContainer = widgetContainer,
-        onClick = onClick,
-    )
-}
+) = BasePreference(
+    shapes = shapes,
+    title = title,
+    modifier = modifier,
+    enabled = enabled,
+    icon = icon,
+    summary = summary,
+    widget = widgetContainer,
+    onClick = onClick,
+)
 
 @Composable
 fun SwitchPreference(
@@ -52,20 +59,24 @@ fun SwitchPreference(
     onValueChange: (Boolean) -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    shapes: ListItemShapes = currentPreferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
-) = PreferenceItemSurface {
-    BaseSwitchPreference(
-        value = value,
-        onValueChange = onValueChange,
-        title = title,
-        modifier = modifier,
-        enabled = enabled,
-        icon = icon,
-        summary = summary,
-    )
-}
+    thumbContent: @Composable (() -> Unit)? = {
+        SwitchPreferenceDefaults.IconThumbContent(value)
+    },
+) = BaseSwitchPreference(
+    shapes = shapes,
+    value = value,
+    onValueChange = onValueChange,
+    title = title,
+    modifier = modifier,
+    enabled = enabled,
+    icon = icon,
+    summary = summary,
+    thumbContent = thumbContent,
+)
 
 @Composable
 fun TwoTargetSwitchPreference(
@@ -73,24 +84,26 @@ fun TwoTargetSwitchPreference(
     onValueChange: (Boolean) -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    shapes: ListItemShapes = currentPreferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
     switchEnabled: Boolean = enabled,
-    onClick: (() -> Unit)? = null,
-) = PreferenceItemSurface {
-    BaseTwoTargetSwitchPreference(
-        value = value,
-        onValueChange = onValueChange,
-        title = title,
-        modifier = modifier,
-        enabled = enabled,
-        icon = icon,
-        summary = summary,
-        switchEnabled = switchEnabled,
-        onClick = onClick,
-    )
-}
+    thumbContent: @Composable ((Boolean) -> Unit)? = SwitchPreferenceDefaults.IconThumbContent,
+    onClick: () -> Unit,
+) = BaseTwoTargetSwitchPreference(
+    shapes = shapes,
+    value = value,
+    onValueChange = onValueChange,
+    title = title,
+    modifier = modifier,
+    enabled = enabled,
+    icon = icon,
+    summary = summary,
+    switchEnabled = switchEnabled,
+    thumbContent = thumbContent,
+    onClick = onClick,
+)
 
 @Composable
 fun <T> ListPreference(
@@ -99,25 +112,28 @@ fun <T> ListPreference(
     values: List<T>,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    shapes: ListItemShapes = currentPreferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
     type: ListPreferenceType = ListPreferenceType.ALERT_DIALOG,
     valueToText: @Composable (T) -> AnnotatedString = { AnnotatedString(it.toString()) },
-) = PreferenceItemSurface {
-    BaseListPreference(
-        value = value,
-        onValueChange = onValueChange,
-        values = values,
-        title = title,
-        modifier = modifier,
-        enabled = enabled,
-        icon = icon,
-        summary = summary,
-        type = type,
-        valueToText = valueToText,
-    )
-}
+    alertDialogDismissButton: @Composable (onClick: () -> Unit) -> Unit =
+        PreferenceAlertDialogDefaults.AlertDialogOutlinedDismissButton,
+) = BaseListPreference(
+    shapes = shapes,
+    value = value,
+    onValueChange = onValueChange,
+    values = values,
+    title = title,
+    modifier = modifier,
+    enabled = enabled,
+    icon = icon,
+    summary = summary,
+    type = type,
+    valueToText = valueToText,
+    alertDialogDismissButton = alertDialogDismissButton,
+)
 
 @Composable
 fun <T> MultiSelectListPreference(
@@ -126,23 +142,29 @@ fun <T> MultiSelectListPreference(
     values: List<T>,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    shapes: ListItemShapes = currentPreferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
     valueToText: @Composable (T) -> AnnotatedString = { AnnotatedString(it.toString()) },
-) = PreferenceItemSurface {
-    BaseMultiSelectListPreference(
-        value = value,
-        onValueChange = onValueChange,
-        values = values,
-        title = title,
-        modifier = modifier,
-        enabled = enabled,
-        icon = icon,
-        summary = summary,
-        valueToText = valueToText,
-    )
-}
+    alertDialogConfirmButton: @Composable (onClick: () -> Unit) -> Unit =
+        PreferenceAlertDialogDefaults.AlertDialogFilledConfirmButton,
+    alertDialogDismissButton: @Composable (onClick: () -> Unit) -> Unit =
+        PreferenceAlertDialogDefaults.AlertDialogOutlinedDismissButton,
+) = BaseMultiSelectListPreference(
+    shapes = shapes,
+    value = value,
+    onValueChange = onValueChange,
+    values = values,
+    title = title,
+    modifier = modifier,
+    enabled = enabled,
+    icon = icon,
+    summary = summary,
+    valueToText = valueToText,
+    alertDialogConfirmButton = alertDialogConfirmButton,
+    alertDialogDismissButton = alertDialogDismissButton,
+)
 
 @Composable
 fun <T> TextFieldPreference(
@@ -151,56 +173,58 @@ fun <T> TextFieldPreference(
     title: @Composable () -> Unit,
     textToValue: (String) -> T?,
     modifier: Modifier = Modifier,
+    shapes: ListItemShapes = currentPreferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
     valueToText: (T) -> String = { it.toString() },
+    alertDialogConfirmButton: @Composable (onClick: () -> Unit) -> Unit =
+        PreferenceAlertDialogDefaults.AlertDialogFilledConfirmButton,
+    alertDialogDismissButton: @Composable (onClick: () -> Unit) -> Unit =
+        PreferenceAlertDialogDefaults.AlertDialogOutlinedDismissButton,
     textField: @Composable (
         state: TextFieldState,
         onOk: () -> Unit,
     ) -> Unit = PreferenceTextFieldDefaults.TextField,
-) = PreferenceItemSurface {
-    BaseTextFieldPreference(
-        value = value,
-        onValueChange = onValueChange,
-        title = title,
-        textToValue = textToValue,
-        modifier = modifier,
-        enabled = enabled,
-        icon = icon,
-        summary = summary,
-        valueToText = valueToText,
-        textField = textField,
-    )
-}
+) = BaseTextFieldPreference(
+    shapes = shapes,
+    value = value,
+    onValueChange = onValueChange,
+    title = title,
+    textToValue = textToValue,
+    modifier = modifier,
+    enabled = enabled,
+    icon = icon,
+    summary = summary,
+    valueToText = valueToText,
+    alertDialogConfirmButton = alertDialogConfirmButton,
+    alertDialogDismissButton = alertDialogDismissButton,
+    textField = textField,
+)
 
 @Composable
 fun SliderPreference(
     value: Float,
     onValueChange: (Float) -> Unit,
-    sliderValue: Float,
-    onSliderValueChange: (Float) -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
-    valueSteps: Int = 0,
+    shapes: ListItemShapes = currentPreferenceShapes(),
     enabled: Boolean = true,
     icon: @Composable (() -> Unit)? = null,
     summary: @Composable (() -> Unit)? = null,
     valueText: @Composable (() -> Unit)? = null,
-) = PreferenceItemSurface {
-    BaseSliderPreference(
-        value = value,
-        onValueChange = onValueChange,
-        sliderValue = sliderValue,
-        onSliderValueChange = onSliderValueChange,
-        title = title,
-        modifier = modifier,
-        valueRange = valueRange,
-        valueSteps = valueSteps,
-        enabled = enabled,
-        icon = icon,
-        summary = summary,
-        valueText = valueText,
-    )
-}
+    sliderState: SliderState = rememberSliderState(value),
+    onSliderValueChange: (Float) -> Unit = { sliderState.value = it },
+) = BaseSliderPreference(
+    shapes = shapes,
+    value = value,
+    onValueChange = onValueChange,
+    title = title,
+    modifier = modifier,
+    enabled = enabled,
+    icon = icon,
+    summary = summary,
+    valueText = valueText,
+    sliderState = sliderState,
+    onSliderValueChange = onSliderValueChange,
+)

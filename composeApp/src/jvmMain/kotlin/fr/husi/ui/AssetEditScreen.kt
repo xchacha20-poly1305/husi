@@ -35,6 +35,7 @@ import fr.husi.compose.CapsuleTopBar
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.LinkOrContentTextField
 import fr.husi.compose.MaskedIcon
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.ProvidePreferenceLocals
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.TextButton
@@ -209,74 +210,80 @@ internal fun AssetEditScreen(
                         ),
                     contentPadding = contentPadding,
                 ) {
-                    preferenceGroup(key = "settings") {
-                        TextFieldPreference(
-                            value = uiState.name,
-                            onValueChange = { viewModel.setName(it) },
-                            title = { Text(stringResource(Res.string.route_asset_name)) },
-                            textToValue = { it },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.emoji_symbols,
-                                    color = IconMaskColors.IconCyan,
-                                )
-                            },
-                            summary = { Text(contentOrUnset(uiState.name)) },
-                            valueToText = { it },
-                            textField = { state, onOk ->
-                                ValidatedTextField(
-                                    state = state,
-                                    onOk = onOk,
-                                    validator = { name ->
-                                        viewModel.validate(name)?.let { repository.getStringOrRes(it) }
-                                    },
-                                )
-                            },
-                        )
-                        TextFieldPreference(
-                            value = uiState.link,
-                            onValueChange = { viewModel.setLink(it) },
-                            title = { Text(stringResource(Res.string.url)) },
-                            textToValue = { it },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.link,
-                                    color = IconMaskColors.IconLightBlue,
-                                )
-                            },
-                            summary = { Text(contentOrUnset(uiState.link)) },
-                            valueToText = { it },
-                            textField = { state, onOk ->
-                                LinkOrContentTextField(state, onOk)
-                            },
-                        )
-                        TextFieldPreference(
-                            value = uiState.autoUpdateDelay,
-                            onValueChange = { viewModel.setAutoUpdateDelay(it) },
-                            title = {
-                                Text(stringResource(Res.string.route_asset_auto_update_delay))
-                            },
-                            textToValue = { it.toIntOrNull() ?: 0 },
-                            icon = {
-                                MaskedIcon(
-                                    Res.drawable.timer,
-                                    color = IconMaskColors.IconLightOrange,
-                                )
-                            },
-                            summary = {
-                                Text(
-                                    if (uiState.autoUpdateDelay > 0) {
-                                        stringResource(Res.string.auto_update_on, uiState.autoUpdateDelay)
-                                    } else {
-                                        stringResource(Res.string.auto_update_off)
-                                    },
-                                )
-                            },
-                            valueToText = { it.toString() },
-                            textField = { state, onOk ->
-                                UIntegerTextField(state, onOk)
-                            },
-                        )
+                    preferenceGroup {
+                        item("name", PreferenceType.TEXT_FIELD) {
+                            TextFieldPreference(
+                                value = uiState.name,
+                                onValueChange = { viewModel.setName(it) },
+                                title = { Text(stringResource(Res.string.route_asset_name)) },
+                                textToValue = { it },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.emoji_symbols,
+                                        color = IconMaskColors.IconCyan,
+                                    )
+                                },
+                                summary = { Text(contentOrUnset(uiState.name)) },
+                                valueToText = { it },
+                                textField = { state, onOk ->
+                                    ValidatedTextField(
+                                        state = state,
+                                        onOk = onOk,
+                                        validator = { name ->
+                                            viewModel.validate(name)?.let { repository.getStringOrRes(it) }
+                                        },
+                                    )
+                                },
+                            )
+                        }
+                        item("link", PreferenceType.TEXT_FIELD) {
+                            TextFieldPreference(
+                                value = uiState.link,
+                                onValueChange = { viewModel.setLink(it) },
+                                title = { Text(stringResource(Res.string.url)) },
+                                textToValue = { it },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.link,
+                                        color = IconMaskColors.IconLightBlue,
+                                    )
+                                },
+                                summary = { Text(contentOrUnset(uiState.link)) },
+                                valueToText = { it },
+                                textField = { state, onOk ->
+                                    LinkOrContentTextField(state, onOk)
+                                },
+                            )
+                        }
+                        item("auto_update_delay", PreferenceType.TEXT_FIELD) {
+                            TextFieldPreference(
+                                value = uiState.autoUpdateDelay,
+                                onValueChange = { viewModel.setAutoUpdateDelay(it) },
+                                title = {
+                                    Text(stringResource(Res.string.route_asset_auto_update_delay))
+                                },
+                                textToValue = { it.toIntOrNull() ?: 0 },
+                                icon = {
+                                    MaskedIcon(
+                                        Res.drawable.timer,
+                                        color = IconMaskColors.IconLightOrange,
+                                    )
+                                },
+                                summary = {
+                                    Text(
+                                        if (uiState.autoUpdateDelay > 0) {
+                                            stringResource(Res.string.auto_update_on, uiState.autoUpdateDelay)
+                                        } else {
+                                            stringResource(Res.string.auto_update_off)
+                                        },
+                                    )
+                                },
+                                valueToText = { it.toString() },
+                                textField = { state, onOk ->
+                                    UIntegerTextField(state, onOk)
+                                },
+                            )
+                        }
                     }
 
                     item("bottom_padding") {

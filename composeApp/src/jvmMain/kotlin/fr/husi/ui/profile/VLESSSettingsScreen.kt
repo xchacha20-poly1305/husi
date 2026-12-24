@@ -7,6 +7,7 @@ import fr.husi.compose.ListPreference
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.MaskedIcon
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
@@ -60,70 +61,78 @@ private fun LazyListScope.vlessSettings(
 ) {
     headSettings(uiState, viewModel)
     preferenceGroup {
-        TextFieldPreference(
-            value = uiState.uuid,
-            onValueChange = { viewModel.setUUID(it) },
-            title = { Text(stringResource(Res.string.uuid)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.person, color = IconMaskColors.IconCyan)
-            },
-            summary = { Text(contentOrUnset(uiState.uuid)) },
-            valueToText = { it },
-        )
-        ListPreference(
-            value = uiState.flow,
-            onValueChange = { viewModel.setFlow(it) },
-            values = listOf("", "xtls-rprx-vision"),
-            title = { Text(stringResource(Res.string.xtls_flow)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.stream,
-                    color = IconMaskColors.IconLightBlue,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.flow)) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(it) },
-        )
-        TextFieldPreference(
-            value = uiState.encryption,
-            onValueChange = { viewModel.setEncryption(it) },
-            title = { Text(stringResource(Res.string.encryption)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    resource = Res.drawable.encrypted,
-                    color = IconMaskColors.IconCoral,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.encryption)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                MultilineTextField(state, onOk)
-            },
-        )
+        item("uuid", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.uuid,
+                onValueChange = { viewModel.setUUID(it) },
+                title = { Text(stringResource(Res.string.uuid)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.person, color = IconMaskColors.IconCyan)
+                },
+                summary = { Text(contentOrUnset(uiState.uuid)) },
+                valueToText = { it },
+            )
+        }
+        item("flow", PreferenceType.LIST) {
+            ListPreference(
+                value = uiState.flow,
+                onValueChange = { viewModel.setFlow(it) },
+                values = listOf("", "xtls-rprx-vision"),
+                title = { Text(stringResource(Res.string.xtls_flow)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.stream,
+                        color = IconMaskColors.IconLightBlue,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.flow)) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(it) },
+            )
+        }
+        item("encryption", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.encryption,
+                onValueChange = { viewModel.setEncryption(it) },
+                title = { Text(stringResource(Res.string.encryption)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        resource = Res.drawable.encrypted,
+                        color = IconMaskColors.IconCoral,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.encryption)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    MultilineTextField(state, onOk)
+                },
+            )
+        }
         fun packetEncodingName(packetEncoding: Int): StringOrRes = when (packetEncoding) {
             0 -> StringOrRes.Res(Res.string.not_set)
             1 -> StringOrRes.Direct("packetaddr")
             2 -> StringOrRes.Direct("XUDP")
             else -> error("impossible")
         }
-        ListPreference(
-            value = uiState.packetEncoding,
-            onValueChange = { viewModel.setPacketEncoding(it) },
-            values = intListN(3),
-            title = { Text(stringResource(Res.string.packet_encoding)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.outbox,
-                    color = IconMaskColors.IconLavender,
-                )
-            },
-            summary = { Text(stringOrRes(packetEncodingName(uiState.packetEncoding))) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(stringOrRes(packetEncodingName(it))) },
-        )
+        item("packet_encoding", PreferenceType.LIST) {
+            ListPreference(
+                value = uiState.packetEncoding,
+                onValueChange = { viewModel.setPacketEncoding(it) },
+                values = intListN(3),
+                title = { Text(stringResource(Res.string.packet_encoding)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.outbox,
+                        color = IconMaskColors.IconLavender,
+                    )
+                },
+                summary = { Text(stringOrRes(packetEncodingName(uiState.packetEncoding))) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(stringOrRes(packetEncodingName(it))) },
+            )
+        }
     }
 
     transportSettings(uiState, viewModel)

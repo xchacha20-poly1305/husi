@@ -20,6 +20,7 @@ import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.PasswordPreference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.UIntegerTextField
@@ -138,172 +139,192 @@ private fun LazyListScope.hysteriaSettings(
     uiState: HysteriaUiState,
     viewModel: HysteriaSettingsViewModel,
 ) {
-    preferenceGroup(key = "name") {
-        TextFieldPreference(
-            value = uiState.name,
-            onValueChange = { viewModel.setName(it) },
-            title = { Text(stringResource(Res.string.profile_name)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.emoji_symbols,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.name)) },
-            valueToText = { it },
-        )
-        ListPreference(
-            value = uiState.protocolVersion,
-            values = listOf(HysteriaBean.PROTOCOL_VERSION_1, HysteriaBean.PROTOCOL_VERSION_2),
-            onValueChange = { viewModel.setProtocolVersion(it) },
-            title = { Text(stringResource(Res.string.protocol_version)) },
-            icon = {
-                MaskedIcon(Res.drawable.update, color = IconMaskColors.IconCyan)
-            },
-            summary = { Text(uiState.protocolVersion.toString()) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-        )
+    preferenceGroup {
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.name,
+                onValueChange = { viewModel.setName(it) },
+                title = { Text(stringResource(Res.string.profile_name)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.emoji_symbols,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.name)) },
+                valueToText = { it },
+            )
+        }
+        item("protocol_version", PreferenceType.LIST) {
+            ListPreference(
+                value = uiState.protocolVersion,
+                values = listOf(HysteriaBean.PROTOCOL_VERSION_1, HysteriaBean.PROTOCOL_VERSION_2),
+                onValueChange = { viewModel.setProtocolVersion(it) },
+                title = { Text(stringResource(Res.string.protocol_version)) },
+                icon = {
+                    MaskedIcon(Res.drawable.update, color = IconMaskColors.IconCyan)
+                },
+                summary = { Text(uiState.protocolVersion.toString()) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+            )
+        }
     }
 
-    item("category_proxy") {
+    item("category_proxy", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.proxy_cat)) })
     }
-    preferenceGroup(key = "address") {
-        TextFieldPreference(
-            value = uiState.address,
-            onValueChange = { viewModel.setAddress(it) },
-            title = { Text(stringResource(Res.string.server_address)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.router, color = IconMaskColors.IconCyan)
-            },
-            summary = { Text(contentOrUnset(uiState.address)) },
-            valueToText = { it },
-        )
-        TextFieldPreference(
-            value = uiState.ports,
-            onValueChange = { viewModel.setPorts(it) },
-            title = { Text(stringResource(Res.string.server_port)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.directions_boat,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.ports)) },
-            valueToText = { it },
-        )
-        TextFieldPreference(
-            value = uiState.hopInterval,
-            onValueChange = { viewModel.setHopInterval(it) },
-            title = { Text(stringResource(Res.string.hop_interval)) },
-            textToValue = { it },
-            enabled = uiState.ports.toIntOrNull() == null,
-            icon = {
-                MaskedIcon(Res.drawable.timelapse, IconMaskColors.IconLightOrange)
-            },
-            summary = { Text(contentOrUnset(uiState.hopInterval)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                HopIntervalTextField(
-                    state = state,
-                    onOk = onOk,
-                    supportRange = uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_2,
-                )
-            },
-        )
-        if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_2) {
-            fun obfsTypeName(type: String): StringOrRes = when (type) {
-                HysteriaBean.OBFS_TYPE_NONE -> StringOrRes.Res(Res.string.disabled)
-                HysteriaBean.OBFS_TYPE_SALAMANDER -> StringOrRes.Direct("Salamander")
-                HysteriaBean.OBFS_TYPE_GECKO -> StringOrRes.Direct("Gecko")
-                else -> StringOrRes.Direct(type)
-            }
-            ListPreference(
-                value = uiState.obfsType,
-                values = listOf(
-                    HysteriaBean.OBFS_TYPE_NONE,
-                    HysteriaBean.OBFS_TYPE_SALAMANDER,
-                    HysteriaBean.OBFS_TYPE_GECKO,
-                ),
-                onValueChange = { viewModel.setObfsType(it) },
-                title = { Text(stringResource(Res.string.hysteria2_obfs_type)) },
+    preferenceGroup {
+        item("server_address", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.address,
+                onValueChange = { viewModel.setAddress(it) },
+                title = { Text(stringResource(Res.string.server_address)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.router, color = IconMaskColors.IconCyan)
+                },
+                summary = { Text(contentOrUnset(uiState.address)) },
+                valueToText = { it },
+            )
+        }
+        item("server_port", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.ports,
+                onValueChange = { viewModel.setPorts(it) },
+                title = { Text(stringResource(Res.string.server_port)) },
+                textToValue = { it },
                 icon = {
                     MaskedIcon(
-                        Res.drawable.type_specimen,
+                        Res.drawable.directions_boat,
                         color = IconMaskColors.IconCyan,
                     )
                 },
-                summary = { Text(stringOrRes(obfsTypeName(uiState.obfsType))) },
-                type = ListPreferenceType.DROPDOWN_MENU,
-                valueToText = { AnnotatedString(stringOrRes(obfsTypeName(it))) },
+                summary = { Text(contentOrUnset(uiState.ports)) },
+                valueToText = { it },
             )
-            if (uiState.obfsType == HysteriaBean.OBFS_TYPE_GECKO) {
-                TextFieldPreference(
-                    value = uiState.geckoMinPacketSize,
-                    onValueChange = { viewModel.setGeckoMinPacketSize(it) },
-                    title = { Text(stringResource(Res.string.hysteria2_gecko_min_packet_size)) },
-                    textToValue = { it.toIntOrNull() ?: 0 },
+        }
+        item("hop_interval", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.hopInterval,
+                onValueChange = { viewModel.setHopInterval(it) },
+                title = { Text(stringResource(Res.string.hop_interval)) },
+                textToValue = { it },
+                enabled = uiState.ports.toIntOrNull() == null,
+                icon = {
+                    MaskedIcon(Res.drawable.timelapse, IconMaskColors.IconLightOrange)
+                },
+                summary = { Text(contentOrUnset(uiState.hopInterval)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    HopIntervalTextField(
+                        state = state,
+                        onOk = onOk,
+                        supportRange = uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_2,
+                    )
+                },
+            )
+        }
+        if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_2) {
+            item("obfs_type", PreferenceType.LIST) {
+                fun obfsTypeName(type: String): StringOrRes = when (type) {
+                    HysteriaBean.OBFS_TYPE_NONE -> StringOrRes.Res(Res.string.disabled)
+                    HysteriaBean.OBFS_TYPE_SALAMANDER -> StringOrRes.Direct("Salamander")
+                    HysteriaBean.OBFS_TYPE_GECKO -> StringOrRes.Direct("Gecko")
+                    else -> StringOrRes.Direct(type)
+                }
+                ListPreference(
+                    value = uiState.obfsType,
+                    values = listOf(
+                        HysteriaBean.OBFS_TYPE_NONE,
+                        HysteriaBean.OBFS_TYPE_SALAMANDER,
+                        HysteriaBean.OBFS_TYPE_GECKO,
+                    ),
+                    onValueChange = { viewModel.setObfsType(it) },
+                    title = { Text(stringResource(Res.string.hysteria2_obfs_type)) },
                     icon = {
                         MaskedIcon(
-                            resource = Res.drawable.texture,
-                            color = IconMaskColors.IconWarmGray,
+                            Res.drawable.type_specimen,
+                            color = IconMaskColors.IconCyan,
                         )
                     },
-                    summary = { Text(contentOrUnset(uiState.geckoMinPacketSize)) },
-                    valueToText = { it.toString() },
-                    textField = { state, onOk ->
-                        UIntegerTextField(state, onOk)
-                    },
+                    summary = { Text(stringOrRes(obfsTypeName(uiState.obfsType))) },
+                    type = ListPreferenceType.DROPDOWN_MENU,
+                    valueToText = { AnnotatedString(stringOrRes(obfsTypeName(it))) },
                 )
-                TextFieldPreference(
-                    value = uiState.geckoMaxPacketSize,
-                    onValueChange = { viewModel.setGeckoMaxPacketSize(it) },
-                    title = { Text(stringResource(Res.string.hysteria2_gecko_max_packet_size)) },
-                    textToValue = { it.toIntOrNull() ?: 0 },
-                    icon = { Spacer(Modifier.size(24.dp)) },
-                    summary = { Text(contentOrUnset(uiState.geckoMaxPacketSize)) },
-                    valueToText = { it.toString() },
-                    textField = { state, onOk ->
-                        UIntegerTextField(state, onOk)
-                    },
-                )
+            }
+            if (uiState.obfsType == HysteriaBean.OBFS_TYPE_GECKO) {
+                item("gecko_min_packet_size", PreferenceType.TEXT_FIELD) {
+                    TextFieldPreference(
+                        value = uiState.geckoMinPacketSize,
+                        onValueChange = { viewModel.setGeckoMinPacketSize(it) },
+                        title = { Text(stringResource(Res.string.hysteria2_gecko_min_packet_size)) },
+                        textToValue = { it.toIntOrNull() ?: 0 },
+                        icon = {
+                            MaskedIcon(
+                                resource = Res.drawable.texture,
+                                color = IconMaskColors.IconWarmGray,
+                            )
+                        },
+                        summary = { Text(contentOrUnset(uiState.geckoMinPacketSize)) },
+                        valueToText = { it.toString() },
+                        textField = { state, onOk ->
+                            UIntegerTextField(state, onOk)
+                        },
+                    )
+                }
+                item("gecko_max_packet_size", PreferenceType.TEXT_FIELD) {
+                    TextFieldPreference(
+                        value = uiState.geckoMaxPacketSize,
+                        onValueChange = { viewModel.setGeckoMaxPacketSize(it) },
+                        title = { Text(stringResource(Res.string.hysteria2_gecko_max_packet_size)) },
+                        textToValue = { it.toIntOrNull() ?: 0 },
+                        icon = { Spacer(Modifier.size(24.dp)) },
+                        summary = { Text(contentOrUnset(uiState.geckoMaxPacketSize)) },
+                        valueToText = { it.toString() },
+                        textField = { state, onOk ->
+                            UIntegerTextField(state, onOk)
+                        },
+                    )
+                }
             }
         }
-        PasswordPreference(
-            value = uiState.obfsPassword,
-            onValueChange = { viewModel.setObfsPassword(it) },
-            title = { Text(stringResource(Res.string.hysteria_obfs)) },
-            enabled = uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_1
-                    || uiState.obfsType != HysteriaBean.OBFS_TYPE_NONE,
-            icon = {
-                MaskedIcon(Res.drawable.texture, color = IconMaskColors.IconCyan)
-            },
-        )
-        if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_1) {
-            fun authTypeName(type: Int): StringOrRes = when (type) {
-                HysteriaBean.TYPE_NONE -> StringOrRes.Res(Res.string.disabled)
-                HysteriaBean.TYPE_STRING -> StringOrRes.Direct("STRING")
-                HysteriaBean.TYPE_BASE64 -> StringOrRes.Direct("BASE64")
-                else -> error("impossible")
-            }
-            ListPreference(
-                value = uiState.authType,
-                values = intListN(3),
-                onValueChange = { viewModel.setAuthType(it) },
-                title = { Text(stringResource(Res.string.hysteria_auth_type)) },
+        item("obfs_password", PreferenceType.TEXT_FIELD) {
+            PasswordPreference(
+                value = uiState.obfsPassword,
+                onValueChange = { viewModel.setObfsPassword(it) },
+                title = { Text(stringResource(Res.string.hysteria_obfs)) },
+                enabled = uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_1
+                        || uiState.obfsType != HysteriaBean.OBFS_TYPE_NONE,
                 icon = {
-                    MaskedIcon(
-                        Res.drawable.compare_arrows,
-                        color = IconMaskColors.IconCyan,
-                    )
+                    MaskedIcon(Res.drawable.texture, color = IconMaskColors.IconCyan)
                 },
-                summary = { Text(stringOrRes(authTypeName(uiState.authType))) },
-                type = ListPreferenceType.DROPDOWN_MENU,
-                valueToText = { AnnotatedString(stringOrRes(authTypeName(it))) },
             )
+        }
+        if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_1) {
+            item("auth_type", PreferenceType.LIST) {
+                fun authTypeName(type: Int): StringOrRes = when (type) {
+                    HysteriaBean.TYPE_NONE -> StringOrRes.Res(Res.string.disabled)
+                    HysteriaBean.TYPE_STRING -> StringOrRes.Direct("STRING")
+                    HysteriaBean.TYPE_BASE64 -> StringOrRes.Direct("BASE64")
+                    else -> error("impossible")
+                }
+                ListPreference(
+                    value = uiState.authType,
+                    values = intListN(3),
+                    onValueChange = { viewModel.setAuthType(it) },
+                    title = { Text(stringResource(Res.string.hysteria_auth_type)) },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.compare_arrows,
+                            color = IconMaskColors.IconCyan,
+                        )
+                    },
+                    summary = { Text(stringOrRes(authTypeName(uiState.authType))) },
+                    type = ListPreferenceType.DROPDOWN_MENU,
+                    valueToText = { AnnotatedString(stringOrRes(authTypeName(it))) },
+                )
+            }
         }
         if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_1 &&
             uiState.authType != HysteriaBean.TYPE_NONE ||
@@ -314,415 +335,463 @@ private fun LazyListScope.hysteriaSettings(
             } else {
                 Res.string.hysteria_auth_payload
             }
-            PasswordPreference(
-                value = uiState.authPayload,
-                onValueChange = { viewModel.setAuthPayload(it) },
-                title = { Text(stringResource(titleRes)) },
-            )
-        }
-        if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_1) {
-            val protocolNames = remember {
-                listOf(
-                    "UDP",
-                    "FakeTCP (Root Required)",
-                    "WeChat Video",
+            item("auth_payload", PreferenceType.TEXT_FIELD) {
+                PasswordPreference(
+                    value = uiState.authPayload,
+                    onValueChange = { viewModel.setAuthPayload(it) },
+                    title = { Text(stringResource(titleRes)) },
                 )
             }
-            ListPreference(
-                value = uiState.protocol,
-                values = intListN(3),
-                onValueChange = { viewModel.setProtocol(it) },
-                title = { Text(stringResource(Res.string.protocol)) },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.layers,
-                        color = IconMaskColors.IconLightGreen,
-                    )
-                },
-                summary = { Text(protocolNames[uiState.protocol]) },
-                type = ListPreferenceType.DROPDOWN_MENU,
-                valueToText = { AnnotatedString(protocolNames[it]) },
-            )
         }
-        TextFieldPreference(
-            value = uiState.sni,
-            onValueChange = { viewModel.setSni(it) },
-            title = { Text(stringResource(Res.string.sni)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.copyright, color = IconMaskColors.IconCyan)
-            },
-            summary = { Text(contentOrUnset(uiState.sni)) },
-            valueToText = { it },
-        )
         if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_1) {
-            TextFieldPreference(
-                value = uiState.alpn,
-                onValueChange = { viewModel.setAlpn(it) },
-                title = { Text(stringResource(Res.string.alpn)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(Res.drawable.toc, color = IconMaskColors.IconLightBlue)
-                },
-                summary = { Text(contentOrUnset(uiState.alpn)) },
-                valueToText = { it },
-                textField = { state, onOk ->
-                    MultilineTextField(state, onOk)
-                },
-            )
-        }
-        TextFieldPreference(
-            value = uiState.certificates,
-            onValueChange = { viewModel.setCertificates(it) },
-            title = { Text(stringResource(Res.string.certificates)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.vpn_key,
-                    color = IconMaskColors.IconLightOrange,
-                    shape = IconMaskShapes.credential(),
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.certificates)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                MultilineTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.certificateSha256,
-            onValueChange = { viewModel.setCertificateSha256(it) },
-            title = { Text(stringResource(Res.string.certificate_sha256)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.encrypted,
-                    color = IconMaskColors.IconLightGreen,
-                    shape = IconMaskShapes.credential(),
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.certificateSha256)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                MultilineTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.certPublicKeySha256,
-            onValueChange = { viewModel.setCertPublicKeySha256(it) },
-            title = { Text(stringResource(Res.string.cert_public_key_sha256)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.wb_sunny, IconMaskColors.IconLightYellow)
-            },
-            summary = { Text(contentOrUnset(uiState.certPublicKeySha256)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                MultilineTextField(state, onOk)
-            },
-        )
-        SwitchPreference(
-            value = uiState.allowInsecure,
-            onValueChange = { viewModel.setAllowInsecure(it) },
-            title = { Text(stringResource(Res.string.allow_insecure)) },
-            summary = { Text(stringResource(Res.string.allow_insecure_sum)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.enhanced_encryption,
-                    color = IconMaskColors.IconCoral,
-                    shape = IconMaskShapes.risk(),
-                )
-            },
-        )
-        SwitchPreference(
-            value = uiState.disableSNI,
-            onValueChange = { viewModel.setDisableSNI(it) },
-            title = { Text(stringResource(Res.string.tuic_disable_sni)) },
-            icon = {
-                MaskedIcon(Res.drawable.block, IconMaskColors.IconWarmGray)
-            },
-        )
-    }
-    item("category_quic") {
-        PreferenceCategory(text = { Text(stringResource(Res.string.quic)) })
-    }
-    preferenceGroup(key = "stream_receive_window") {
-        TextFieldPreference(
-            value = uiState.streamReceiveWindow,
-            onValueChange = { viewModel.setStreamReceiveWindow(it) },
-            title = { Text(stringResource(Res.string.quic_stream_receive_window)) },
-            textToValue = { it.toIntOrNull() ?: 0 },
-            enabled = uiState.disableChromeParrot,
-            icon = {
-                MaskedIcon(Res.drawable.texture, IconMaskColors.IconWarmGray)
-            },
-            summary = {
-                val text = if (uiState.streamReceiveWindow == 0) {
-                    stringResource(Res.string.not_set)
-                } else {
-                    uiState.streamReceiveWindow.toString()
-                }
-                Text(text)
-            },
-            valueToText = { it.toString() },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.connectionReceiveWindow,
-            onValueChange = { viewModel.setConnectionReceiveWindow(it) },
-            title = { Text(stringResource(Res.string.quic_connection_receive_window)) },
-            textToValue = { it.toIntOrNull() ?: 0 },
-            enabled = uiState.disableChromeParrot,
-            icon = {
-                MaskedIcon(Res.drawable.transform, IconMaskColors.IconWarmGray)
-            },
-            summary = {
-                val text = if (uiState.connectionReceiveWindow == 0) {
-                    stringResource(Res.string.not_set)
-                } else {
-                    uiState.connectionReceiveWindow.toString()
-                }
-                Text(text)
-            },
-            valueToText = { it.toString() },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
-        SwitchPreference(
-            value = uiState.disableMtuDiscovery,
-            onValueChange = { viewModel.setDisableMtuDiscovery(it) },
-            title = { Text(stringResource(Res.string.quic_disable_path_mtu_discovery)) },
-            icon = {
-                MaskedIcon(
-                    resource = Res.drawable.multiple_stop,
-                    color = IconMaskColors.IconLightYellow,
-                    shape = IconMaskShapes.route(),
-                )
-            },
-        )
-        if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_2) {
-            SwitchPreference(
-                value = uiState.disableChromeParrot,
-                onValueChange = { viewModel.setDisableChromeParrot(it) },
-                title = { Text(stringResource(Res.string.hysteria2_disable_chrome_parrot)) },
-                summary = { Text(stringResource(Res.string.hysteria2_disable_chrome_parrot_sum)) },
-                icon = {
-                    MaskedIcon(Res.drawable.domino_mask, IconMaskColors.IconWarmGray)
-                },
-            )
-        }
-        TextFieldPreference(
-            value = uiState.idleTimeout,
-            onValueChange = { viewModel.setIdleTimeout(it) },
-            title = { Text(stringResource(Res.string.quic_idle_timeout)) },
-            textToValue = { it },
-            enabled = uiState.disableChromeParrot,
-            icon = {
-                MaskedIcon(Res.drawable.timelapse, IconMaskColors.IconWarmGray)
-            },
-            summary = { Text(contentOrUnset(uiState.idleTimeout)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                DurationTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.keepAlivePeriod,
-            onValueChange = { viewModel.setKeepAlivePeriod(it) },
-            title = { Text(stringResource(Res.string.quic_keep_alive_period)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.timelapse, IconMaskColors.IconWarmGray)
-            },
-            summary = { Text(contentOrUnset(uiState.keepAlivePeriod)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                DurationTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.maxConcurrentStreams,
-            onValueChange = { viewModel.setMaxConcurrentStreams(it) },
-            title = { Text(stringResource(Res.string.quic_max_concurrent_streams)) },
-            textToValue = { it.toIntOrNull() ?: 0 },
-            enabled = uiState.disableChromeParrot,
-            icon = {
-                MaskedIcon(Res.drawable.transform, IconMaskColors.IconWarmGray)
-            },
-            summary = {
-                val text = if (uiState.maxConcurrentStreams == 0) {
-                    stringResource(Res.string.not_set)
-                } else {
-                    uiState.maxConcurrentStreams.toString()
-                }
-                Text(text)
-            },
-            valueToText = { it.toString() },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.initialPacketSize,
-            onValueChange = { viewModel.setInitialPacketSize(it) },
-            title = { Text(stringResource(Res.string.quic_initial_packet_size)) },
-            textToValue = { it.toIntOrNull() ?: 0 },
-            enabled = uiState.disableChromeParrot,
-            icon = {
-                MaskedIcon(Res.drawable.texture, IconMaskColors.IconWarmGray)
-            },
-            summary = {
-                val text = if (uiState.initialPacketSize == 0) {
-                    stringResource(Res.string.not_set)
-                } else {
-                    uiState.initialPacketSize.toString()
-                }
-                Text(text)
-            },
-            valueToText = { it.toString() },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
-    }
-
-    if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_2) {
-        item("category_mtls") {
-            PreferenceCategory(text = { Text(stringResource(Res.string.mutual_tls)) })
-        }
-        preferenceGroup(key = "mtls_cert") {
-            TextFieldPreference(
-                value = uiState.clientCert,
-                onValueChange = { viewModel.setClientCert(it) },
-                title = { Text(stringResource(Res.string.client_certificate)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(
-                        Res.drawable.lock,
-                        color = IconMaskColors.IconCyan,
-                        shape = IconMaskShapes.credential(),
+            item("protocol", PreferenceType.LIST) {
+                val protocolNames = remember {
+                    listOf(
+                        "UDP",
+                        "FakeTCP (Root Required)",
+                        "WeChat Video",
                     )
-                },
-                summary = { Text(contentOrUnset(uiState.clientCert)) },
-                valueToText = { it },
-                textField = { state, onOk ->
-                    MultilineTextField(state, onOk)
-                },
-            )
+                }
+                ListPreference(
+                    value = uiState.protocol,
+                    values = intListN(3),
+                    onValueChange = { viewModel.setProtocol(it) },
+                    title = { Text(stringResource(Res.string.protocol)) },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.layers,
+                            color = IconMaskColors.IconLightGreen,
+                        )
+                    },
+                    summary = { Text(protocolNames[uiState.protocol]) },
+                    type = ListPreferenceType.DROPDOWN_MENU,
+                    valueToText = { AnnotatedString(protocolNames[it]) },
+                )
+            }
+        }
+        item("sni", PreferenceType.TEXT_FIELD) {
             TextFieldPreference(
-                value = uiState.clientKey,
-                onValueChange = { viewModel.setClientKey(it) },
-                title = { Text(stringResource(Res.string.client_key)) },
+                value = uiState.sni,
+                onValueChange = { viewModel.setSni(it) },
+                title = { Text(stringResource(Res.string.sni)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.copyright, color = IconMaskColors.IconCyan)
+                },
+                summary = { Text(contentOrUnset(uiState.sni)) },
+                valueToText = { it },
+            )
+        }
+        if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_1) {
+            item("alpn", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.alpn,
+                    onValueChange = { viewModel.setAlpn(it) },
+                    title = { Text(stringResource(Res.string.alpn)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(Res.drawable.toc, color = IconMaskColors.IconLightBlue)
+                    },
+                    summary = { Text(contentOrUnset(uiState.alpn)) },
+                    valueToText = { it },
+                    textField = { state, onOk ->
+                        MultilineTextField(state, onOk)
+                    },
+                )
+            }
+        }
+        item("certificates", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.certificates,
+                onValueChange = { viewModel.setCertificates(it) },
+                title = { Text(stringResource(Res.string.certificates)) },
                 textToValue = { it },
                 icon = {
                     MaskedIcon(
                         Res.drawable.vpn_key,
-                        color = IconMaskColors.IconCyan,
+                        color = IconMaskColors.IconLightOrange,
                         shape = IconMaskShapes.credential(),
                     )
                 },
-                summary = { Text(contentOrUnset(uiState.clientKey)) },
+                summary = { Text(contentOrUnset(uiState.certificates)) },
                 valueToText = { it },
                 textField = { state, onOk ->
                     MultilineTextField(state, onOk)
                 },
             )
-            val hysteriaCongestionControls = remember {
-                listOf(
-                    HysteriaBean.CONGESTION_CONTROL_BBR,
-                    HysteriaBean.CONGESTION_CONTROL_RENO,
-                )
-            }
-
-            fun congestionControlName(control: String): String = when (control) {
-                HysteriaBean.CONGESTION_CONTROL_BBR -> "BBR"
-                HysteriaBean.CONGESTION_CONTROL_RENO -> "Reno"
-                else -> error("impossible")
-            }
-            ListPreference(
-                value = uiState.congestionControl,
-                values = hysteriaCongestionControls,
-                onValueChange = { viewModel.setCongestionControl(it) },
-                title = { Text(stringResource(Res.string.tuic_congestion_controller)) },
+        }
+        item("certificate_sha256", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.certificateSha256,
+                onValueChange = { viewModel.setCertificateSha256(it) },
+                title = { Text(stringResource(Res.string.certificate_sha256)) },
+                textToValue = { it },
                 icon = {
                     MaskedIcon(
-                        resource = Res.drawable.compare_arrows,
+                        Res.drawable.encrypted,
                         color = IconMaskColors.IconLightGreen,
+                        shape = IconMaskShapes.credential(),
                     )
                 },
-                summary = { Text(congestionControlName(uiState.congestionControl)) },
-                type = ListPreferenceType.DROPDOWN_MENU,
-                valueToText = { AnnotatedString(congestionControlName(it)) },
+                summary = { Text(contentOrUnset(uiState.certificateSha256)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    MultilineTextField(state, onOk)
+                },
             )
+        }
+        item("cert_public_key_sha256", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.certPublicKeySha256,
+                onValueChange = { viewModel.setCertPublicKeySha256(it) },
+                title = { Text(stringResource(Res.string.cert_public_key_sha256)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.wb_sunny, IconMaskColors.IconLightYellow)
+                },
+                summary = { Text(contentOrUnset(uiState.certPublicKeySha256)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    MultilineTextField(state, onOk)
+                },
+            )
+        }
+        item("allow_insecure", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.allowInsecure,
+                onValueChange = { viewModel.setAllowInsecure(it) },
+                title = { Text(stringResource(Res.string.allow_insecure)) },
+                summary = { Text(stringResource(Res.string.allow_insecure_sum)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.enhanced_encryption,
+                        color = IconMaskColors.IconCoral,
+                        shape = IconMaskShapes.risk(),
+                    )
+                },
+            )
+        }
+        item("disable_sni", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.disableSNI,
+                onValueChange = { viewModel.setDisableSNI(it) },
+                title = { Text(stringResource(Res.string.tuic_disable_sni)) },
+                icon = {
+                    MaskedIcon(Res.drawable.block, IconMaskColors.IconWarmGray)
+                },
+            )
+        }
+    }
+    item("category_quic", PreferenceType.CATEGORY) {
+        PreferenceCategory(text = { Text(stringResource(Res.string.quic)) })
+    }
+    preferenceGroup {
+        item("stream_receive_window", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.streamReceiveWindow,
+                onValueChange = { viewModel.setStreamReceiveWindow(it) },
+                title = { Text(stringResource(Res.string.quic_stream_receive_window)) },
+                textToValue = { it.toIntOrNull() ?: 0 },
+                enabled = uiState.disableChromeParrot,
+                icon = {
+                    MaskedIcon(Res.drawable.texture, IconMaskColors.IconWarmGray)
+                },
+                summary = {
+                    val text = if (uiState.streamReceiveWindow == 0) {
+                        stringResource(Res.string.not_set)
+                    } else {
+                        uiState.streamReceiveWindow.toString()
+                    }
+                    Text(text)
+                },
+                valueToText = { it.toString() },
+                textField = { state, onOk ->
+                    UIntegerTextField(state, onOk)
+                },
+            )
+        }
+        item("connection_receive_window", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.connectionReceiveWindow,
+                onValueChange = { viewModel.setConnectionReceiveWindow(it) },
+                title = { Text(stringResource(Res.string.quic_connection_receive_window)) },
+                textToValue = { it.toIntOrNull() ?: 0 },
+                enabled = uiState.disableChromeParrot,
+                icon = {
+                    MaskedIcon(Res.drawable.transform, IconMaskColors.IconWarmGray)
+                },
+                summary = {
+                    val text = if (uiState.connectionReceiveWindow == 0) {
+                        stringResource(Res.string.not_set)
+                    } else {
+                        uiState.connectionReceiveWindow.toString()
+                    }
+                    Text(text)
+                },
+                valueToText = { it.toString() },
+                textField = { state, onOk ->
+                    UIntegerTextField(state, onOk)
+                },
+            )
+        }
+        item("disable_mtu_discovery", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.disableMtuDiscovery,
+                onValueChange = { viewModel.setDisableMtuDiscovery(it) },
+                title = { Text(stringResource(Res.string.quic_disable_path_mtu_discovery)) },
+                icon = {
+                    MaskedIcon(
+                        resource = Res.drawable.multiple_stop,
+                        color = IconMaskColors.IconLightYellow,
+                        shape = IconMaskShapes.route(),
+                    )
+                },
+            )
+        }
+        if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_2) {
+            item("disable_chrome_parrot", PreferenceType.SWITCH) {
+                SwitchPreference(
+                    value = uiState.disableChromeParrot,
+                    onValueChange = { viewModel.setDisableChromeParrot(it) },
+                    title = { Text(stringResource(Res.string.hysteria2_disable_chrome_parrot)) },
+                    summary = { Text(stringResource(Res.string.hysteria2_disable_chrome_parrot_sum)) },
+                    icon = {
+                        MaskedIcon(Res.drawable.domino_mask, IconMaskColors.IconWarmGray)
+                    },
+                )
+            }
+        }
+        item("idle_timeout", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.idleTimeout,
+                onValueChange = { viewModel.setIdleTimeout(it) },
+                title = { Text(stringResource(Res.string.quic_idle_timeout)) },
+                textToValue = { it },
+                enabled = uiState.disableChromeParrot,
+                icon = {
+                    MaskedIcon(Res.drawable.timelapse, IconMaskColors.IconWarmGray)
+                },
+                summary = { Text(contentOrUnset(uiState.idleTimeout)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    DurationTextField(state, onOk)
+                },
+            )
+        }
+        item("keep_alive_period", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.keepAlivePeriod,
+                onValueChange = { viewModel.setKeepAlivePeriod(it) },
+                title = { Text(stringResource(Res.string.quic_keep_alive_period)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.timelapse, IconMaskColors.IconWarmGray)
+                },
+                summary = { Text(contentOrUnset(uiState.keepAlivePeriod)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    DurationTextField(state, onOk)
+                },
+            )
+        }
+        item("max_concurrent_streams", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.maxConcurrentStreams,
+                onValueChange = { viewModel.setMaxConcurrentStreams(it) },
+                title = { Text(stringResource(Res.string.quic_max_concurrent_streams)) },
+                textToValue = { it.toIntOrNull() ?: 0 },
+                enabled = uiState.disableChromeParrot,
+                icon = {
+                    MaskedIcon(Res.drawable.transform, IconMaskColors.IconWarmGray)
+                },
+                summary = {
+                    val text = if (uiState.maxConcurrentStreams == 0) {
+                        stringResource(Res.string.not_set)
+                    } else {
+                        uiState.maxConcurrentStreams.toString()
+                    }
+                    Text(text)
+                },
+                valueToText = { it.toString() },
+                textField = { state, onOk ->
+                    UIntegerTextField(state, onOk)
+                },
+            )
+        }
+        item("initial_packet_size", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.initialPacketSize,
+                onValueChange = { viewModel.setInitialPacketSize(it) },
+                title = { Text(stringResource(Res.string.quic_initial_packet_size)) },
+                textToValue = { it.toIntOrNull() ?: 0 },
+                enabled = uiState.disableChromeParrot,
+                icon = {
+                    MaskedIcon(Res.drawable.texture, IconMaskColors.IconWarmGray)
+                },
+                summary = {
+                    val text = if (uiState.initialPacketSize == 0) {
+                        stringResource(Res.string.not_set)
+                    } else {
+                        uiState.initialPacketSize.toString()
+                    }
+                    Text(text)
+                },
+                valueToText = { it.toString() },
+                textField = { state, onOk ->
+                    UIntegerTextField(state, onOk)
+                },
+            )
+        }
+    }
 
-            if (uiState.congestionControl == HysteriaBean.CONGESTION_CONTROL_BBR) {
-                fun bbrProfileName(profile: Int): StringResource = when (profile) {
-                    HysteriaBean.BBR_PROFILE_CONSERVATIVE -> Res.string.hysteria_bbr_profile_conservative
-                    HysteriaBean.BBR_PROFILE_STANDARD -> Res.string.standard
-                    HysteriaBean.BBR_PROFILE_AGGRESSIVE -> Res.string.hysteria_bbr_profile_aggressive
+    if (uiState.protocolVersion == HysteriaBean.PROTOCOL_VERSION_2) {
+        item("category_mtls", PreferenceType.CATEGORY) {
+            PreferenceCategory(text = { Text(stringResource(Res.string.mutual_tls)) })
+        }
+        preferenceGroup {
+            item("client_cert", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.clientCert,
+                    onValueChange = { viewModel.setClientCert(it) },
+                    title = { Text(stringResource(Res.string.client_certificate)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.lock,
+                            color = IconMaskColors.IconCyan,
+                            shape = IconMaskShapes.credential(),
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.clientCert)) },
+                    valueToText = { it },
+                    textField = { state, onOk ->
+                        MultilineTextField(state, onOk)
+                    },
+                )
+            }
+            item("client_key", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.clientKey,
+                    onValueChange = { viewModel.setClientKey(it) },
+                    title = { Text(stringResource(Res.string.client_key)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            Res.drawable.vpn_key,
+                            color = IconMaskColors.IconCyan,
+                            shape = IconMaskShapes.credential(),
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.clientKey)) },
+                    valueToText = { it },
+                    textField = { state, onOk ->
+                        MultilineTextField(state, onOk)
+                    },
+                )
+            }
+            item("congestion_control", PreferenceType.LIST) {
+                val hysteriaCongestionControls = remember {
+                    listOf(
+                        HysteriaBean.CONGESTION_CONTROL_BBR,
+                        HysteriaBean.CONGESTION_CONTROL_RENO,
+                    )
+                }
+
+                fun congestionControlName(control: String): String = when (control) {
+                    HysteriaBean.CONGESTION_CONTROL_BBR -> "BBR"
+                    HysteriaBean.CONGESTION_CONTROL_RENO -> "Reno"
                     else -> error("impossible")
                 }
                 ListPreference(
-                    value = uiState.bbrProfile,
-                    values = intListN(3),
-                    onValueChange = { viewModel.setBBRProfile(it) },
-                    title = { Text(stringResource(Res.string.hysteria_bbr_profile)) },
+                    value = uiState.congestionControl,
+                    values = hysteriaCongestionControls,
+                    onValueChange = { viewModel.setCongestionControl(it) },
+                    title = { Text(stringResource(Res.string.tuic_congestion_controller)) },
                     icon = {
                         MaskedIcon(
-                            resource = Res.drawable.transform,
-                            color = IconMaskColors.IconLavender,
+                            resource = Res.drawable.compare_arrows,
+                            color = IconMaskColors.IconLightGreen,
                         )
                     },
-                    summary = { Text(stringResource(bbrProfileName(uiState.bbrProfile))) },
+                    summary = { Text(congestionControlName(uiState.congestionControl)) },
                     type = ListPreferenceType.DROPDOWN_MENU,
-                    valueToText = { AnnotatedString(stringResource(bbrProfileName(it))) },
+                    valueToText = { AnnotatedString(congestionControlName(it)) },
                 )
+            }
+
+            if (uiState.congestionControl == HysteriaBean.CONGESTION_CONTROL_BBR) {
+                item("bbr_profile", PreferenceType.LIST) {
+                    fun bbrProfileName(profile: Int): StringResource = when (profile) {
+                        HysteriaBean.BBR_PROFILE_CONSERVATIVE -> Res.string.hysteria_bbr_profile_conservative
+                        HysteriaBean.BBR_PROFILE_STANDARD -> Res.string.standard
+                        HysteriaBean.BBR_PROFILE_AGGRESSIVE -> Res.string.hysteria_bbr_profile_aggressive
+                        else -> error("impossible")
+                    }
+                    ListPreference(
+                        value = uiState.bbrProfile,
+                        values = intListN(3),
+                        onValueChange = { viewModel.setBBRProfile(it) },
+                        title = { Text(stringResource(Res.string.hysteria_bbr_profile)) },
+                        icon = {
+                            MaskedIcon(
+                                resource = Res.drawable.transform,
+                                color = IconMaskColors.IconLavender,
+                            )
+                        },
+                        summary = { Text(stringResource(bbrProfileName(uiState.bbrProfile))) },
+                        type = ListPreferenceType.DROPDOWN_MENU,
+                        valueToText = { AnnotatedString(stringResource(bbrProfileName(it))) },
+                    )
+                }
             }
         }
     }
 
-    item("category_ech") {
+    item("category_ech", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.ech)) })
     }
-    preferenceGroup(key = "ech") {
-        SwitchPreference(
-            value = uiState.ech,
-            onValueChange = { viewModel.setEch(it) },
-            title = { Text(stringResource(Res.string.enable)) },
-            icon = {
-                MaskedIcon(Res.drawable.security, IconMaskColors.IconCoral, IconMaskShapes.risk())
-            },
-        )
-        TextFieldPreference(
-            value = uiState.echConfig,
-            onValueChange = { viewModel.setEchConfig(it) },
-            title = { Text(stringResource(Res.string.ech_config)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.nfc, IconMaskColors.IconCyan, IconMaskShapes.credential())
-            },
-            enabled = uiState.ech,
-            summary = { Text(contentOrUnset(uiState.echConfig)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                MultilineTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.echQueryServerName,
-            onValueChange = { viewModel.setEchQueryServerName(it) },
-            title = { Text(stringResource(Res.string.ech_query_server_name)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.search, color = IconMaskColors.IconCyan)
-            },
-            enabled = uiState.ech,
-            summary = { Text(contentOrUnset(uiState.echQueryServerName)) },
-            valueToText = { it },
-        )
+    preferenceGroup {
+        item("ech", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.ech,
+                onValueChange = { viewModel.setEch(it) },
+                title = { Text(stringResource(Res.string.enable)) },
+                icon = {
+                    MaskedIcon(Res.drawable.security, IconMaskColors.IconCoral, IconMaskShapes.risk())
+                },
+            )
+        }
+        item("ech_config", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.echConfig,
+                onValueChange = { viewModel.setEchConfig(it) },
+                title = { Text(stringResource(Res.string.ech_config)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.nfc, IconMaskColors.IconCyan, IconMaskShapes.credential())
+                },
+                enabled = uiState.ech,
+                summary = { Text(contentOrUnset(uiState.echConfig)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    MultilineTextField(state, onOk)
+                },
+            )
+        }
+        item("ech_query_server_name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.echQueryServerName,
+                onValueChange = { viewModel.setEchQueryServerName(it) },
+                title = { Text(stringResource(Res.string.ech_query_server_name)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.search, color = IconMaskColors.IconCyan)
+                },
+                enabled = uiState.ech,
+                summary = { Text(contentOrUnset(uiState.echQueryServerName)) },
+                valueToText = { it },
+            )
+        }
     }
 }
 

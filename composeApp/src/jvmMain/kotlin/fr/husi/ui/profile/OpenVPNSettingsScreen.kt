@@ -11,6 +11,7 @@ import fr.husi.compose.MultilineTextField
 import fr.husi.compose.OrderedMultiselectPreference
 import fr.husi.compose.PasswordPreference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.UIntegerTextField
@@ -131,254 +132,300 @@ private fun LazyListScope.openVPNSettings(
     )
 
     preferenceGroup {
-        TextFieldPreference(
-            value = state.name,
-            onValueChange = viewModel::setName,
-            title = { Text(stringResource(Res.string.profile_name)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.name)) },
-            icon = { MaskedIcon(Res.drawable.emoji_symbols, IconMaskColors.IconCyan) },
-        )
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.name,
+                onValueChange = viewModel::setName,
+                title = { Text(stringResource(Res.string.profile_name)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.name)) },
+                icon = { MaskedIcon(Res.drawable.emoji_symbols, IconMaskColors.IconCyan) },
+            )
+        }
     }
-    item("category_proxy") { PreferenceCategory(text = { Text(stringResource(Res.string.proxy_cat)) }) }
+    item("category_proxy", PreferenceType.CATEGORY) { PreferenceCategory(text = { Text(stringResource(Res.string.proxy_cat)) }) }
     preferenceGroup {
-        TextFieldPreference(
-            value = state.address,
-            onValueChange = viewModel::setAddress,
-            title = { Text(stringResource(Res.string.server_address)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.address)) },
-            icon = { MaskedIcon(Res.drawable.router, IconMaskColors.IconLightBlue) },
-        )
-        TextFieldPreference(
-            value = state.port,
-            onValueChange = viewModel::setPort,
-            title = { Text(stringResource(Res.string.server_port)) },
-            textToValue = { it.toIntOrNull() ?: 1194 },
-            valueToText = Int::toString,
-            summary = { Text(contentOrUnset(state.port)) },
-            textField = { fieldState, ok ->
-                UIntegerTextField(fieldState, ok)
-            },
-            icon = { MaskedIcon(Res.drawable.directions_boat, IconMaskColors.IconLightOrange) },
-        )
-        ListPreference(
-            value = state.network,
-            onValueChange = viewModel::setNetwork,
-            values = networks,
-            title = { Text(stringResource(Res.string.network)) },
-            summary = { Text(state.network) },
-            icon = { MaskedIcon(Res.drawable.wifi, IconMaskColors.IconLavender) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(it) },
-        )
-        TextFieldPreference(
-            value = state.username,
-            onValueChange = viewModel::setUsername,
-            title = { Text(stringResource(Res.string.username)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.username)) },
-            icon = { MaskedIcon(Res.drawable.person, IconMaskColors.IconLightGreen) },
-        )
-        PasswordPreference(
-            value = state.password,
-            onValueChange = viewModel::setPassword,
-            title = { Text(stringResource(Res.string.password)) },
-        )
-        TextFieldPreference(
-            value = state.certificate,
-            onValueChange = viewModel::setCertificate,
-            title = { Text(stringResource(Res.string.certificates)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.certificate)) },
-            textField = { fieldState, ok ->
-                MultilineTextField(fieldState, ok)
-            },
-            icon = { MaskedIcon(Res.drawable.enhanced_encryption, IconMaskColors.IconLightBlue) },
-        )
-        TextFieldPreference(
-            value = state.clientCertificate,
-            onValueChange = viewModel::setClientCertificate,
-            title = { Text(stringResource(Res.string.client_certificate)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.clientCertificate)) },
-            textField = { fieldState, ok ->
-                MultilineTextField(fieldState, ok)
-            },
-            icon = { MaskedIcon(Res.drawable.fingerprint, IconMaskColors.IconLavender, IconMaskShapes.credential()) },
-        )
-        TextFieldPreference(
-            value = state.clientKey,
-            onValueChange = viewModel::setClientKey,
-            title = { Text(stringResource(Res.string.client_key)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.clientKey)) },
-            textField = { fieldState, ok ->
-                MultilineTextField(fieldState, ok)
-            },
-            icon = { MaskedIcon(Res.drawable.vpn_key, IconMaskColors.IconCoral, IconMaskShapes.credential()) },
-        )
-        OrderedMultiselectPreference(
-            selected = dataCiphers,
-            values = supportedDataCiphers,
-            onValueChange = { viewModel.setDataCiphers(it.joinToString("\n")) },
-            title = { Text(stringResource(Res.string.openvpn_data_ciphers)) },
-            summary = { Text(contentOrUnset(state.dataCiphers)) },
-            icon = { MaskedIcon(Res.drawable.lock, IconMaskColors.IconLightYellow) },
-            valueToText = { it },
-        )
-        TextFieldPreference(
-            value = state.cipher,
-            onValueChange = viewModel::setCipher,
-            title = { Text(stringResource(Res.string.cipher)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.cipher)) },
-            icon = { MaskedIcon(Res.drawable.lock, IconMaskColors.IconLightYellow) },
-        )
-        ListPreference(
-            value = state.auth,
-            onValueChange = viewModel::setAuth,
-            values = authentications,
-            title = { Text(stringResource(Res.string.openvpn_auth)) },
-            summary = { Text(state.auth.ifBlank { stringResource(Res.string.auto) }) },
-            icon = { MaskedIcon(Res.drawable.security, IconMaskColors.IconLightPink) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(it.ifBlank { stringResource(Res.string.auto) }) },
-        )
-        ListPreference(
-            value = state.compression,
-            onValueChange = viewModel::setCompression,
-            values = compressions,
-            title = { Text(stringResource(Res.string.openvpn_compression)) },
-            summary = { Text(state.compression.ifBlank { stringResource(Res.string.auto) }) },
-            icon = { MaskedIcon(Res.drawable.layers, IconMaskColors.IconWarmGray) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(it.ifBlank { stringResource(Res.string.auto) }) },
-        )
-        TextFieldPreference(
-            value = state.mtu,
-            onValueChange = viewModel::setMtu,
-            title = { Text(stringResource(Res.string.mtu)) },
-            textToValue = { it.toIntOrNull() ?: 1500 },
-            valueToText = Int::toString,
-            summary = { Text(state.mtu.toString()) },
-            textField = { fieldState, ok ->
-                UIntegerTextField(fieldState, ok)
-            },
-            icon = { MaskedIcon(Res.drawable.directions_boat, IconMaskColors.IconLightOrange) },
-        )
-        SwitchPreference(
-            value = state.redirectGateway,
-            onValueChange = viewModel::setRedirectGateway,
-            title = { Text(stringResource(Res.string.openvpn_redirect_gateway)) },
-            icon = { MaskedIcon(Res.drawable.route, IconMaskColors.IconLightBlue) },
-        )
-    }
-    item("category_tls") { PreferenceCategory(text = { Text(stringResource(Res.string.security_settings)) }) }
-    preferenceGroup {
-        TextFieldPreference(
-            value = state.serverName,
-            onValueChange = viewModel::setServerName,
-            title = { Text(stringResource(Res.string.sni)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.serverName)) },
-            icon = { MaskedIcon(Res.drawable.dns, IconMaskColors.IconLightBlue) },
-        )
-        ListPreference(
-            value = state.serverNameType,
-            onValueChange = viewModel::setServerNameType,
-            values = serverNameTypes,
-            title = { Text(stringResource(Res.string.openvpn_server_name_type)) },
-            summary = {
-                Text(state.serverNameType.ifBlank { stringResource(Res.string.auto) })
-            },
-            icon = { MaskedIcon(Res.drawable.dns, IconMaskColors.IconLavender) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = {
-                AnnotatedString(it.ifBlank { stringResource(Res.string.auto) })
-            },
-        )
-        TextFieldPreference(
-            value = state.peerFingerprint,
-            onValueChange = viewModel::setPeerFingerprint,
-            title = { Text(stringResource(Res.string.tls_peer_fingerprint)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.peerFingerprint)) },
-            icon = { MaskedIcon(Res.drawable.fingerprint, IconMaskColors.IconLightYellow) },
-        )
-        TextFieldPreference(
-            value = state.remoteCertificateKU,
-            onValueChange = viewModel::setRemoteCertificateKU,
-            title = { Text(stringResource(Res.string.openvpn_remote_certificate_ku)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.remoteCertificateKU)) },
-            icon = { MaskedIcon(Res.drawable.security, IconMaskColors.IconLightOrange) },
-        )
-        ListPreference(
-            value = state.remoteCertificateEKU,
-            onValueChange = viewModel::setRemoteCertificateEKU,
-            values = remoteCertificateEKUs,
-            title = { Text(stringResource(Res.string.openvpn_remote_certificate_eku)) },
-            summary = {
-                Text(state.remoteCertificateEKU.ifBlank { stringResource(Res.string.auto) })
-            },
-            icon = { MaskedIcon(Res.drawable.enhanced_encryption, IconMaskColors.IconLightPink) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = {
-                AnnotatedString(it.ifBlank { stringResource(Res.string.auto) })
-            },
-        )
-        ListPreference(
-            value = state.controlWrapType,
-            onValueChange = viewModel::setControlWrapType,
-            values = controlWrapTypes,
-            title = { Text(stringResource(Res.string.openvpn_control_wrap_type)) },
-            summary = {
-                Text(state.controlWrapType.ifBlank { stringResource(Res.string.auto) })
-            },
-            icon = { MaskedIcon(Res.drawable.layers, IconMaskColors.IconLavender) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = {
-                AnnotatedString(it.ifBlank { stringResource(Res.string.auto) })
-            },
-        )
-        TextFieldPreference(
-            value = state.controlWrapKey,
-            onValueChange = viewModel::setControlWrapKey,
-            title = { Text(stringResource(Res.string.openvpn_control_wrap_key)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.controlWrapKey)) },
-            textField = { fieldState, ok ->
-                MultilineTextField(fieldState, ok)
-            },
-            icon = { MaskedIcon(Res.drawable.vpn_key, IconMaskColors.IconCoral, IconMaskShapes.credential()) },
-        )
-        if (state.controlWrapType == "tls_auth") {
-            ListPreference(
-                value = state.controlWrapDirection,
-                onValueChange = viewModel::setControlWrapDirection,
-                values = controlWrapDirections,
-                title = { Text(stringResource(Res.string.openvpn_control_wrap_direction)) },
-                summary = {
-                    Text(state.controlWrapDirection.ifBlank { stringResource(Res.string.auto) })
+        item("server_address", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.address,
+                onValueChange = viewModel::setAddress,
+                title = { Text(stringResource(Res.string.server_address)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.address)) },
+                icon = { MaskedIcon(Res.drawable.router, IconMaskColors.IconLightBlue) },
+            )
+        }
+        item("server_port", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.port,
+                onValueChange = viewModel::setPort,
+                title = { Text(stringResource(Res.string.server_port)) },
+                textToValue = { it.toIntOrNull() ?: 1194 },
+                valueToText = Int::toString,
+                summary = { Text(contentOrUnset(state.port)) },
+                textField = { fieldState, ok ->
+                    UIntegerTextField(fieldState, ok)
                 },
-                icon = { MaskedIcon(Res.drawable.compare_arrows, IconMaskColors.IconLightGreen) },
+                icon = { MaskedIcon(Res.drawable.directions_boat, IconMaskColors.IconLightOrange) },
+            )
+        }
+        item("network", PreferenceType.LIST) {
+            ListPreference(
+                value = state.network,
+                onValueChange = viewModel::setNetwork,
+                values = networks,
+                title = { Text(stringResource(Res.string.network)) },
+                summary = { Text(state.network) },
+                icon = { MaskedIcon(Res.drawable.wifi, IconMaskColors.IconLavender) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(it) },
+            )
+        }
+        item("username", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.username,
+                onValueChange = viewModel::setUsername,
+                title = { Text(stringResource(Res.string.username)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.username)) },
+                icon = { MaskedIcon(Res.drawable.person, IconMaskColors.IconLightGreen) },
+            )
+        }
+        item("password", PreferenceType.TEXT_FIELD) {
+            PasswordPreference(
+                value = state.password,
+                onValueChange = viewModel::setPassword,
+                title = { Text(stringResource(Res.string.password)) },
+            )
+        }
+        item("certificate", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.certificate,
+                onValueChange = viewModel::setCertificate,
+                title = { Text(stringResource(Res.string.certificates)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.certificate)) },
+                textField = { fieldState, ok ->
+                    MultilineTextField(fieldState, ok)
+                },
+                icon = { MaskedIcon(Res.drawable.enhanced_encryption, IconMaskColors.IconLightBlue) },
+            )
+        }
+        item("client_certificate", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.clientCertificate,
+                onValueChange = viewModel::setClientCertificate,
+                title = { Text(stringResource(Res.string.client_certificate)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.clientCertificate)) },
+                textField = { fieldState, ok ->
+                    MultilineTextField(fieldState, ok)
+                },
+                icon = { MaskedIcon(Res.drawable.fingerprint, IconMaskColors.IconLavender, IconMaskShapes.credential()) },
+            )
+        }
+        item("client_key", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.clientKey,
+                onValueChange = viewModel::setClientKey,
+                title = { Text(stringResource(Res.string.client_key)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.clientKey)) },
+                textField = { fieldState, ok ->
+                    MultilineTextField(fieldState, ok)
+                },
+                icon = { MaskedIcon(Res.drawable.vpn_key, IconMaskColors.IconCoral, IconMaskShapes.credential()) },
+            )
+        }
+        item("data_ciphers", PreferenceType.PREFERENCE) {
+            OrderedMultiselectPreference(
+                selected = dataCiphers,
+                values = supportedDataCiphers,
+                onValueChange = { viewModel.setDataCiphers(it.joinToString("\n")) },
+                title = { Text(stringResource(Res.string.openvpn_data_ciphers)) },
+                summary = { Text(contentOrUnset(state.dataCiphers)) },
+                icon = { MaskedIcon(Res.drawable.lock, IconMaskColors.IconLightYellow) },
+                valueToText = { it },
+            )
+        }
+        item("cipher", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.cipher,
+                onValueChange = viewModel::setCipher,
+                title = { Text(stringResource(Res.string.cipher)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.cipher)) },
+                icon = { MaskedIcon(Res.drawable.lock, IconMaskColors.IconLightYellow) },
+            )
+        }
+        item("auth", PreferenceType.LIST) {
+            ListPreference(
+                value = state.auth,
+                onValueChange = viewModel::setAuth,
+                values = authentications,
+                title = { Text(stringResource(Res.string.openvpn_auth)) },
+                summary = { Text(state.auth.ifBlank { stringResource(Res.string.auto) }) },
+                icon = { MaskedIcon(Res.drawable.security, IconMaskColors.IconLightPink) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(it.ifBlank { stringResource(Res.string.auto) }) },
+            )
+        }
+        item("compression", PreferenceType.LIST) {
+            ListPreference(
+                value = state.compression,
+                onValueChange = viewModel::setCompression,
+                values = compressions,
+                title = { Text(stringResource(Res.string.openvpn_compression)) },
+                summary = { Text(state.compression.ifBlank { stringResource(Res.string.auto) }) },
+                icon = { MaskedIcon(Res.drawable.layers, IconMaskColors.IconWarmGray) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(it.ifBlank { stringResource(Res.string.auto) }) },
+            )
+        }
+        item("mtu", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.mtu,
+                onValueChange = viewModel::setMtu,
+                title = { Text(stringResource(Res.string.mtu)) },
+                textToValue = { it.toIntOrNull() ?: 1500 },
+                valueToText = Int::toString,
+                summary = { Text(state.mtu.toString()) },
+                textField = { fieldState, ok ->
+                    UIntegerTextField(fieldState, ok)
+                },
+                icon = { MaskedIcon(Res.drawable.directions_boat, IconMaskColors.IconLightOrange) },
+            )
+        }
+        item("redirect_gateway", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = state.redirectGateway,
+                onValueChange = viewModel::setRedirectGateway,
+                title = { Text(stringResource(Res.string.openvpn_redirect_gateway)) },
+                icon = { MaskedIcon(Res.drawable.route, IconMaskColors.IconLightBlue) },
+            )
+        }
+    }
+    item("category_tls", PreferenceType.CATEGORY) { PreferenceCategory(text = { Text(stringResource(Res.string.security_settings)) }) }
+    preferenceGroup {
+        item("server_name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.serverName,
+                onValueChange = viewModel::setServerName,
+                title = { Text(stringResource(Res.string.sni)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.serverName)) },
+                icon = { MaskedIcon(Res.drawable.dns, IconMaskColors.IconLightBlue) },
+            )
+        }
+        item("server_name_type", PreferenceType.LIST) {
+            ListPreference(
+                value = state.serverNameType,
+                onValueChange = viewModel::setServerNameType,
+                values = serverNameTypes,
+                title = { Text(stringResource(Res.string.openvpn_server_name_type)) },
+                summary = {
+                    Text(state.serverNameType.ifBlank { stringResource(Res.string.auto) })
+                },
+                icon = { MaskedIcon(Res.drawable.dns, IconMaskColors.IconLavender) },
                 type = ListPreferenceType.DROPDOWN_MENU,
                 valueToText = {
                     AnnotatedString(it.ifBlank { stringResource(Res.string.auto) })
                 },
             )
+        }
+        item("peer_fingerprint", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.peerFingerprint,
+                onValueChange = viewModel::setPeerFingerprint,
+                title = { Text(stringResource(Res.string.tls_peer_fingerprint)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.peerFingerprint)) },
+                icon = { MaskedIcon(Res.drawable.fingerprint, IconMaskColors.IconLightYellow) },
+            )
+        }
+        item("remote_certificate_ku", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.remoteCertificateKU,
+                onValueChange = viewModel::setRemoteCertificateKU,
+                title = { Text(stringResource(Res.string.openvpn_remote_certificate_ku)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.remoteCertificateKU)) },
+                icon = { MaskedIcon(Res.drawable.security, IconMaskColors.IconLightOrange) },
+            )
+        }
+        item("remote_certificate_eku", PreferenceType.LIST) {
+            ListPreference(
+                value = state.remoteCertificateEKU,
+                onValueChange = viewModel::setRemoteCertificateEKU,
+                values = remoteCertificateEKUs,
+                title = { Text(stringResource(Res.string.openvpn_remote_certificate_eku)) },
+                summary = {
+                    Text(state.remoteCertificateEKU.ifBlank { stringResource(Res.string.auto) })
+                },
+                icon = { MaskedIcon(Res.drawable.enhanced_encryption, IconMaskColors.IconLightPink) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = {
+                    AnnotatedString(it.ifBlank { stringResource(Res.string.auto) })
+                },
+            )
+        }
+        item("control_wrap_type", PreferenceType.LIST) {
+            ListPreference(
+                value = state.controlWrapType,
+                onValueChange = viewModel::setControlWrapType,
+                values = controlWrapTypes,
+                title = { Text(stringResource(Res.string.openvpn_control_wrap_type)) },
+                summary = {
+                    Text(state.controlWrapType.ifBlank { stringResource(Res.string.auto) })
+                },
+                icon = { MaskedIcon(Res.drawable.layers, IconMaskColors.IconLavender) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = {
+                    AnnotatedString(it.ifBlank { stringResource(Res.string.auto) })
+                },
+            )
+        }
+        item("control_wrap_key", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.controlWrapKey,
+                onValueChange = viewModel::setControlWrapKey,
+                title = { Text(stringResource(Res.string.openvpn_control_wrap_key)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.controlWrapKey)) },
+                textField = { fieldState, ok ->
+                    MultilineTextField(fieldState, ok)
+                },
+                icon = { MaskedIcon(Res.drawable.vpn_key, IconMaskColors.IconCoral, IconMaskShapes.credential()) },
+            )
+        }
+        if (state.controlWrapType == "tls_auth") {
+            item("control_wrap_direction", PreferenceType.LIST) {
+                ListPreference(
+                    value = state.controlWrapDirection,
+                    onValueChange = viewModel::setControlWrapDirection,
+                    values = controlWrapDirections,
+                    title = { Text(stringResource(Res.string.openvpn_control_wrap_direction)) },
+                    summary = {
+                        Text(state.controlWrapDirection.ifBlank { stringResource(Res.string.auto) })
+                    },
+                    icon = { MaskedIcon(Res.drawable.compare_arrows, IconMaskColors.IconLightGreen) },
+                    type = ListPreferenceType.DROPDOWN_MENU,
+                    valueToText = {
+                        AnnotatedString(it.ifBlank { stringResource(Res.string.auto) })
+                    },
+                )
+            }
         }
     }
 }

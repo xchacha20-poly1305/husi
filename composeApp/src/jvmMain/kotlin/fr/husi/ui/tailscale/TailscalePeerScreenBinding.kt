@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.preferenceGroup
 import fr.husi.tailscale.TaildropSendManager
 import fr.husi.tailscale.TaildropSource
@@ -139,13 +140,15 @@ fun TailscalePeerScreen(
                 session.endpointTag == endpointTag && session.peerName == peer?.displayName
             }
             if (peerSessions.isNotEmpty()) {
-                preferenceGroup(key = "send-sessions") {
+                preferenceGroup {
                     for (session in peerSessions) {
-                        TaildropSendSessionRow(
-                            session = session,
-                            onCancel = { sendManager.cancel(session.id) },
-                            onDismiss = { sendManager.dismiss(session.id) },
-                        )
+                        item("send_session:${session.id}", PreferenceType.PREFERENCE) {
+                            TaildropSendSessionRow(
+                                session = session,
+                                onCancel = { sendManager.cancel(session.id) },
+                                onDismiss = { sendManager.dismiss(session.id) },
+                            )
+                        }
                     }
                 }
             }

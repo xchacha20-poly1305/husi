@@ -17,6 +17,7 @@ import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.PasswordPreference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.UIntegerTextField
@@ -95,252 +96,286 @@ private fun LazyListScope.naiveSettings(
 ) {
     val protos = listOf("https", "quic")
 
-    preferenceGroup(key = "name") {
-        TextFieldPreference(
-            value = uiState.name,
-            onValueChange = { viewModel.setName(it) },
-            title = { Text(stringResource(Res.string.profile_name)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.emoji_symbols,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.name)) },
-            valueToText = { it },
-        )
+    preferenceGroup {
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.name,
+                onValueChange = { viewModel.setName(it) },
+                title = { Text(stringResource(Res.string.profile_name)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.emoji_symbols,
+                        color = IconMaskColors.IconCyan,
+                    )
+                },
+                summary = { Text(contentOrUnset(uiState.name)) },
+                valueToText = { it },
+            )
+        }
     }
 
-    item("category_proxy") {
+    item("category_proxy", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.proxy_cat)) })
     }
-    preferenceGroup(key = "address") {
-        TextFieldPreference(
-            value = uiState.address,
-            onValueChange = { viewModel.setAddress(it) },
-            title = { Text(stringResource(Res.string.server_address)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.router, color = IconMaskColors.IconCyan)
-            },
-            summary = { Text(contentOrUnset(uiState.address)) },
-            valueToText = { it },
-        )
-        TextFieldPreference(
-            value = uiState.port,
-            onValueChange = { viewModel.setPort(it) },
-            title = { Text(stringResource(Res.string.server_port)) },
-            textToValue = { it.toIntOrNull() ?: 443 },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.directions_boat,
-                    color = IconMaskColors.IconCyan,
-                )
-            },
-            summary = { Text(contentOrUnset(uiState.port)) },
-            valueToText = { it.toString() },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.username,
-            onValueChange = { viewModel.setUsername(it) },
-            title = { Text(stringResource(Res.string.username_opt)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.person, color = IconMaskColors.IconCyan)
-            },
-            summary = { Text(contentOrUnset(uiState.username)) },
-            valueToText = { it },
-        )
-        PasswordPreference(
-            value = uiState.password,
-            onValueChange = { viewModel.setPassword(it) },
-            title = { Text(stringResource(Res.string.password_opt)) },
-        )
-        ListPreference(
-            value = uiState.proto,
-            values = protos,
-            onValueChange = { viewModel.setProto(it) },
-            title = { Text(stringResource(Res.string.protocol)) },
-            icon = {
-                MaskedIcon(Res.drawable.https, IconMaskColors.IconLightGreen)
-            },
-            summary = { Text(contentOrUnset(uiState.proto)) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(it) },
-        )
-        ListPreference(
-            value = uiState.quicCongestionControl,
-            values = congestionControlsWithEmpty,
-            onValueChange = { viewModel.setQuicCongestionControl(it) },
-            title = { Text(stringResource(Res.string.tuic_congestion_controller)) },
-            enabled = uiState.proto == "quic",
-            icon = {
-                MaskedIcon(Res.drawable.traffic, IconMaskColors.IconLavender)
-            },
-            summary = { Text(contentOrUnset(uiState.quicCongestionControl)) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(it) },
-        )
-        TextFieldPreference(
-            value = uiState.sni,
-            onValueChange = { viewModel.setSni(it) },
-            title = { Text(stringResource(Res.string.sni)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.copyright, color = IconMaskColors.IconCyan)
-            },
-            summary = { Text(contentOrUnset(uiState.sni)) },
-            valueToText = { it },
-        )
-        TextFieldPreference(
-            value = uiState.extraHeaders,
-            onValueChange = { viewModel.setExtraHeaders(it) },
-            title = { Text(stringResource(Res.string.extra_headers)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.code, IconMaskColors.IconLightYellow)
-            },
-            summary = { Text(contentOrUnset(uiState.extraHeaders)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                HostTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.insecureConcurrency,
-            onValueChange = { viewModel.setInsecureConcurrency(it) },
-            title = { Text(stringResource(Res.string.naive_insecure_concurrency)) },
-            textToValue = { it.toIntOrNull() ?: 0 },
-            icon = {
-                MaskedIcon(Res.drawable.speed, IconMaskColors.IconCoral, IconMaskShapes.risk())
-            },
-            summary = {
-                val text = if (uiState.insecureConcurrency == 0) {
-                    stringResource(Res.string.not_set)
-                } else {
-                    uiState.insecureConcurrency.toString()
-                }
-                Text(text)
-            },
-            textField = { state, onOk ->
-                Column {
-                    Text(
-                        text = stringResource(Res.string.naive_insecure_concurrency_summary),
-                        modifier = Modifier.padding(16.dp),
+    preferenceGroup {
+        item("server_address", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.address,
+                onValueChange = { viewModel.setAddress(it) },
+                title = { Text(stringResource(Res.string.server_address)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.router, color = IconMaskColors.IconCyan)
+                },
+                summary = { Text(contentOrUnset(uiState.address)) },
+                valueToText = { it },
+            )
+        }
+        item("server_port", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.port,
+                onValueChange = { viewModel.setPort(it) },
+                title = { Text(stringResource(Res.string.server_port)) },
+                textToValue = { it.toIntOrNull() ?: 443 },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.directions_boat,
+                        color = IconMaskColors.IconCyan,
                     )
-
+                },
+                summary = { Text(contentOrUnset(uiState.port)) },
+                valueToText = { it.toString() },
+                textField = { state, onOk ->
                     UIntegerTextField(state, onOk)
-                }
-            },
-        )
-        TextFieldPreference(
-            value = uiState.tunnelTimeout,
-            onValueChange = { viewModel.setTunnelTimeout(it) },
-            title = { Text(stringResource(Res.string.naive_tunnel_timeout)) },
-            textToValue = { it.toIntOrNull() ?: 0 },
-            icon = {
-                MaskedIcon(Res.drawable.timelapse, IconMaskColors.IconWarmGray)
-            },
-            summary = {
-                val text = if (uiState.tunnelTimeout == 0) {
-                    stringResource(Res.string.not_set)
-                } else {
-                    uiState.tunnelTimeout.toString()
-                }
-                Text(text)
-            },
-            valueToText = { it.toString() },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.idleTimeout,
-            onValueChange = { viewModel.setIdleTimeout(it) },
-            title = { Text(stringResource(Res.string.naive_idle_timeout)) },
-            textToValue = { it.toIntOrNull() ?: 0 },
-            icon = {
-                MaskedIcon(Res.drawable.timelapse, IconMaskColors.IconWarmGray)
-            },
-            summary = {
-                val text = if (uiState.idleTimeout == 0) {
-                    stringResource(Res.string.not_set)
-                } else {
-                    uiState.idleTimeout.toString()
-                }
-                Text(text)
-            },
-            valueToText = { it.toString() },
-            textField = { state, onOk ->
-                UIntegerTextField(state, onOk)
-            },
-        )
+                },
+            )
+        }
+        item("username", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.username,
+                onValueChange = { viewModel.setUsername(it) },
+                title = { Text(stringResource(Res.string.username_opt)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.person, color = IconMaskColors.IconCyan)
+                },
+                summary = { Text(contentOrUnset(uiState.username)) },
+                valueToText = { it },
+            )
+        }
+        item("password", PreferenceType.TEXT_FIELD) {
+            PasswordPreference(
+                value = uiState.password,
+                onValueChange = { viewModel.setPassword(it) },
+                title = { Text(stringResource(Res.string.password_opt)) },
+            )
+        }
+        item("protocol", PreferenceType.LIST) {
+            ListPreference(
+                value = uiState.proto,
+                values = protos,
+                onValueChange = { viewModel.setProto(it) },
+                title = { Text(stringResource(Res.string.protocol)) },
+                icon = {
+                    MaskedIcon(Res.drawable.https, IconMaskColors.IconLightGreen)
+                },
+                summary = { Text(contentOrUnset(uiState.proto)) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(it) },
+            )
+        }
+        item("quic_congestion_control", PreferenceType.LIST) {
+            ListPreference(
+                value = uiState.quicCongestionControl,
+                values = congestionControlsWithEmpty,
+                onValueChange = { viewModel.setQuicCongestionControl(it) },
+                title = { Text(stringResource(Res.string.tuic_congestion_controller)) },
+                enabled = uiState.proto == "quic",
+                icon = {
+                    MaskedIcon(Res.drawable.traffic, IconMaskColors.IconLavender)
+                },
+                summary = { Text(contentOrUnset(uiState.quicCongestionControl)) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(it) },
+            )
+        }
+        item("sni", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.sni,
+                onValueChange = { viewModel.setSni(it) },
+                title = { Text(stringResource(Res.string.sni)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.copyright, color = IconMaskColors.IconCyan)
+                },
+                summary = { Text(contentOrUnset(uiState.sni)) },
+                valueToText = { it },
+            )
+        }
+        item("extra_headers", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.extraHeaders,
+                onValueChange = { viewModel.setExtraHeaders(it) },
+                title = { Text(stringResource(Res.string.extra_headers)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.code, IconMaskColors.IconLightYellow)
+                },
+                summary = { Text(contentOrUnset(uiState.extraHeaders)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    HostTextField(state, onOk)
+                },
+            )
+        }
+        item("insecure_concurrency", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.insecureConcurrency,
+                onValueChange = { viewModel.setInsecureConcurrency(it) },
+                title = { Text(stringResource(Res.string.naive_insecure_concurrency)) },
+                textToValue = { it.toIntOrNull() ?: 0 },
+                icon = {
+                    MaskedIcon(Res.drawable.speed, IconMaskColors.IconCoral, IconMaskShapes.risk())
+                },
+                summary = {
+                    val text = if (uiState.insecureConcurrency == 0) {
+                        stringResource(Res.string.not_set)
+                    } else {
+                        uiState.insecureConcurrency.toString()
+                    }
+                    Text(text)
+                },
+                textField = { state, onOk ->
+                    Column {
+                        Text(
+                            text = stringResource(Res.string.naive_insecure_concurrency_summary),
+                            modifier = Modifier.padding(16.dp),
+                        )
+
+                        UIntegerTextField(state, onOk)
+                    }
+                },
+            )
+        }
+        item("tunnel_timeout", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.tunnelTimeout,
+                onValueChange = { viewModel.setTunnelTimeout(it) },
+                title = { Text(stringResource(Res.string.naive_tunnel_timeout)) },
+                textToValue = { it.toIntOrNull() ?: 0 },
+                icon = {
+                    MaskedIcon(Res.drawable.timelapse, IconMaskColors.IconWarmGray)
+                },
+                summary = {
+                    val text = if (uiState.tunnelTimeout == 0) {
+                        stringResource(Res.string.not_set)
+                    } else {
+                        uiState.tunnelTimeout.toString()
+                    }
+                    Text(text)
+                },
+                valueToText = { it.toString() },
+                textField = { state, onOk ->
+                    UIntegerTextField(state, onOk)
+                },
+            )
+        }
+        item("idle_timeout", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.idleTimeout,
+                onValueChange = { viewModel.setIdleTimeout(it) },
+                title = { Text(stringResource(Res.string.naive_idle_timeout)) },
+                textToValue = { it.toIntOrNull() ?: 0 },
+                icon = {
+                    MaskedIcon(Res.drawable.timelapse, IconMaskColors.IconWarmGray)
+                },
+                summary = {
+                    val text = if (uiState.idleTimeout == 0) {
+                        stringResource(Res.string.not_set)
+                    } else {
+                        uiState.idleTimeout.toString()
+                    }
+                    Text(text)
+                },
+                valueToText = { it.toString() },
+                textField = { state, onOk ->
+                    UIntegerTextField(state, onOk)
+                },
+            )
+        }
     }
 
-    item("category_experimental") {
+    item("category_experimental", PreferenceType.CATEGORY) {
         PreferenceCategory(
             text = { Text(stringResource(Res.string.experimental_settings)) },
         )
     }
-    preferenceGroup(key = "udp_over_tcp") {
-        SwitchPreference(
-            value = uiState.udpOverTcp,
-            onValueChange = { viewModel.setUdpOverTcp(it) },
-            title = { Text(stringResource(Res.string.udp_over_tcp)) },
-            icon = { Spacer(Modifier.size(24.dp)) },
-        )
-        SwitchPreference(
-            value = uiState.noPostQuantum,
-            onValueChange = { viewModel.setNoPostQuantum(it) },
-            title = { Text(stringResource(Res.string.disable_post_quantum)) },
-            icon = {
-                MaskedIcon(Res.drawable.grain, IconMaskColors.IconWarmGray)
-            },
-        )
+    preferenceGroup {
+        item("udp_over_tcp", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.udpOverTcp,
+                onValueChange = { viewModel.setUdpOverTcp(it) },
+                title = { Text(stringResource(Res.string.udp_over_tcp)) },
+                icon = { Spacer(Modifier.size(24.dp)) },
+            )
+        }
+        item("disable_post_quantum", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.noPostQuantum,
+                onValueChange = { viewModel.setNoPostQuantum(it) },
+                title = { Text(stringResource(Res.string.disable_post_quantum)) },
+                icon = {
+                    MaskedIcon(Res.drawable.grain, IconMaskColors.IconWarmGray)
+                },
+            )
+        }
     }
 
-    item("category_ech") {
+    item("category_ech", PreferenceType.CATEGORY) {
         PreferenceCategory(text = { Text(stringResource(Res.string.ech)) })
     }
-    preferenceGroup(key = "ech") {
-        SwitchPreference(
-            value = uiState.enableEch,
-            onValueChange = { viewModel.setEnableEch(it) },
-            title = { Text(stringResource(Res.string.enable)) },
-            icon = {
-                MaskedIcon(Res.drawable.security, IconMaskColors.IconCoral, IconMaskShapes.risk())
-            },
-        )
-        TextFieldPreference(
-            value = uiState.echConfig,
-            onValueChange = { viewModel.setEchConfig(it) },
-            title = { Text(stringResource(Res.string.ech_config)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.nfc, IconMaskColors.IconCyan, IconMaskShapes.credential())
-            },
-            enabled = uiState.enableEch,
-            summary = { Text(contentOrUnset(uiState.echConfig)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                MultilineTextField(state, onOk)
-            },
-        )
-        TextFieldPreference(
-            value = uiState.echQueryServerName,
-            onValueChange = { viewModel.setEchQueryServerName(it) },
-            title = { Text(stringResource(Res.string.ech_query_server_name)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.search, IconMaskColors.IconLightPink)
-            },
-            enabled = uiState.enableEch,
-            summary = { Text(contentOrUnset(uiState.echQueryServerName)) },
-            valueToText = { it },
-        )
+    preferenceGroup {
+        item("ech", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = uiState.enableEch,
+                onValueChange = { viewModel.setEnableEch(it) },
+                title = { Text(stringResource(Res.string.enable)) },
+                icon = {
+                    MaskedIcon(Res.drawable.security, IconMaskColors.IconCoral, IconMaskShapes.risk())
+                },
+            )
+        }
+        item("ech_config", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.echConfig,
+                onValueChange = { viewModel.setEchConfig(it) },
+                title = { Text(stringResource(Res.string.ech_config)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.nfc, IconMaskColors.IconCyan, IconMaskShapes.credential())
+                },
+                enabled = uiState.enableEch,
+                summary = { Text(contentOrUnset(uiState.echConfig)) },
+                valueToText = { it },
+                textField = { state, onOk ->
+                    MultilineTextField(state, onOk)
+                },
+            )
+        }
+        item("ech_query_server_name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.echQueryServerName,
+                onValueChange = { viewModel.setEchQueryServerName(it) },
+                title = { Text(stringResource(Res.string.ech_query_server_name)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.search, IconMaskColors.IconLightPink)
+                },
+                enabled = uiState.enableEch,
+                summary = { Text(contentOrUnset(uiState.echQueryServerName)) },
+                valueToText = { it },
+            )
+        }
     }
 }

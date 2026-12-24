@@ -7,6 +7,7 @@ import fr.husi.compose.IconMaskColors
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.PasswordPreference
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.material3.Text
@@ -64,107 +65,123 @@ private fun LazyListScope.httpSettings(
 ) {
     headSettings(uiState, viewModel)
     preferenceGroup {
-        TextFieldPreference(
-            value = uiState.username,
-            onValueChange = { viewModel.setUsername(it) },
-            title = { Text(stringResource(Res.string.username_opt)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.person, color = IconMaskColors.IconCyan)
-            },
-            summary = { Text(contentOrUnset(uiState.username)) },
-            valueToText = { it },
-        )
-        PasswordPreference(
-            value = uiState.password,
-            onValueChange = { viewModel.setPassword(it) },
-            title = { Text(stringResource(Res.string.password_opt)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.password,
-                    color = IconMaskColors.IconWarmGray,
-                )
-            },
-        )
-    }
-    val isHttp1 = uiState.httpVersion == HttpVersion.HTTP_1
-    preferenceGroup {
-        HttpVersionPreference(
-            value = uiState.httpVersion,
-            isTLS = uiState.isTLS,
-            onValueChange = { viewModel.setHttpVersion(it) },
-        )
-        if (isHttp1) {
+        item("username", PreferenceType.TEXT_FIELD) {
             TextFieldPreference(
-                value = uiState.host,
-                onValueChange = { viewModel.setHost(it) },
-                title = { Text(stringResource(Res.string.http_host)) },
+                value = uiState.username,
+                onValueChange = { viewModel.setUsername(it) },
+                title = { Text(stringResource(Res.string.username_opt)) },
                 textToValue = { it },
                 icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.language,
-                        color = IconMaskColors.IconLightBlue,
-                    )
+                    MaskedIcon(Res.drawable.person, color = IconMaskColors.IconCyan)
                 },
-                summary = { Text(contentOrUnset(uiState.host)) },
+                summary = { Text(contentOrUnset(uiState.username)) },
                 valueToText = { it },
             )
-            TextFieldPreference(
-                value = uiState.path,
-                onValueChange = { viewModel.setPath(it) },
-                title = { Text(stringResource(Res.string.http_path)) },
-                textToValue = { it },
+        }
+        item("password", PreferenceType.TEXT_FIELD) {
+            PasswordPreference(
+                value = uiState.password,
+                onValueChange = { viewModel.setPassword(it) },
+                title = { Text(stringResource(Res.string.password_opt)) },
                 icon = {
                     MaskedIcon(
-                        resource = Res.drawable.route,
-                        color = IconMaskColors.IconLightOrange,
-                    )
-                },
-                summary = { Text(contentOrUnset(uiState.path)) },
-                valueToText = { it },
-            )
-        } else {
-            SwitchPreference(
-                value = uiState.disableVersionFallback,
-                onValueChange = { viewModel.setDisableVersionFallback(it) },
-                enabled = uiState.isTLS,
-                title = { Text(stringResource(Res.string.disable_version_fallback)) },
-                icon = {
-                    MaskedIcon(Res.drawable.block, IconMaskColors.IconCoral)
-                },
-            )
-            TextFieldPreference(
-                value = uiState.connectionRotationInterval,
-                onValueChange = { viewModel.setConnectionRotationInterval(it) },
-                title = { Text(stringResource(Res.string.connection_rotation_interval)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(
-                        resource = Res.drawable.timelapse,
+                        Res.drawable.password,
                         color = IconMaskColors.IconWarmGray,
                     )
                 },
-                summary = { Text(contentOrUnset(uiState.connectionRotationInterval)) },
+            )
+        }
+    }
+    val isHttp1 = uiState.httpVersion == HttpVersion.HTTP_1
+    preferenceGroup {
+        item("http_version", PreferenceType.LIST) {
+            HttpVersionPreference(
+                value = uiState.httpVersion,
+                isTLS = uiState.isTLS,
+                onValueChange = { viewModel.setHttpVersion(it) },
+            )
+        }
+        if (isHttp1) {
+            item("host", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.host,
+                    onValueChange = { viewModel.setHost(it) },
+                    title = { Text(stringResource(Res.string.http_host)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.language,
+                            color = IconMaskColors.IconLightBlue,
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.host)) },
+                    valueToText = { it },
+                )
+            }
+            item("path", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.path,
+                    onValueChange = { viewModel.setPath(it) },
+                    title = { Text(stringResource(Res.string.http_path)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.route,
+                            color = IconMaskColors.IconLightOrange,
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.path)) },
+                    valueToText = { it },
+                )
+            }
+        } else {
+            item("disable_version_fallback", PreferenceType.SWITCH) {
+                SwitchPreference(
+                    value = uiState.disableVersionFallback,
+                    onValueChange = { viewModel.setDisableVersionFallback(it) },
+                    enabled = uiState.isTLS,
+                    title = { Text(stringResource(Res.string.disable_version_fallback)) },
+                    icon = {
+                        MaskedIcon(Res.drawable.block, IconMaskColors.IconCoral)
+                    },
+                )
+            }
+            item("connection_rotation_interval", PreferenceType.TEXT_FIELD) {
+                TextFieldPreference(
+                    value = uiState.connectionRotationInterval,
+                    onValueChange = { viewModel.setConnectionRotationInterval(it) },
+                    title = { Text(stringResource(Res.string.connection_rotation_interval)) },
+                    textToValue = { it },
+                    icon = {
+                        MaskedIcon(
+                            resource = Res.drawable.timelapse,
+                            color = IconMaskColors.IconWarmGray,
+                        )
+                    },
+                    summary = { Text(contentOrUnset(uiState.connectionRotationInterval)) },
+                    valueToText = { it },
+                    textField = { state, onOk ->
+                        DurationTextField(state, onOk, minimum = Duration.ZERO)
+                    },
+                )
+            }
+        }
+        item("headers", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = uiState.headers,
+                onValueChange = { viewModel.setHeaders(it) },
+                title = { Text(stringResource(Res.string.http_headers)) },
+                textToValue = { it },
+                icon = {
+                    MaskedIcon(Res.drawable.code, color = IconMaskColors.IconLavender)
+                },
+                summary = { Text(contentOrUnset(uiState.headers)) },
                 valueToText = { it },
                 textField = { state, onOk ->
-                    DurationTextField(state, onOk, minimum = Duration.ZERO)
+                    MultilineTextField(state, onOk)
                 },
             )
         }
-        TextFieldPreference(
-            value = uiState.headers,
-            onValueChange = { viewModel.setHeaders(it) },
-            title = { Text(stringResource(Res.string.http_headers)) },
-            textToValue = { it },
-            icon = {
-                MaskedIcon(Res.drawable.code, color = IconMaskColors.IconLavender)
-            },
-            summary = { Text(contentOrUnset(uiState.headers)) },
-            valueToText = { it },
-            textField = { state, onOk ->
-                MultilineTextField(state, onOk)
-            },
-        )
     }
 
     tlsSettings(uiState, viewModel, scrollTo)

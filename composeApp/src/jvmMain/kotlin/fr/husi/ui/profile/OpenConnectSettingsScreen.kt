@@ -11,6 +11,7 @@ import fr.husi.compose.MultilineTextField
 import fr.husi.compose.PasswordPreference
 import fr.husi.compose.Preference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.TextFieldPreference
 import fr.husi.compose.material3.Text
@@ -103,218 +104,260 @@ private fun LazyListScope.openConnectSettings(
     )
 
     preferenceGroup {
-        TextFieldPreference(
-            value = state.name,
-            onValueChange = viewModel::setName,
-            title = { Text(stringResource(Res.string.profile_name)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.name)) },
-            icon = { MaskedIcon(Res.drawable.emoji_symbols, IconMaskColors.IconCyan) },
-        )
-    }
-    if (state.formEntries.isNotEmpty()) {
-        item("category_openconnect_authentication") {
-            PreferenceCategory(text = { Text(stringResource(Res.string.openconnect_authentication)) })
-        }
-        preferenceGroup {
-            Preference(
-                title = { Text(stringResource(Res.string.clear_remembered_authentication_answers)) },
-                icon = { MaskedIcon(Res.drawable.delete, IconMaskColors.IconCoral) },
-                onClick = viewModel::clearFormEntries,
+        item("name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.name,
+                onValueChange = viewModel::setName,
+                title = { Text(stringResource(Res.string.profile_name)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.name)) },
+                icon = { MaskedIcon(Res.drawable.emoji_symbols, IconMaskColors.IconCyan) },
             )
         }
     }
-    item("category_proxy") { PreferenceCategory(text = { Text(stringResource(Res.string.proxy_cat)) }) }
+    if (state.formEntries.isNotEmpty()) {
+        item("category_openconnect_authentication", PreferenceType.CATEGORY) {
+            PreferenceCategory(text = { Text(stringResource(Res.string.openconnect_authentication)) })
+        }
+        preferenceGroup {
+            item("clear_remembered_authentication_answers", PreferenceType.PREFERENCE) {
+                Preference(
+                    title = { Text(stringResource(Res.string.clear_remembered_authentication_answers)) },
+                    icon = { MaskedIcon(Res.drawable.delete, IconMaskColors.IconCoral) },
+                    onClick = viewModel::clearFormEntries,
+                )
+            }
+        }
+    }
+    item("category_proxy", PreferenceType.CATEGORY) { PreferenceCategory(text = { Text(stringResource(Res.string.proxy_cat)) }) }
     preferenceGroup {
-        TextFieldPreference(
-            value = state.server,
-            onValueChange = viewModel::setServer,
-            title = { Text(stringResource(Res.string.vpn_server_url)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.server)) },
-            icon = { MaskedIcon(Res.drawable.router, IconMaskColors.IconLightBlue) },
-        )
-        ListPreference(
-            value = state.flavor,
-            onValueChange = viewModel::setFlavor,
-            values = flavors,
-            title = { Text(stringResource(Res.string.openconnect_flavor)) },
-            summary = {
-                Text(state.flavor.ifBlank { stringResource(Res.string.auto) })
-            },
-            icon = { MaskedIcon(Res.drawable.category, IconMaskColors.IconLavender) },
-            type = ListPreferenceType.DROPDOWN_MENU,
-            valueToText = { AnnotatedString(it.ifBlank { stringResource(Res.string.auto) }) },
-        )
-        if (state.flavor == "pulse") {
+        item("server", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.server,
+                onValueChange = viewModel::setServer,
+                title = { Text(stringResource(Res.string.vpn_server_url)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.server)) },
+                icon = { MaskedIcon(Res.drawable.router, IconMaskColors.IconLightBlue) },
+            )
+        }
+        item("flavor", PreferenceType.LIST) {
             ListPreference(
-                value = state.reportedOS,
-                onValueChange = viewModel::setReportedOS,
-                values = pulseReportedOS,
-                title = { Text(stringResource(Res.string.openconnect_reported_os)) },
+                value = state.flavor,
+                onValueChange = viewModel::setFlavor,
+                values = flavors,
+                title = { Text(stringResource(Res.string.openconnect_flavor)) },
                 summary = {
-                    Text(state.reportedOS.ifBlank { stringResource(Res.string.auto) })
+                    Text(state.flavor.ifBlank { stringResource(Res.string.auto) })
                 },
-                icon = { MaskedIcon(Res.drawable.android, IconMaskColors.IconLightYellow) },
+                icon = { MaskedIcon(Res.drawable.category, IconMaskColors.IconLavender) },
                 type = ListPreferenceType.DROPDOWN_MENU,
                 valueToText = { AnnotatedString(it.ifBlank { stringResource(Res.string.auto) }) },
             )
         }
-        TextFieldPreference(
-            value = state.username,
-            onValueChange = viewModel::setUsername,
-            title = { Text(stringResource(Res.string.username)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.username)) },
-            icon = { MaskedIcon(Res.drawable.person, IconMaskColors.IconLightGreen) },
-        )
-        PasswordPreference(
-            value = state.password,
-            onValueChange = viewModel::setPassword,
-            title = { Text(stringResource(Res.string.password)) },
-        )
-        TextFieldPreference(
-            value = state.authGroup,
-            onValueChange = viewModel::setAuthGroup,
-            title = { Text(stringResource(Res.string.openconnect_auth_group)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.authGroup)) },
-            icon = { MaskedIcon(Res.drawable.domain, IconMaskColors.IconLightOrange) },
-        )
-        TextFieldPreference(
-            value = state.userAgent,
-            onValueChange = viewModel::setUserAgent,
-            title = { Text(stringResource(Res.string.user_agent)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.userAgent)) },
-            icon = { MaskedIcon(Res.drawable.language, IconMaskColors.IconWarmGray) },
-        )
-        TextFieldPreference(
-            value = state.localHostname,
-            onValueChange = viewModel::setLocalHostname,
-            title = { Text(stringResource(Res.string.local_hostname)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.localHostname)) },
-            icon = { MaskedIcon(Res.drawable.dns, IconMaskColors.IconWarmGray) },
-        )
+        if (state.flavor == "pulse") {
+            item("reported_os", PreferenceType.LIST) {
+                ListPreference(
+                    value = state.reportedOS,
+                    onValueChange = viewModel::setReportedOS,
+                    values = pulseReportedOS,
+                    title = { Text(stringResource(Res.string.openconnect_reported_os)) },
+                    summary = {
+                        Text(state.reportedOS.ifBlank { stringResource(Res.string.auto) })
+                    },
+                    icon = { MaskedIcon(Res.drawable.android, IconMaskColors.IconLightYellow) },
+                    type = ListPreferenceType.DROPDOWN_MENU,
+                    valueToText = { AnnotatedString(it.ifBlank { stringResource(Res.string.auto) }) },
+                )
+            }
+        }
+        item("username", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.username,
+                onValueChange = viewModel::setUsername,
+                title = { Text(stringResource(Res.string.username)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.username)) },
+                icon = { MaskedIcon(Res.drawable.person, IconMaskColors.IconLightGreen) },
+            )
+        }
+        item("password", PreferenceType.TEXT_FIELD) {
+            PasswordPreference(
+                value = state.password,
+                onValueChange = viewModel::setPassword,
+                title = { Text(stringResource(Res.string.password)) },
+            )
+        }
+        item("auth_group", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.authGroup,
+                onValueChange = viewModel::setAuthGroup,
+                title = { Text(stringResource(Res.string.openconnect_auth_group)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.authGroup)) },
+                icon = { MaskedIcon(Res.drawable.domain, IconMaskColors.IconLightOrange) },
+            )
+        }
+        item("user_agent", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.userAgent,
+                onValueChange = viewModel::setUserAgent,
+                title = { Text(stringResource(Res.string.user_agent)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.userAgent)) },
+                icon = { MaskedIcon(Res.drawable.language, IconMaskColors.IconWarmGray) },
+            )
+        }
+        item("local_hostname", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.localHostname,
+                onValueChange = viewModel::setLocalHostname,
+                title = { Text(stringResource(Res.string.local_hostname)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.localHostname)) },
+                icon = { MaskedIcon(Res.drawable.dns, IconMaskColors.IconWarmGray) },
+            )
+        }
     }
-    item("category_tls") { PreferenceCategory(text = { Text(stringResource(Res.string.security_settings)) }) }
+    item("category_tls", PreferenceType.CATEGORY) { PreferenceCategory(text = { Text(stringResource(Res.string.security_settings)) }) }
     preferenceGroup {
-        SwitchPreference(
-            value = state.tlsInsecure,
-            onValueChange = viewModel::setTlsInsecure,
-            title = { Text(stringResource(Res.string.insecure)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.warning_amber,
-                    IconMaskColors.IconCoral,
-                    IconMaskShapes.risk(),
-                )
-            },
-        )
-        TextFieldPreference(
-            value = state.tlsServerName,
-            onValueChange = viewModel::setTlsServerName,
-            title = { Text(stringResource(Res.string.tls_server_name)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.tlsServerName)) },
-            icon = { MaskedIcon(Res.drawable.dns, IconMaskColors.IconLightBlue) },
-        )
-        TextFieldPreference(
-            value = state.tlsPeerFingerprint,
-            onValueChange = viewModel::setTlsPeerFingerprint,
-            title = { Text(stringResource(Res.string.tls_peer_fingerprint)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.tlsPeerFingerprint)) },
-            icon = { MaskedIcon(Res.drawable.fingerprint, IconMaskColors.IconLightYellow) },
-        )
-        TextFieldPreference(
-            value = state.certificateAuthority,
-            onValueChange = viewModel::setCertificateAuthority,
-            title = { Text(stringResource(Res.string.certificate_authority)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.certificateAuthority)) },
-            textField = { fieldState, ok ->
-                MultilineTextField(fieldState, ok)
-            },
-            icon = { MaskedIcon(Res.drawable.enhanced_encryption, IconMaskColors.IconLightBlue) },
-        )
-        TextFieldPreference(
-            value = state.clientCertificate,
-            onValueChange = viewModel::setClientCertificate,
-            title = { Text(stringResource(Res.string.client_certificate)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.clientCertificate)) },
-            textField = { fieldState, ok ->
-                MultilineTextField(fieldState, ok)
-            },
-            icon = { MaskedIcon(Res.drawable.fingerprint, IconMaskColors.IconLavender, IconMaskShapes.credential()) },
-        )
-        TextFieldPreference(
-            value = state.clientKey,
-            onValueChange = viewModel::setClientKey,
-            title = { Text(stringResource(Res.string.client_key)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.clientKey)) },
-            textField = { fieldState, ok ->
-                MultilineTextField(fieldState, ok)
-            },
-            icon = { MaskedIcon(Res.drawable.vpn_key, IconMaskColors.IconCoral, IconMaskShapes.credential()) },
-        )
-        PasswordPreference(
-            value = state.clientKeyPassword,
-            onValueChange = viewModel::setClientKeyPassword,
-        )
-        TextFieldPreference(
-            value = state.mcaCertificate,
-            onValueChange = viewModel::setMcaCertificate,
-            title = { Text(stringResource(Res.string.machine_certificate)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.mcaCertificate)) },
-            textField = { fieldState, ok ->
-                MultilineTextField(fieldState, ok)
-            },
-            icon = { MaskedIcon(Res.drawable.lock, IconMaskColors.IconLightOrange, IconMaskShapes.credential()) },
-        )
-        TextFieldPreference(
-            value = state.mcaKey,
-            onValueChange = viewModel::setMcaKey,
-            title = { Text(stringResource(Res.string.machine_key)) },
-            textToValue = { it },
-            valueToText = { it },
-            summary = { Text(contentOrUnset(state.mcaKey)) },
-            textField = { fieldState, ok ->
-                MultilineTextField(fieldState, ok)
-            },
-            icon = { MaskedIcon(Res.drawable.vpn_key, IconMaskColors.IconLightPink, IconMaskShapes.credential()) },
-        )
-        PasswordPreference(
-            value = state.mcaKeyPassword,
-            onValueChange = viewModel::setMcaKeyPassword,
-        )
-        SwitchPreference(
-            value = state.allowInsecureCrypto,
-            onValueChange = viewModel::setAllowInsecureCrypto,
-            title = { Text(stringResource(Res.string.openconnect_allow_insecure_crypto)) },
-            icon = {
-                MaskedIcon(
-                    Res.drawable.warning_amber,
-                    IconMaskColors.IconCoral,
-                    IconMaskShapes.risk(),
-                )
-            },
-        )
+        item("tls_insecure", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = state.tlsInsecure,
+                onValueChange = viewModel::setTlsInsecure,
+                title = { Text(stringResource(Res.string.insecure)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.warning_amber,
+                        IconMaskColors.IconCoral,
+                        IconMaskShapes.risk(),
+                    )
+                },
+            )
+        }
+        item("tls_server_name", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.tlsServerName,
+                onValueChange = viewModel::setTlsServerName,
+                title = { Text(stringResource(Res.string.tls_server_name)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.tlsServerName)) },
+                icon = { MaskedIcon(Res.drawable.dns, IconMaskColors.IconLightBlue) },
+            )
+        }
+        item("tls_peer_fingerprint", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.tlsPeerFingerprint,
+                onValueChange = viewModel::setTlsPeerFingerprint,
+                title = { Text(stringResource(Res.string.tls_peer_fingerprint)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.tlsPeerFingerprint)) },
+                icon = { MaskedIcon(Res.drawable.fingerprint, IconMaskColors.IconLightYellow) },
+            )
+        }
+        item("certificate_authority", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.certificateAuthority,
+                onValueChange = viewModel::setCertificateAuthority,
+                title = { Text(stringResource(Res.string.certificate_authority)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.certificateAuthority)) },
+                textField = { fieldState, ok ->
+                    MultilineTextField(fieldState, ok)
+                },
+                icon = { MaskedIcon(Res.drawable.enhanced_encryption, IconMaskColors.IconLightBlue) },
+            )
+        }
+        item("client_certificate", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.clientCertificate,
+                onValueChange = viewModel::setClientCertificate,
+                title = { Text(stringResource(Res.string.client_certificate)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.clientCertificate)) },
+                textField = { fieldState, ok ->
+                    MultilineTextField(fieldState, ok)
+                },
+                icon = { MaskedIcon(Res.drawable.fingerprint, IconMaskColors.IconLavender, IconMaskShapes.credential()) },
+            )
+        }
+        item("client_key", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.clientKey,
+                onValueChange = viewModel::setClientKey,
+                title = { Text(stringResource(Res.string.client_key)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.clientKey)) },
+                textField = { fieldState, ok ->
+                    MultilineTextField(fieldState, ok)
+                },
+                icon = { MaskedIcon(Res.drawable.vpn_key, IconMaskColors.IconCoral, IconMaskShapes.credential()) },
+            )
+        }
+        item("client_key_password", PreferenceType.TEXT_FIELD) {
+            PasswordPreference(
+                value = state.clientKeyPassword,
+                onValueChange = viewModel::setClientKeyPassword,
+            )
+        }
+        item("mca_certificate", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.mcaCertificate,
+                onValueChange = viewModel::setMcaCertificate,
+                title = { Text(stringResource(Res.string.machine_certificate)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.mcaCertificate)) },
+                textField = { fieldState, ok ->
+                    MultilineTextField(fieldState, ok)
+                },
+                icon = { MaskedIcon(Res.drawable.lock, IconMaskColors.IconLightOrange, IconMaskShapes.credential()) },
+            )
+        }
+        item("mca_key", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = state.mcaKey,
+                onValueChange = viewModel::setMcaKey,
+                title = { Text(stringResource(Res.string.machine_key)) },
+                textToValue = { it },
+                valueToText = { it },
+                summary = { Text(contentOrUnset(state.mcaKey)) },
+                textField = { fieldState, ok ->
+                    MultilineTextField(fieldState, ok)
+                },
+                icon = { MaskedIcon(Res.drawable.vpn_key, IconMaskColors.IconLightPink, IconMaskShapes.credential()) },
+            )
+        }
+        item("mca_key_password", PreferenceType.TEXT_FIELD) {
+            PasswordPreference(
+                value = state.mcaKeyPassword,
+                onValueChange = viewModel::setMcaKeyPassword,
+            )
+        }
+        item("allow_insecure_crypto", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = state.allowInsecureCrypto,
+                onValueChange = viewModel::setAllowInsecureCrypto,
+                title = { Text(stringResource(Res.string.openconnect_allow_insecure_crypto)) },
+                icon = {
+                    MaskedIcon(
+                        Res.drawable.warning_amber,
+                        IconMaskColors.IconCoral,
+                        IconMaskShapes.risk(),
+                    )
+                },
+            )
+        }
     }
 }

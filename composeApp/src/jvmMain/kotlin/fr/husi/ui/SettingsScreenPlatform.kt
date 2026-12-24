@@ -3,6 +3,7 @@ package fr.husi.ui
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import fr.husi.compose.PreferenceGroupScope
 import kotlinx.coroutines.flow.Flow
 
 internal interface AppLanguageController {
@@ -19,8 +20,7 @@ internal expect fun rememberThemeExtraColors(): List<Color>
 @Composable
 internal expect fun rememberAppLanguageController(defaultTag: String): AppLanguageController
 
-@Composable
-internal expect fun AutoConnectPreference(showMessage: (String) -> Unit)
+internal expect fun PreferenceGroupScope.autoConnectPreference(showMessage: (String) -> Unit)
 
 /**
  * Desktop-only system-daemon rows (install / update / start-at-boot).
@@ -31,35 +31,24 @@ internal expect fun PlatformDaemonSettingsGroup(showMessage: (String) -> Unit)
 
 internal expect fun LazyListScope.platformAppUpdateSettings()
 
-@Composable
-internal expect fun PlatformGeneralOptions(needReload: () -> Unit)
+internal expect fun PreferenceGroupScope.platformGeneralOptions(needReload: () -> Unit)
 
-@Composable
-internal expect fun PlatformRouteOptions(needReload: () -> Unit, isVpnMode: Boolean)
+internal expect fun PreferenceGroupScope.platformRouteOptions(needReload: () -> Unit, isVpnMode: Boolean)
 
-@Composable
-internal expect fun ProxyAppsPreferences(openAppManager: () -> Unit)
+internal expect fun PreferenceGroupScope.proxyAppsPreferences(openAppManager: () -> Unit)
 
-@Composable
-internal expect fun PlatformSecurityOptions()
+internal expect fun PreferenceGroupScope.platformSecurityOptions()
 
-@Composable
-internal expect fun MeteredNetworkPreference(needReload: () -> Unit)
+internal expect fun PreferenceGroupScope.meteredNetworkPreference(needReload: () -> Unit)
 
-@Composable
-internal expect fun PlatformAppendHttpProxyPreferences(needReload: () -> Unit)
+internal expect fun PreferenceGroupScope.platformAppendHttpProxyPreferences(needReload: () -> Unit)
 
-@Composable
-internal expect fun PlatformMiscOptions(needReload: () -> Unit)
+internal expect fun PreferenceGroupScope.platformMiscOptions(needReload: () -> Unit)
 
-@Composable
-internal expect fun HttpEngineSystemCertPreference()
+internal expect fun PreferenceGroupScope.httpEngineSystemCertPreference()
 
-@Composable
-internal expect fun DisableProcessTextPreference()
+internal expect fun PreferenceGroupScope.disableProcessTextPreference()
 
-@Composable
-internal expect fun EnableTaskerPreference()
+internal expect fun PreferenceGroupScope.enableTaskerPreference()
 
-@Composable
-internal expect fun HideLauncherIconPreference()
+internal expect fun PreferenceGroupScope.hideLauncherIconPreference()

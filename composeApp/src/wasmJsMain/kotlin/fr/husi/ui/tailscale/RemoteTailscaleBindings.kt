@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleStartEffect
 import fr.husi.compose.LocalSnackbarEmitter
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.preferenceGroup
 import fr.husi.proto.daemon.SetTailscaleExitNodeRequest
 import fr.husi.proto.daemon.TailscaleLogoutRequest
@@ -108,13 +109,15 @@ internal fun RemotePeerBinding(tag: String, id: String) {
                     it.endpointTag == tag && it.peerName == peer?.displayName
                 }
             if (sessions.isNotEmpty())
-                preferenceGroup(key = "send-sessions") {
+                preferenceGroup {
                     sessions.forEach {
-                        TaildropSendSessionRow(
-                            it,
-                            { uploads.cancel(it.id) },
-                            { uploads.dismiss(it.id) },
-                        )
+                        item("send_session:${it.id}", PreferenceType.PREFERENCE) {
+                            TaildropSendSessionRow(
+                                it,
+                                { uploads.cancel(it.id) },
+                                { uploads.dismiss(it.id) },
+                            )
+                        }
                     }
                 }
         },

@@ -3,7 +3,6 @@ package fr.husi.compose
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.OutlinedSecureTextField
@@ -34,7 +34,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -62,11 +61,11 @@ import fr.husi.resources.ok
 import fr.husi.resources.password
 import fr.husi.resources.wifi
 import kotlinx.coroutines.launch
-import me.zhanghai.compose.preference.PreferenceCategory
+import me.zhanghai.compose.preference.PreferenceCategory as BasePreferenceCategory
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
-import me.zhanghai.compose.preference.ProvidePreferenceLocals as BaseProvidePreferenceLocals
+import me.zhanghai.compose.preference.ProvidePreferenceFlow
 
 object PreferenceType {
     const val CATEGORY = 0
@@ -75,27 +74,23 @@ object PreferenceType {
     const val TEXT_FIELD = 3
     const val MULTI_SELECT_LIST = 4
     const val COLOR_PICKER = 5
+    const val PREFERENCE = 6
+    const val SLIDER = 7
+    const val TWO_TARGET_SWITCH = 8
 }
 
 /**
- * A header naming the group that follows it.
- *
- * The title is indented so that it sits just inside the group's left edge rather than lining up
- * with the rows' text, which is where a native Android preference category puts it.
+ * A header naming the group that follows it, delegating to upstream's Expressive
+ * [BasePreferenceCategory] with horizontal padding aligned to [preferenceGroup] edges.
  */
 @Composable
 fun PreferenceCategory(
     modifier: Modifier = Modifier,
     text: @Composable () -> Unit,
 ) {
-    PreferenceCategory(
-        title = {
-            Box(Modifier.padding(start = PreferenceGroupDefaults.CategoryTitleIndent)) {
-                text()
-            }
-        },
-        modifier = modifier,
-    )
+    Box(modifier = modifier.padding(horizontal = 16.dp)) {
+        BasePreferenceCategory(title = text)
+    }
 }
 
 @Composable
@@ -316,32 +311,90 @@ fun <T> OrderedMultiselectPreference(
 @Composable
 fun ProvidePreferenceLocals(content: @Composable () -> Unit) {
     Box(modifier = Modifier.background(PreferenceGroupDefaults.screenContainerColor)) {
-        BaseProvidePreferenceLocals(content = content)
+        ProvidePreferenceFlow(content = content)
+    }
+}
+
+class PreferenceGroupScope {
+    internal data class Entry(
+        val key: Any?,
+        val contentType: Any?,
+        val content: @Composable () -> Unit,
+    )
+
+    internal val entries = mutableListOf<Entry>()
+
+    fun item(
+        key: Any? = null,
+        contentType: Any? = null,
+        content: @Composable () -> Unit,
+    ) {
+        entries += Entry(key = key, contentType = contentType, content = content)
     }
 }
 
 /**
- * A group of preference rows.
- *
- * The group only clips; it paints nothing, so the gaps between rows show the screen behind them.
- * Clipping is also what gives the first and last row their large outer corners: the intersection
- * of a row's small corner with the group's large one is the large corner. That keeps rows free of
- * any position bookkeeping, which matters because group content is written with conditionals.
+ * A group of preference rows emitted as individual lazy items with automatically computed
+ * [ListItemDefaults.segmentedShapes] provided through [LocalPreferenceItemShapes].
  */
 fun LazyListScope.preferenceGroup(
     key: Any? = null,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    content: PreferenceGroupScope.() -> Unit,
 ) {
-    item(key = key) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(PreferenceGroupDefaults.groupShape),
-            verticalArrangement = PreferenceGroupDefaults.itemArrangement,
-            content = content,
-        )
+    val entries = PreferenceGroupScope().apply(content).entries
+    val count = entries.size
+    entries.forEachIndexed { index, entry ->
+        val itemKey = entry.key ?: key?.let { "$it:$index" }
+        item(key = itemKey, contentType = entry.contentType) {
+            val shapes = ListItemDefaults.segmentedShapes(index = index, count = count)
+            CompositionLocalProvider(LocalPreferenceItemShapes provides shapes) {
+                Box(
+                    modifier = modifier
+                        .animateItem()
+                        .fillMaxWidth()
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = if (index == 0) {
+                                4.dp
+                            } else {
+                                PreferenceGroupDefaults.ItemSpacing
+                            },
+                            bottom = if (index == count - 1) {
+                                4.dp
+                            } else {
+                                0.dp
+                            },
+                        ),
+                ) {
+                    entry.content()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Non-lazy segmented preference group for dialogs, cards, and previews.
+ */
+@Composable
+fun PreferenceGroup(
+    modifier: Modifier = Modifier,
+    content: PreferenceGroupScope.() -> Unit,
+) {
+    val entries = PreferenceGroupScope().apply(content).entries
+    val count = entries.size
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = PreferenceGroupDefaults.itemArrangement,
+    ) {
+        entries.forEachIndexed { index, entry ->
+            val shapes = ListItemDefaults.segmentedShapes(index = index, count = count)
+            CompositionLocalProvider(LocalPreferenceItemShapes provides shapes) {
+                entry.content()
+            }
+        }
     }
 }
 
@@ -463,33 +516,34 @@ private fun PreviewCustomPreference() {
 
             val keys = linkedSetOf("Server", "Port")
 
-            Column(
-                modifier = Modifier.clip(PreferenceGroupDefaults.groupShape),
-                verticalArrangement = PreferenceGroupDefaults.itemArrangement,
-            ) {
-                PasswordPreference(
-                    value = password,
-                    onValueChange = { password = it },
-                    enabled = true,
-                )
+            PreferenceGroup {
+                item {
+                    PasswordPreference(
+                        value = password,
+                        onValueChange = { password = it },
+                        enabled = true,
+                    )
+                }
 
-                MapPreference(
-                    value = mapValue,
-                    keys = keys,
-                    onValueChange = { mapValue = it },
-                    displayKey = { it },
-                    textToValue = { it },
-                    title = { Text("Connection Settings") },
-                    icon = {
-                        Icon(
-                            vectorResource(Res.drawable.wifi),
-                            contentDescription = null,
-                        )
-                    },
-                    summary = {
-                        Text(mapValue.entries.joinToString { "${it.key}: ${it.value}" })
-                    },
-                )
+                item {
+                    MapPreference(
+                        value = mapValue,
+                        keys = keys,
+                        onValueChange = { mapValue = it },
+                        displayKey = { it },
+                        textToValue = { it },
+                        title = { Text("Connection Settings") },
+                        icon = {
+                            Icon(
+                                vectorResource(Res.drawable.wifi),
+                                contentDescription = null,
+                            )
+                        },
+                        summary = {
+                            Text(mapValue.entries.joinToString { "${it.key}: ${it.value}" })
+                        },
+                    )
+                }
             }
         }
     }

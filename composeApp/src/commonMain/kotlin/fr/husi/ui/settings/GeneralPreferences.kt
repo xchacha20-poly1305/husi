@@ -3,9 +3,12 @@ package fr.husi.ui.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import fr.husi.Key
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.ListPreference
 import fr.husi.compose.MaskedIcon
+import fr.husi.compose.PreferenceGroupScope
+import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.ThemeColorPreference
 import fr.husi.compose.material3.Text
@@ -29,8 +32,7 @@ import fr.husi.ui.AppLanguage
 import me.zhanghai.compose.preference.ListPreferenceType
 import org.jetbrains.compose.resources.stringResource
 
-@Composable
-internal fun AppearanceSettingsGroup(
+internal fun PreferenceGroupScope.appearanceSettingsGroup(
     appTheme: Int,
     onAppThemeChange: (Int) -> Unit,
     nightTheme: Int,
@@ -40,42 +42,48 @@ internal fun AppearanceSettingsGroup(
     extraColors: List<Color> = emptyList(),
     nightModes: List<Int> = listOf(0, 1, 2, 3),
 ) {
-    ThemeColorPreference(
-        value = appTheme,
-        onValueChange = onAppThemeChange,
-        title = { Text(stringResource(Res.string.theme)) },
-        extraColors = extraColors,
-    )
-    val nightLabels = mapOf(
-        0 to stringResource(Res.string.follow_system),
-        1 to stringResource(Res.string.enable),
-        2 to stringResource(Res.string.disable),
-        3 to stringResource(Res.string.auto),
-    )
-    ListPreference(
-        value = nightTheme,
-        onValueChange = onNightThemeChange,
-        values = nightModes,
-        title = { Text(stringResource(Res.string.night_mode)) },
-        icon = { MaskedIcon(Res.drawable.wb_sunny, color = IconMaskColors.IconLightOrange) },
-        summary = { Text(nightLabels[nightTheme] ?: nightLabels.getValue(0)) },
-        type = ListPreferenceType.DROPDOWN_MENU,
-        valueToText = { AnnotatedString(nightLabels.getValue(it)) },
-    )
-    val languageValues = AppLanguage.entries.map { it.tag }
-    val selectedLanguage = appLanguage.takeIf { it in languageValues }.orEmpty()
-    val systemLanguage = stringResource(Res.string.language_system_default)
-    fun languageName(tag: String) = AppLanguage.fromTag(tag)?.displayName ?: systemLanguage
-    ListPreference(
-        value = selectedLanguage,
-        onValueChange = onAppLanguageChange,
-        values = languageValues,
-        title = { Text(stringResource(Res.string.language)) },
-        icon = { MaskedIcon(Res.drawable.translate, color = IconMaskColors.IconLavender) },
-        summary = { Text(languageName(selectedLanguage)) },
-        type = ListPreferenceType.ALERT_DIALOG,
-        valueToText = { AnnotatedString(languageName(it)) },
-    )
+    item(Key.APP_THEME, PreferenceType.COLOR_PICKER) {
+        ThemeColorPreference(
+            value = appTheme,
+            onValueChange = onAppThemeChange,
+            title = { Text(stringResource(Res.string.theme)) },
+            extraColors = extraColors,
+        )
+    }
+    item(Key.NIGHT_THEME, PreferenceType.LIST) {
+        val nightLabels = mapOf(
+            0 to stringResource(Res.string.follow_system),
+            1 to stringResource(Res.string.enable),
+            2 to stringResource(Res.string.disable),
+            3 to stringResource(Res.string.auto),
+        )
+        ListPreference(
+            value = nightTheme,
+            onValueChange = onNightThemeChange,
+            values = nightModes,
+            title = { Text(stringResource(Res.string.night_mode)) },
+            icon = { MaskedIcon(Res.drawable.wb_sunny, color = IconMaskColors.IconLightOrange) },
+            summary = { Text(nightLabels[nightTheme] ?: nightLabels.getValue(0)) },
+            type = ListPreferenceType.DROPDOWN_MENU,
+            valueToText = { AnnotatedString(nightLabels.getValue(it)) },
+        )
+    }
+    item(Key.APP_LANGUAGE, PreferenceType.LIST) {
+        val languageValues = AppLanguage.entries.map { it.tag }
+        val selectedLanguage = appLanguage.takeIf { it in languageValues }.orEmpty()
+        val systemLanguage = stringResource(Res.string.language_system_default)
+        fun languageName(tag: String) = AppLanguage.fromTag(tag)?.displayName ?: systemLanguage
+        ListPreference(
+            value = selectedLanguage,
+            onValueChange = onAppLanguageChange,
+            values = languageValues,
+            title = { Text(stringResource(Res.string.language)) },
+            icon = { MaskedIcon(Res.drawable.translate, color = IconMaskColors.IconLavender) },
+            summary = { Text(languageName(selectedLanguage)) },
+            type = ListPreferenceType.ALERT_DIALOG,
+            valueToText = { AnnotatedString(languageName(it)) },
+        )
+    }
 }
 
 @Composable
