@@ -2,6 +2,7 @@ package fr.husi.group
 
 import fr.husi.database.ProxyGroup
 import fr.husi.database.SubscriptionBean
+import fr.husi.fmt.singbox.SingBoxConstants.TYPE_NETBIRD
 import fr.husi.fmt.AbstractBean
 import fr.husi.fmt.hysteria.parseHysteria1Json
 import fr.husi.fmt.openconnect.parseOpenConnectConfig
@@ -199,7 +200,7 @@ object RawUpdater : GroupUpdater() {
                     } ?: errNotFound()
                 }
 
-                "peers" in json -> return parseOutbound(json)?.let {
+                "peers" in json || json["type"] == TYPE_NETBIRD -> return parseOutbound(json)?.let {
                     listOf(it)
                 } ?: errNotFound()
 

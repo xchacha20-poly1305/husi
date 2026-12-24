@@ -1,5 +1,7 @@
 package fr.husi.vpn
 
+const val VPN_ENDPOINT_TYPE_NETBIRD = "netbird"
+
 const val VPN_ENDPOINT_STATE_CONNECTING = "connecting"
 const val VPN_ENDPOINT_STATE_AUTH_PENDING = "auth-pending"
 const val VPN_ENDPOINT_STATE_CONNECTED = "connected"
@@ -141,6 +143,9 @@ data class VpnAuthChallengeState(
     val form: VpnAuthFormState? = null,
     val browser: VpnBrowserRequestState? = null,
     val openUrl: String? = null,
+    val supportsDeviceCode: Boolean = false,
+    val deviceUserCode: String? = null,
+    val localLoginRequired: Boolean = false,
 ) {
     val answerable: Boolean
         get() = form != null || browser != null

@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -74,6 +75,7 @@ import fr.husi.ui.dashboard.vpnAuthStateColor
 import fr.husi.ui.dashboard.vpnAuthStateText
 import fr.husi.vpn.VPN_ENDPOINT_STATE_AUTH_PENDING
 import fr.husi.vpn.VPN_ENDPOINT_STATE_CONNECTED
+import fr.husi.vpn.VPN_ENDPOINT_TYPE_NETBIRD
 import fr.husi.vpn.VpnAuthChallengeState
 import fr.husi.vpn.VpnBrowserResultState
 import fr.husi.vpn.VpnEndpointState
@@ -91,6 +93,7 @@ fun VpnEndpointContent(
     actions: VpnAuthActions,
     onBackPress: () -> Unit,
     modifier: Modifier = Modifier,
+    netBird: NetBirdControl? = null,
 ) {
     val snackbar = LocalSnackbarEmitter.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -161,6 +164,13 @@ fun VpnEndpointContent(
                             showError = { message -> snackbar.show(StringOrRes.Direct(message)) },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                         )
+                    }
+                }
+                if (endpoint.endpointType == VPN_ENDPOINT_TYPE_NETBIRD && netBird != null) {
+                    item(key = "netbird") {
+                        key(netBird, endpoint.tag) {
+                            NetBirdManagement(endpoint, netBird)
+                        }
                     }
                 }
             }
@@ -341,6 +351,7 @@ private fun VpnEndpointAuthCard(
                     }
                 }
             }
+            VpnDeviceCodeRequestButton(endpoint.tag, challenge, actions, editable, showError)
             VpnAuthChallengeContent(
                 challenge = challenge,
                 inputState = inputState,

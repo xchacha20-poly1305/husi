@@ -26,6 +26,7 @@ object TypeMap : HashMap<String, Int>() {
         this["trusttunnel"] = ProxyEntity.TYPE_TRUST_TUNNEL
         this["config"] = ProxyEntity.TYPE_CONFIG
         this["masque"] = ProxyEntity.TYPE_MASQUE
+        this["netbird"] = ProxyEntity.TYPE_NETBIRD
         this["tailscale"] = ProxyEntity.TYPE_TAILSCALE
         this["tailcat"] = ProxyEntity.TYPE_TAILCAT
         this["ikev2"] = ProxyEntity.TYPE_IKEV2

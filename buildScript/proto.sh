@@ -46,6 +46,7 @@ KEEP_STARTED_SERVICE_RPCS=(
   SubscribeConnections CloseConnection CloseAllConnections
   SubscribeVPNStatus SubmitVPNAuthResponse CancelVPNAuthChallenge
   SubscribeTailscaleStatus StartTailscalePing SetTailscaleExitNode TailscaleLogout TailscaleReauthenticate
+  SubscribeNetBirdStatus StartNetBirdPing SetNetBirdExitNode SetNetBirdNetworks NetBirdLogin NetBirdLogout
   GetTailscaleCertificate StartTailscaleSSHSession
   SubscribeTaildropInbox MarkTaildropInboxRead SendTaildropFiles
   DownloadTaildropFile DeleteTaildropFile CancelTaildropReceiving

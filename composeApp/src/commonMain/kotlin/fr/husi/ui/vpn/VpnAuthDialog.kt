@@ -142,6 +142,9 @@ fun VpnAuthDialog(
                         )
                     }
                 } else {
+                    VpnDeviceCodeRequestButton(pending.endpointTag, challenge, actions, editable) {
+                        snackbar.show(StringOrRes.Direct(it))
+                    }
                     VpnAuthChallengeContent(
                         challenge = challenge,
                         inputState = inputState,

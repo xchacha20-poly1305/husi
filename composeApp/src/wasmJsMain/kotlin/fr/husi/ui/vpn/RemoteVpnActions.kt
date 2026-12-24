@@ -9,6 +9,7 @@ import fr.husi.vpn.VpnAuthChallengeState
 import fr.husi.vpn.VpnBrowserResultState
 import fr.husi.vpn.VpnEndpointState
 import fr.husi.vpn.buildVpnAuthSubmission
+import fr.husi.vpn.buildVpnDeviceCodeRequest
 import fr.husi.vpn.toEndpointStates
 import fr.husi.vpn.vpnAuthChallengeKey
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,7 @@ internal class RemoteVpnActions(private val state: RemoteState) : VpnAuthActions
     private var activeEndpointTag: String? = null
 
     fun update(value: VPNStatusUpdate): List<VpnEndpointState> {
-        val mapped = value.toEndpointStates()
+        val mapped = value.toEndpointStates(isRemote = true)
         endpoints.value = mapped
         recomputePending(mapped)
         return mapped
@@ -95,6 +96,11 @@ internal class RemoteVpnActions(private val state: RemoteState) : VpnAuthActions
             ),
         )
     }
+
+    override suspend fun requestDeviceCode(endpointTag: String, challengeId: String): String? =
+        state.perform {
+            SubmitVPNAuthResponse().execute(buildVpnDeviceCodeRequest(endpointTag, challengeId))
+        }
 
     override suspend fun cancelAuthChallenge(endpointTag: String, challengeId: String): String? =
         state.perform {

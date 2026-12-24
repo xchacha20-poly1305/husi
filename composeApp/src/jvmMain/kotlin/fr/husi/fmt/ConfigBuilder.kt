@@ -95,6 +95,8 @@ import fr.husi.fmt.ssh.buildSingBoxOutboundSSHBean
 import fr.husi.fmt.sstp.SSTPBean
 import fr.husi.fmt.sstp.buildSingBoxEndpointSSTPBean
 import fr.husi.fmt.tailscale.TailcatBean
+import fr.husi.fmt.netbird.NetBirdBean
+import fr.husi.fmt.netbird.buildNetBirdEndpoint
 import fr.husi.fmt.tailscale.TailscaleBean
 import fr.husi.fmt.tailscale.buildSingBoxEndpointTailscaleBean
 import fr.husi.fmt.tailscale.buildSingBoxOutboundTailcatBean
@@ -951,7 +953,7 @@ suspend fun buildConfig(
                     val previousTag = checkNotNull(reservedTags[previousEntry.key])
                     val outbound = outboundsByTag.getValue(previousTag)
                     val type = outbound["type"]
-                    check(type != SingBoxConstants.TYPE_TAILSCALE) {
+                    check(type != SingBoxConstants.TYPE_TAILSCALE && type != SingBoxConstants.TYPE_NETBIRD) {
                         "${previousEntity.displayName()} ($type) can only be the first hop"
                     }
                     outbound["detour"] = targetRef.toAnyKxs()
@@ -1038,6 +1040,11 @@ suspend fun buildConfig(
                         }
 
                         is MASQUEBean -> buildSingBoxEndpointMASQUEBean(bean).asKxsMap()
+
+                        is NetBirdBean -> {
+                            vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_NETBIRD
+                            buildNetBirdEndpoint(bean, proxyEntity.id)
+                        }
 
                         is TailscaleBean -> {
                             vpnWithPushDNS[tagOut] = SingBoxConstants.DNS_TYPE_TAILSCALE
@@ -1869,6 +1876,14 @@ suspend fun buildConfig(
 
                     SingBoxConstants.DNS_TYPE_SSTP -> {
                         SingBoxOptions.NewDNSServerOptions_SSTPDNSServerOptions().apply {
+                            type = dnsType
+                            tag = dnsTag
+                            endpoint = endpointTag
+                        }
+                    }
+
+                    SingBoxConstants.DNS_TYPE_NETBIRD -> {
+                        SingBoxOptions.NewDNSServerOptions_NetBirdDNSServerOptions().apply {
                             type = dnsType
                             tag = dnsTag
                             endpoint = endpointTag

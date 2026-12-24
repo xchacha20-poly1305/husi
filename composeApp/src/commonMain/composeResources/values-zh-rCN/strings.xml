@@ -325,4 +325,12 @@
     <string name="terminal_paste_unsafe_title">粘贴此文本？</string>
     <string name="terminal_paste_unsafe_message">包含换行或转义序列，可能会直接执行命令。</string>
     <string name="ikev2_transport">传输方式</string>
+    <string name="auth_request_device_code">获取设备码</string>
+    <string name="auth_device_code">设备码：%1$s</string>
+    <string name="netbird_login">登录</string>
+    <string name="netbird_networks">网络</string>
+    <string name="netbird_ping_latency">%1$d 毫秒</string>
+    <string name="netbird_reload">重新加载状态</string>
+    <string name="netbird_status_ended">NetBird 状态连接已断开</string>
+    <string name="netbird_local_login_required">请在运行 Husi core 的设备上打开登录页面，或使用设置密钥。</string>
 </resources>

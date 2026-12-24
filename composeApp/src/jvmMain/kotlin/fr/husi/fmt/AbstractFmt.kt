@@ -85,6 +85,10 @@ import fr.husi.fmt.sstp.SSTPBean
 import fr.husi.fmt.sstp.buildSingBoxEndpointSSTPBean
 import fr.husi.fmt.sstp.parseSSTPEndpoint
 import fr.husi.fmt.tailscale.TailcatBean
+import fr.husi.fmt.netbird.NetBirdBean
+import fr.husi.fmt.netbird.exportNetBirdEndpoint
+import fr.husi.fmt.netbird.parseNetBirdEndpoint
+import fr.husi.fmt.singbox.SingBoxConstants.TYPE_NETBIRD
 import fr.husi.fmt.tailscale.TailscaleBean
 import fr.husi.fmt.tailscale.buildSingBoxEndpointTailscaleBean
 import fr.husi.fmt.tailscale.buildSingBoxOutboundTailcatBean
@@ -180,6 +184,7 @@ fun AbstractBean.toJsonStringKxs(): String = when (this) {
     is SOCKSBean -> kxs.encodeToString(this)
     is SSHBean -> kxs.encodeToString(this)
     is TailcatBean -> kxs.encodeToString(this)
+    is NetBirdBean -> kxs.encodeToString(this)
     is TailscaleBean -> kxs.encodeToString(this)
     is TrojanBean -> kxs.encodeToString(this)
     is TrustTunnelBean -> kxs.encodeToString(this)
@@ -225,6 +230,8 @@ suspend fun buildSingBoxOutbound(bean: AbstractBean): String = when (bean) {
 
     is MASQUEBean ->
         kxs.encodeToString(buildSingBoxEndpointMASQUEBean(bean).apply { tag = bean.name })
+
+    is NetBirdBean -> exportNetBirdEndpoint(bean)
 
     is TailscaleBean ->
         kxs.encodeToString(buildSingBoxEndpointTailscaleBean(bean).apply { tag = bean.name })
@@ -305,6 +312,7 @@ fun parseOutbound(json: JSONMap): AbstractBean? = when (json["type"].toString())
 
     TYPE_MASQUE_CLIENT -> parseMASQUEEndpoint(json)
 
+    TYPE_NETBIRD -> parseNetBirdEndpoint(json)
     TYPE_TAILCAT -> parseTailcatOutbound(json)
 
     TYPE_HYSTERIA -> parseHysteria1Outbound(json)

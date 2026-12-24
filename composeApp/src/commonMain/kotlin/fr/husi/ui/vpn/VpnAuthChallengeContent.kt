@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,6 +12,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
@@ -18,12 +20,16 @@ import androidx.compose.ui.unit.dp
 import fr.husi.compose.QRCodeDialog
 import fr.husi.compose.material3.Text
 import fr.husi.resources.Res
+import fr.husi.resources.auth_device_code
+import fr.husi.resources.auth_request_device_code
+import fr.husi.resources.netbird_local_login_required
 import fr.husi.resources.username
 import fr.husi.vpn.VpnAuthChallengeState
 import fr.husi.vpn.VpnBrowserMode
 import fr.husi.vpn.VpnBrowserResultState
 import fr.husi.vpn.formatVpnRemaining
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -123,6 +129,14 @@ internal fun VpnAuthChallengeContent(
         if (challenge.message.isNotEmpty()) {
             Text(challenge.message, style = MaterialTheme.typography.bodyMedium)
         }
+        challenge.deviceUserCode?.let {
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(stringResource(Res.string.auth_device_code, it))
+            }
+        }
+        if (challenge.localLoginRequired && challenge.message.isBlank()) {
+            Text(stringResource(Res.string.netbird_local_login_required))
+        }
         challenge.openUrl?.takeIf { it.isNotEmpty() }?.let { url ->
             Text(url, style = MaterialTheme.typography.bodyMedium)
         }
@@ -188,5 +202,33 @@ internal fun VpnAuthAuxDialogs(
             onDismiss = { inputState.showQr = false },
             showSnackbar = onError,
         )
+    }
+}
+
+@Composable
+internal fun VpnDeviceCodeRequestButton(
+    endpointTag: String,
+    challenge: VpnAuthChallengeState,
+    actions: VpnAuthActions,
+    enabled: Boolean,
+    onError: (String) -> Unit,
+) {
+    if (!challenge.supportsDeviceCode || challenge.deviceUserCode != null) return
+    val scope = rememberCoroutineScope()
+    var requesting by remember(endpointTag, challenge.id) { mutableStateOf(false) }
+    OutlinedButton(
+        enabled = enabled && !requesting,
+        onClick = {
+            scope.launch {
+                requesting = true
+                try {
+                    actions.requestDeviceCode(endpointTag, challenge.id)?.let(onError)
+                } finally {
+                    requesting = false
+                }
+            }
+        },
+    ) {
+        Text(stringResource(Res.string.auth_request_device_code))
     }
 }

@@ -178,6 +178,7 @@ class ApiCommand : CliktCommand("api") {
             ApiVpnCommand("OpenConnect", VPN_ENDPOINT_TYPE_OPENCONNECT),
             ApiVpnCommand("OpenVPN", VPN_ENDPOINT_TYPE_OPENVPN),
             ApiTailscaleCommand(),
+            ApiNetBirdCommand(),
         )
     }
 

@@ -5865,6 +5865,136 @@ object SingBoxOptions {
     }
 
     @KxsSerializable
+    open class Endpoint_NetBirdOptions : Endpoint() {
+
+        // Generate note: nested type DialerOptions
+        @JvmField
+        var detour: OutboundReference? = null
+
+        // Generate note: nested type AbstractDialerOptions
+        @JvmField
+        var bind_interface: String? = null
+
+        @JvmField
+        var inet4_bind_address: String? = null
+
+        @JvmField
+        var inet6_bind_address: String? = null
+
+        @JvmField
+        var bind_address_no_port: Boolean? = null
+
+        @JvmField
+        var protect_path: String? = null
+
+        @JvmField
+        var routing_mark: FwMark? = null
+
+        @JvmField
+        var reuse_addr: Boolean? = null
+
+        @JvmField
+        var netns: String? = null
+
+        @JvmField
+        var connect_timeout: String? = null
+
+        @JvmField
+        var tcp_fast_open: Boolean? = null
+
+        @JvmField
+        var tcp_multi_path: Boolean? = null
+
+        @JvmField
+        var disable_tcp_keep_alive: Boolean? = null
+
+        @JvmField
+        var tcp_keep_alive: String? = null
+
+        @JvmField
+        var tcp_keep_alive_interval: String? = null
+
+        @JvmField
+        var udp_fragment: Boolean? = null
+
+        @JvmField
+        var domain_resolver: DomainResolveOptions? = null
+
+        @JvmField
+        var network_strategy: String? = null
+
+        @JvmField
+        var network_type: Listable<String>? = null
+
+        @JvmField
+        var fallback_network_type: Listable<String>? = null
+
+        @JvmField
+        var fallback_delay: String? = null
+
+        @JvmField
+        var domain_strategy: String? = null
+
+        @JvmField
+        var system: Boolean? = null
+
+        @JvmField
+        var name: String? = null
+
+        @JvmField
+        var mtu: Int? = null
+
+        @JvmField
+        var udp_mapping: Int? = null
+
+        @JvmField
+        var udp_filtering: Int? = null
+
+        @JvmField
+        var udp_nat_max: Int? = null
+
+        @JvmField
+        var state_directory: String? = null
+
+        @JvmField
+        var management_url: String? = null
+
+        @JvmField
+        var setup_key: String? = null
+
+        @JvmField
+        var hostname: String? = null
+
+        @JvmField
+        var extra_dns_labels: Listable<String>? = null
+
+        @JvmField
+        var pre_shared_key: String? = null
+
+        @JvmField
+        var post_quantum: String? = null
+
+        @JvmField
+        var listen_port: Int? = null
+
+        @JvmField
+        var exit_node: String? = null
+
+        @JvmField
+        var relay_dialer: DialerOptions? = null
+
+        @JvmField
+        var wireguard_dialer: DialerOptions? = null
+
+        @JvmField
+        var udp_timeout: String? = null
+
+        @JvmField
+        var on_demand: Boolean? = null
+
+    }
+
+    @KxsSerializable
     open class Endpoint_IKEv2ClientOptions : Endpoint() {
 
         // Generate note: nested type DialerOptions
@@ -6824,6 +6954,20 @@ object SingBoxOptions {
 
     @KxsSerializable
     open class NewDNSServerOptions_TailscaleDNSServerOptions : NewDNSServerOptions() {
+
+        @JvmField
+        var endpoint: String? = null
+
+        @JvmField
+        var accept_default_resolvers: Boolean? = null
+
+        @JvmField
+        var accept_search_domain: Boolean? = null
+
+    }
+
+    @KxsSerializable
+    open class NewDNSServerOptions_NetBirdDNSServerOptions : NewDNSServerOptions() {
 
         @JvmField
         var endpoint: String? = null

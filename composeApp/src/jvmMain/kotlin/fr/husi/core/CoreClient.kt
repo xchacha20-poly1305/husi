@@ -9,6 +9,14 @@ import com.squareup.wire.GrpcStreamingCall
 import fr.husi.ktx.Logs
 import fr.husi.ktx.invariantPathString
 import fr.husi.ktx.unUrlSafe
+import fr.husi.proto.daemon.NetBirdExitNodeSelection
+import fr.husi.proto.daemon.NetBirdLoginRequest
+import fr.husi.proto.daemon.NetBirdLogoutRequest
+import fr.husi.proto.daemon.NetBirdPingRequest
+import fr.husi.proto.daemon.NetBirdStatusRequest
+import fr.husi.proto.daemon.SetNetBirdExitNodeRequest
+import fr.husi.proto.daemon.SetNetBirdNetworksRequest
+import fr.husi.ui.vpn.NetBirdControl
 import fr.husi.proto.daemon.CancelTaildropReceivingRequest
 import fr.husi.proto.daemon.ClashMode
 import fr.husi.proto.daemon.ClashModeStatus
@@ -144,6 +152,7 @@ interface CoreClient {
     suspend fun getClashModeStatus(): ClashModeStatus
     fun subscribeClashMode(): Flow<ClashMode>
     suspend fun setClashMode(mode: String)
+    val netBird: NetBirdControl? get() = null
     fun subscribeVPNStatus(): Flow<VPNStatusUpdate>
     suspend fun submitVPNAuthResponse(submission: VPNAuthResponseSubmission)
     suspend fun cancelVPNAuthChallenge(endpointTag: String, challengeId: String)
@@ -462,6 +471,33 @@ class WireCoreClient internal constructor(
 
     override suspend fun setClashMode(mode: String) {
         unary({ started.SetClashMode() }, ClashMode(mode = mode))
+    }
+
+    override val netBird = object : NetBirdControl {
+        override fun status(tag: String) =
+            oneShotStream({ started.SubscribeNetBirdStatus() }, NetBirdStatusRequest(endpointTag = tag))
+
+        override fun ping(tag: String, publicKey: String) =
+            oneShotStream({ started.StartNetBirdPing() }, NetBirdPingRequest(endpointTag = tag, publicKey = publicKey))
+
+        override suspend fun login(tag: String) {
+            unary({ started.NetBirdLogin() }, NetBirdLoginRequest(endpointTag = tag))
+        }
+
+        override suspend fun logout(tag: String) {
+            unary({ started.NetBirdLogout() }, NetBirdLogoutRequest(endpointTag = tag))
+        }
+
+        override suspend fun selectExitNode(tag: String, selection: NetBirdExitNodeSelection) {
+            unary({ started.SetNetBirdExitNode() }, SetNetBirdExitNodeRequest(endpointTag = tag, selection = selection))
+        }
+
+        override suspend fun setNetworksEnabled(tag: String, ids: List<String>, enabled: Boolean) {
+            unary(
+                { started.SetNetBirdNetworks() },
+                SetNetBirdNetworksRequest(endpointTag = tag, networkIDs = ids, enabled = enabled),
+            )
+        }
     }
 
     override fun subscribeVPNStatus(): Flow<VPNStatusUpdate> =

@@ -45,6 +45,7 @@ object SingBoxConstants {
     const val TYPE_BRIDGE = "bridge"
     const val TYPE_BALANCER = "balancer"
     const val TYPE_MASQUE_CLIENT = "masque-client"
+    const val TYPE_NETBIRD = "netbird"
     const val TYPE_TAILSCALE = "tailscale"
     const val TYPE_TAILCAT = "tailcat"
 
@@ -112,6 +113,7 @@ object SingBoxConstants {
     const val DNS_TYPE_OPENVPN = "openvpn"
     const val DNS_TYPE_IKEV2 = "ikev2"
     const val DNS_TYPE_SSTP = "sstp"
+    const val DNS_TYPE_NETBIRD = TYPE_NETBIRD
     const val DNS_TYPE_TAILSCALE = "tailscale"
     const val DNS_TYPE_UDP = "udp"
     const val DNS_TYPE_TCP = "tcp"

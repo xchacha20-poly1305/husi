@@ -49,6 +49,7 @@ import fr.husi.resources.action_snell
 import fr.husi.resources.action_socks
 import fr.husi.resources.action_ssh
 import fr.husi.resources.action_sstp
+import fr.husi.resources.action_netbird
 import fr.husi.resources.action_tailcat
 import fr.husi.resources.action_trojan
 import fr.husi.resources.action_trusttunnel
@@ -112,6 +113,7 @@ private val profileTypeSections = listOf(
             ProfileTypeEntry(Res.string.action_trusttunnel, ProxyEntity.TYPE_TRUST_TUNNEL),
             ProfileTypeEntry(Res.string.action_snell, ProxyEntity.TYPE_SNELL),
             ProfileTypeEntry(Res.string.action_ssh, ProxyEntity.TYPE_SSH),
+            ProfileTypeEntry(Res.string.action_netbird, ProxyEntity.TYPE_NETBIRD),
             ProfileTypeEntry(Res.string.action_tailcat, ProxyEntity.TYPE_TAILCAT),
             ProfileTypeEntry(Res.string.action_direct, ProxyEntity.TYPE_DIRECT),
         ),

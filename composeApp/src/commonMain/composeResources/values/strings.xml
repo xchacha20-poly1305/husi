@@ -344,4 +344,12 @@
     <string name="terminal_paste_unsafe_message">Contains line breaks or escape sequences that may execute commands.</string>
     <!-- husi-lint:allow-duplicate -->
     <string name="ikev2_transport">Transport</string>
+    <string name="auth_request_device_code">Request device code</string>
+    <string name="auth_device_code">Device code: %1$s</string>
+    <string name="netbird_login">Log in</string>
+    <string name="netbird_networks">Networks</string>
+    <string name="netbird_ping_latency">%1$d ms</string>
+    <string name="netbird_reload">Reload status</string>
+    <string name="netbird_status_ended">NetBird status disconnected</string>
+    <string name="netbird_local_login_required">Open the login page on the device running Husi core, or use a Setup Key.</string>
 </resources>

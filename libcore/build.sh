@@ -11,6 +11,7 @@ TAGS=(
     "with_ikev2"
     "with_sstp"
     "with_tailscale"
+    "with_netbird"
     "with_utls"
     "with_naive_outbound"
     "badlinkname"

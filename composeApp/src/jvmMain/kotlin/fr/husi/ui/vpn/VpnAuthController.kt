@@ -1,6 +1,5 @@
 package fr.husi.ui.vpn
 
-import fr.husi.core.CoreClient
 import fr.husi.core.remote.CoreTarget
 import fr.husi.core.remote.requireRunning
 import fr.husi.database.DataStore
@@ -19,6 +18,7 @@ import fr.husi.vpn.VpnAuthChallengeState
 import fr.husi.vpn.VpnBrowserResultState
 import fr.husi.vpn.VpnEndpointState
 import fr.husi.vpn.buildVpnAuthSubmission
+import fr.husi.vpn.buildVpnDeviceCodeRequest
 import fr.husi.vpn.toEndpointStates
 import fr.husi.vpn.vpnAuthChallengeKey
 import kotlinx.coroutines.CancellationException
@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
  * [cancelAuthChallenge] aborts authentication in the core.
  */
 class VpnAuthController(
-    private val targets: StateFlow<CoreTarget?>,
+    internal val targets: StateFlow<CoreTarget?>,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : VpnAuthActions {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -93,16 +93,16 @@ class VpnAuthController(
         scope.launch {
             targets.collect { target ->
                 stop()
-                if (target != null) start(target.client)
+                if (target != null) start(target)
             }
         }
     }
 
-    private fun start(client: CoreClient) {
+    private fun start(target: CoreTarget) {
         subscriptionJob = scope.launch {
             try {
-                client.subscribeVPNStatus().collect { update ->
-                    endpoints.value = update.toEndpointStates()
+                target.client.subscribeVPNStatus().collect { update ->
+                    endpoints.value = update.toEndpointStates(isRemote = target.isRemote)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -207,6 +207,11 @@ class VpnAuthController(
     }
 
     /** @return an error message, or null on success. */
+    override suspend fun requestDeviceCode(endpointTag: String, challengeId: String): String? =
+        perform("request vpn device code") { target ->
+            target.client.submitVPNAuthResponse(buildVpnDeviceCodeRequest(endpointTag, challengeId))
+        }
+
     override suspend fun cancelAuthChallenge(endpointTag: String, challengeId: String): String? =
         perform("cancel vpn auth challenge") { target ->
             target.client.cancelVPNAuthChallenge(endpointTag, challengeId)

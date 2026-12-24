@@ -2,7 +2,6 @@
 
 package fr.husi.database
 
-import androidx.room3.Dao as RoomDao
 import androidx.room3.Delete
 import androidx.room3.Entity
 import androidx.room3.Ignore
@@ -42,6 +41,17 @@ import fr.husi.fmt.mieru.toUri
 import fr.husi.fmt.naive.NaiveBean
 import fr.husi.fmt.naive.buildNaiveConfig
 import fr.husi.fmt.naive.toUri
+import fr.husi.fmt.netbird.NetBirdBean
+import fr.husi.fmt.openconnect.OpenConnectBean
+import fr.husi.fmt.openvpn.OpenVPNBean
+import fr.husi.fmt.plugin.CustomPluginBean
+import fr.husi.fmt.plugin.CustomPluginRenderContext
+import fr.husi.fmt.plugin.buildCustomPluginConfig
+import fr.husi.fmt.plugin.readPluginCaInfo
+import fr.husi.fmt.plugin.renderCommandArgs
+import fr.husi.fmt.plugin.renderEnvironment
+import fr.husi.fmt.plugin.sanitizedConfigFileName
+import fr.husi.fmt.protectPath
 import fr.husi.fmt.shadowquic.ShadowQUICBean
 import fr.husi.fmt.shadowquic.buildShadowQUICConfig
 import fr.husi.fmt.shadowquic.toUri
@@ -53,9 +63,9 @@ import fr.husi.fmt.socks.SOCKSBean
 import fr.husi.fmt.socks.toUri
 import fr.husi.fmt.ssh.SSHBean
 import fr.husi.fmt.sstp.SSTPBean
-import fr.husi.fmt.toUniversalLink
 import fr.husi.fmt.tailscale.TailcatBean
 import fr.husi.fmt.tailscale.TailscaleBean
+import fr.husi.fmt.toUniversalLink
 import fr.husi.fmt.trojan.TrojanBean
 import fr.husi.fmt.trusttunnel.TrustTunnelBean
 import fr.husi.fmt.trusttunnel.toUri
@@ -65,16 +75,6 @@ import fr.husi.fmt.v2ray.VLESSBean
 import fr.husi.fmt.v2ray.VMessBean
 import fr.husi.fmt.v2ray.toUriVMessVLESSTrojan
 import fr.husi.fmt.wireguard.WireGuardBean
-import fr.husi.fmt.openconnect.OpenConnectBean
-import fr.husi.fmt.openvpn.OpenVPNBean
-import fr.husi.fmt.plugin.CustomPluginBean
-import fr.husi.fmt.plugin.CustomPluginRenderContext
-import fr.husi.fmt.plugin.buildCustomPluginConfig
-import fr.husi.fmt.plugin.readPluginCaInfo
-import fr.husi.fmt.plugin.renderCommandArgs
-import fr.husi.fmt.plugin.renderEnvironment
-import fr.husi.fmt.plugin.sanitizedConfigFileName
-import fr.husi.fmt.protectPath
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
 import fr.husi.ktx.blankAsNull
@@ -84,6 +84,7 @@ import fr.husi.repository.resolveRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.runBlocking
+import androidx.room3.Dao as RoomDao
 
 @Entity(
     tableName = "proxy_entities", indices = [Index("groupId", name = "groupId")],
@@ -116,6 +117,7 @@ data class ProxyEntity(
     var ikev2Bean: IKEv2Bean? = null,
     var sstpBean: SSTPBean? = null,
     var masqueBean: MASQUEBean? = null,
+    var netBirdBean: NetBirdBean? = null,
     var tailscaleBean: TailscaleBean? = null,
     var tailcatBean: TailcatBean? = null,
     var shadowTLSBean: ShadowTLSBean? = null,
@@ -160,6 +162,7 @@ data class ProxyEntity(
         const val TYPE_TAILCAT = 33
         const val TYPE_IKEV2 = 34
         const val TYPE_SSTP = 35
+        const val TYPE_NETBIRD = 36
         const val TYPE_CUSTOM_PLUGIN = 997
         const val TYPE_CONFIG = 998
         const val TYPE_NEKO = 999 // Deleted
@@ -256,6 +259,7 @@ data class ProxyEntity(
             TYPE_IKEV2 -> ikev2Bean = BeanConverters.ikev2Deserialize(byteArray)
             TYPE_SSTP -> sstpBean = BeanConverters.sstpDeserialize(byteArray)
             TYPE_MASQUE -> masqueBean = BeanConverters.masqueDeserialize(byteArray)
+            TYPE_NETBIRD -> netBirdBean = BeanConverters.netBirdDeserialize(byteArray)
             TYPE_TAILSCALE -> tailscaleBean = BeanConverters.tailscaleDeserialize(byteArray)
             TYPE_TAILCAT -> tailcatBean = BeanConverters.tailcatDeserialize(byteArray)
             TYPE_TUIC -> tuicBean = BeanConverters.tuicDeserialize(byteArray)
@@ -303,6 +307,7 @@ data class ProxyEntity(
             TYPE_IKEV2 -> ikev2Bean
             TYPE_SSTP -> sstpBean
             TYPE_MASQUE -> masqueBean
+            TYPE_NETBIRD -> netBirdBean
             TYPE_TAILSCALE -> tailscaleBean
             TYPE_TAILCAT -> tailcatBean
             TYPE_TUIC -> tuicBean
@@ -340,6 +345,7 @@ data class ProxyEntity(
         TYPE_CUSTOM_PLUGIN -> false
         TYPE_SNELL -> false
         TYPE_MASQUE -> false
+        TYPE_NETBIRD -> false
         TYPE_TAILSCALE -> false
         TYPE_TAILCAT -> false
         TYPE_SSTP -> false
@@ -628,6 +634,11 @@ data class ProxyEntity(
             is MASQUEBean -> {
                 type = TYPE_MASQUE
                 masqueBean = bean
+            }
+
+            is NetBirdBean -> {
+                type = TYPE_NETBIRD
+                netBirdBean = bean
             }
 
             is TailscaleBean -> {
