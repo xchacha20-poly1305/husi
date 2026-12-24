@@ -17,6 +17,8 @@ interface VpnAuthActions {
         browserResult: VpnBrowserResultState?,
     ): String?
 
+    suspend fun requestDeviceCode(endpointTag: String, challengeId: String): String?
+
     suspend fun cancelAuthChallenge(endpointTag: String, challengeId: String): String?
 
     fun dismissDialog(endpointTag: String, challengeId: String)

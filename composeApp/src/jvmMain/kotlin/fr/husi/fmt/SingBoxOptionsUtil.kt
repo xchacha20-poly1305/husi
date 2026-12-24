@@ -477,6 +477,7 @@ fun isEndpoint(type: String): Boolean = when (type) {
     SingBoxConstants.TYPE_IKEV2_CLIENT -> true
     SingBoxConstants.TYPE_SSTP_CLIENT -> true
     SingBoxConstants.TYPE_MASQUE_CLIENT -> true
+    SingBoxConstants.TYPE_NETBIRD -> true
     SingBoxConstants.TYPE_TAILSCALE -> true
     else -> false
 }
@@ -511,6 +512,7 @@ fun proxyDisplayName(type: String): String = when (type) {
     SingBoxConstants.TYPE_IKEV2_CLIENT -> "IKEv2"
     SingBoxConstants.TYPE_SSTP_CLIENT -> "SSTP"
     SingBoxConstants.TYPE_MASQUE_CLIENT -> "MASQUE"
+    SingBoxConstants.TYPE_NETBIRD -> "NetBird"
     SingBoxConstants.TYPE_TAILSCALE -> "Tailscale"
     SingBoxConstants.TYPE_TAILCAT -> "Tailcat"
     else -> type

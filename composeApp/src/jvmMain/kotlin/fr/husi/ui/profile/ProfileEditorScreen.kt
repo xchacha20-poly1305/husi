@@ -271,6 +271,10 @@ fun ProfileEditorScreen(
             onOpenConfigEditor = onOpenConfigEditor,
         )
 
+        ProxyEntity.TYPE_NETBIRD -> NetBirdSettingsScreen(
+            profileId, isSubscription, onResult, onOpenConfigEditor,
+        )
+
         ProxyEntity.TYPE_TAILCAT -> TailcatSettingsScreen(
             profileId = profileId,
             isSubscription = isSubscription,

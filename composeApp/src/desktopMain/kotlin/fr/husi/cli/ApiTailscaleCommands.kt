@@ -1043,7 +1043,7 @@ internal fun resolveTailscalePeer(
     return PeerResolutionResult(error = "peer not found: $selector")
 }
 
-private fun parseIp(text: String): InetAddress? {
+internal fun parseIp(text: String): InetAddress? {
     if (!text.isIpAddress()) return null
     return InetAddress.getByName(text)
 }
@@ -1070,7 +1070,7 @@ private fun newTailscaleAmbiguousPeerError(
     }
 }
 
-private fun formatYesNo(value: Boolean): String = if (value) "yes" else "no"
+internal fun formatYesNo(value: Boolean): String = if (value) "yes" else "no"
 
 private fun formatTailscaleUser(group: TailscaleUserGroup?): String {
     if (group == null) return ""
@@ -1112,7 +1112,7 @@ private fun formatTailscaleSSHHostKeys(hostKeys: List<String>): String {
  * Mirrors sing-box: latency rounded to milliseconds, or to microseconds when that rounds to zero,
  * printed like Go's `time.Duration.String()`.
  */
-private fun formatPingLatency(latencyMs: Double): String {
+internal fun formatPingLatency(latencyMs: Double): String {
     val latencyMicros = (latencyMs * 1000).roundToLong()
     val roundedMillis = (latencyMicros + 500).floorDiv(1000L)
     if (roundedMillis == 0L) {

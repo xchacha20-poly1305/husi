@@ -12,6 +12,7 @@ import fr.husi.database.ProxyEntity.Companion.TYPE_JUICITY
 import fr.husi.database.ProxyEntity.Companion.TYPE_MASQUE
 import fr.husi.database.ProxyEntity.Companion.TYPE_MIERU
 import fr.husi.database.ProxyEntity.Companion.TYPE_NAIVE
+import fr.husi.database.ProxyEntity.Companion.TYPE_NETBIRD
 import fr.husi.database.ProxyEntity.Companion.TYPE_OPENCONNECT
 import fr.husi.database.ProxyEntity.Companion.TYPE_OPENVPN
 import fr.husi.database.ProxyEntity.Companion.TYPE_PROXY_SET
@@ -52,6 +53,7 @@ fun ProxyEntity.displayType(): String = when (type) {
     TYPE_IKEV2 -> "IKEv2"
     TYPE_SSTP -> "SSTP"
     TYPE_MASQUE -> "MASQUE"
+    TYPE_NETBIRD -> "NetBird"
     TYPE_TAILSCALE -> "Tailscale"
     TYPE_TAILCAT -> "Tailcat"
     TYPE_TUIC -> "TUIC"

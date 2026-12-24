@@ -25,6 +25,7 @@ import fr.husi.fmt.socks.SOCKSBean
 import fr.husi.fmt.ssh.SSHBean
 import fr.husi.fmt.sstp.SSTPBean
 import fr.husi.fmt.tailscale.TailcatBean
+import fr.husi.fmt.netbird.NetBirdBean
 import fr.husi.fmt.tailscale.TailscaleBean
 import fr.husi.fmt.trojan.TrojanBean
 import fr.husi.fmt.trusttunnel.TrustTunnelBean
@@ -186,6 +187,13 @@ class BeanConverters {
         fun masqueDeserialize(bytes: ByteArray?): MASQUEBean? {
             if (bytes?.isNotEmpty() != true) return null
             return deserialize(MASQUEBean(), bytes)
+        }
+
+        @ColumnTypeConverter
+        @JvmStatic
+        fun netBirdDeserialize(bytes: ByteArray?): NetBirdBean? {
+            if (bytes?.isNotEmpty() != true) return null
+            return deserialize(NetBirdBean(), bytes)
         }
 
         @ColumnTypeConverter

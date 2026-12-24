@@ -14,9 +14,13 @@ import fr.husi.proto.daemon.VPNEndpointStatus
 import fr.husi.proto.daemon.VPNStatusUpdate
 import fr.husi.proto.daemon.VPNTunnelInfo
 
-fun VPNStatusUpdate.toEndpointStates(): List<VpnEndpointState> = endpoints.map { it.toState() }
+fun VPNStatusUpdate.toEndpointStates(isRemote: Boolean = false): List<VpnEndpointState> {
+    return endpoints.map {
+        it.toState(isRemote)
+    }
+}
 
-fun VPNEndpointStatus.toState() = VpnEndpointState(
+fun VPNEndpointStatus.toState(isRemote: Boolean = false) = VpnEndpointState(
     tag = endpointTag,
     endpointType = endpointType,
     protocolName = protocolName,
@@ -25,7 +29,7 @@ fun VPNEndpointStatus.toState() = VpnEndpointState(
     error = error,
     lastError = lastError,
     tunnelInfo = tunnelInfo?.toState(),
-    authChallenge = authChallenge?.toState(),
+    authChallenge = authChallenge?.toState(isRemote && endpointType == VPN_ENDPOINT_TYPE_NETBIRD),
 )
 
 fun VPNTunnelInfo.toState() = VpnTunnelInfoState(
@@ -44,7 +48,7 @@ fun VPNTunnelInfo.toState() = VpnTunnelInfoState(
     connectedSince = connectedSince,
 )
 
-fun VPNAuthChallenge.toState() = VpnAuthChallengeState(
+fun VPNAuthChallenge.toState(deviceCodeOnly: Boolean = false) = VpnAuthChallengeState(
     id = id,
     banner = banner,
     message = message,
@@ -53,7 +57,15 @@ fun VPNAuthChallenge.toState() = VpnAuthChallengeState(
     username = username,
     form = form?.toState(),
     browser = browser?.toState(),
-    openUrl = openURL,
+    openUrl = if (deviceCodeOnly) {
+        deviceCode?.url
+    } else {
+        deviceCode?.url
+            ?: localURL.ifEmpty { openURL }
+    },
+    supportsDeviceCode = supportsDeviceCode,
+    deviceUserCode = deviceCode?.userCode,
+    localLoginRequired = deviceCodeOnly && !supportsDeviceCode && deviceCode == null,
 )
 
 fun VPNAuthForm.toState() = VpnAuthFormState(
@@ -133,3 +145,11 @@ fun buildVpnAuthSubmission(
     form = formValues?.let { VPNAuthFormResponse(values = it) },
     browser = ifOrNull(formValues == null) { browserResult?.toProto() },
 )
+
+fun buildVpnDeviceCodeRequest(endpointTag: String, challengeId: String): VPNAuthResponseSubmission {
+    return VPNAuthResponseSubmission(
+        endpointTag = endpointTag,
+        challengeID = challengeId,
+        deviceCode = Unit,
+    )
+}

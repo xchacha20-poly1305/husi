@@ -17,7 +17,7 @@ import fr.husi.fmt.BeanConverters
         PluginEntity::class,
         RemoteServerEntity::class,
     ],
-    version = 30,
+    version = 31,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3, spec = SagerDatabase_Migration_2_3::class),
@@ -46,6 +46,7 @@ import fr.husi.fmt.BeanConverters
         AutoMigration(from = 26, to = 27),
         AutoMigration(from = 28, to = 29),
         AutoMigration(from = 29, to = 30),
+        AutoMigration(from = 30, to = 31),
     ],
 )
 @ColumnTypeConverters(value = [BeanConverters::class])

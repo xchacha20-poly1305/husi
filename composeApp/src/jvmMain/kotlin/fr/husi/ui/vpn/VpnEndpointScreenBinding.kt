@@ -22,11 +22,13 @@ fun VpnEndpointScreen(
     }
     val endpoints by controller.endpoints.collectAsStateWithLifecycle()
     val endpoint = endpoints.firstOrNull { it.tag == endpointTag }
+    val target by controller.targets.collectAsStateWithLifecycle()
     VpnEndpointContent(
         endpointTag = endpointTag,
         endpoint = endpoint,
         actions = controller,
         onBackPress = onBackPress,
         modifier = modifier,
+        netBird = target?.client?.netBird,
     )
 }
