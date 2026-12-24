@@ -15,6 +15,7 @@ export RUST_ANDROID_GRADLE_PYTHON_COMMAND=python3
 export RUST_ANDROID_GRADLE_LINKER_WRAPPER_PY="$SRC_ROOT/buildScript/rust-linker/linker-wrapper.py"
 export RUST_ANDROID_GRADLE_CC_LINK_ARG=""
 export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$ANDROID_TOOLCHAIN/sysroot/"
+export CARGO_PROFILE_RELEASE_TRIM_PATHS="object"
 
 CARGO_FEATURES="shadowquic-quinn,sunnyquic-noq,aws-lc-rs"
 
