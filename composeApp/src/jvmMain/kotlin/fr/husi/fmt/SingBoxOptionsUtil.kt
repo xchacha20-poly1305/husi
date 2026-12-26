@@ -500,6 +500,7 @@ fun proxyDisplayName(type: String): String = when (type) {
     SingBoxConstants.TYPE_HYSTERIA2 -> "Hysteria2"
     SingBoxConstants.TYPE_TUIC -> "TUIC"
     SingBoxConstants.TYPE_JUICITY -> "Juicity"
+    SingBoxConstants.TYPE_MIERU -> "Mieru"
     SingBoxConstants.TYPE_SSH -> "SSH"
     SingBoxConstants.TYPE_SHADOWTLS -> "ShadowTLS"
     SingBoxConstants.TYPE_ANYTLS -> "AnyTLS"

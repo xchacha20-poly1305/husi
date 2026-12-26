@@ -4,6 +4,7 @@ import fr.husi.fmt.FmtTestConstant
 import fr.husi.ktx.toJsonMapKxs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -34,6 +35,30 @@ class MieruFmtTest {
         this.serverMuxNumber = serverMuxNumber
     }.also { it.initializeDefaultValues() }
         .buildMieruConfig(port = 2080, logLevel = 0).toJsonMapKxs().firstProfile()
+
+    @Test
+    fun `single port links preserve UDP and accept legacy TCP`() {
+        val legacy = parseMieru(FmtTestConstant.MIERU_URL)
+        assertEquals(MieruBean.PROTOCOL_TCP, legacy.protocol)
+        val udp = parseMieru("mierus://user:pass@example.com?port=9000&protocol=udp")
+        assertEquals(9000, udp.serverPort)
+        assertEquals("UDP", udp.protocol)
+        val link = udp.toUri()
+        assertEquals(true, link.contains("port=9000&protocol=UDP"))
+        assertEquals("UDP", parseMieru(link).protocol)
+    }
+
+    @Test
+    fun `ambiguous or invalid bindings cannot silently become TCP`() {
+        for (binding in listOf(
+            "?port=1&port=2", "?port=1-2", "?port=0", "?port=65536",
+            ":123?port=456", "?protocol=TCP&protocol=UDP", "?protocol=other",
+        )) {
+            assertFailsWith<IllegalArgumentException>(binding) {
+                parseMieru("mierus://user:pass@example.com$binding")
+            }
+        }
+    }
 
     @Test
     fun `parseMieru should parse url with all fields`() {

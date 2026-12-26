@@ -1,23 +1,7 @@
-/******************************************************************************
- * Copyright (C) 2022 by nekohasekai <contact-git@sekai.icu>                  *
- *                                                                            *
- * This program is free software: you can redistribute it and/or modify       *
- * it under the terms of the GNU General Public License as published by       *
- * the Free Software Foundation, either version 3 of the License, or          *
- *  (at your option) any later version.                                       *
- *                                                                            *
- * This program is distributed in the hope that it will be useful,            *
- * but WITHOUT ANY WARRANTY; without even the implied warranty of             *
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the              *
- * GNU General Public License for more details.                               *
- *                                                                            *
- * You should have received a copy of the GNU General Public License          *
- * along with this program. If not, see <http://www.gnu.org/licenses/>.       *
- *                                                                            *
- ******************************************************************************/
-
 package fr.husi.fmt.mieru
 
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.isIpAddress
 import fr.husi.ktx.queryParameterNotBlank
@@ -33,6 +17,26 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+
+fun buildSingBoxOutboundMieruBean(bean: MieruBean): SingBoxOptions.Outbound_MieruOptions {
+    return SingBoxOptions.Outbound_MieruOptions().apply {
+        type = SingBoxConstants.TYPE_MIERU
+        server = bean.serverAddress
+        server_port = bean.serverPort
+        username = bean.username
+        password = bean.password
+        multiplexing = mieruMuxToString(bean.serverMuxNumber)?.removePrefix("MULTIPLEXING_")?.lowercase()
+        traffic_pattern = bean.encodedTrafficPattern()
+    }
+}
+
+private fun MieruBean.encodedTrafficPattern(): String? = trafficPattern.blankAsNull()?.let { pattern ->
+    if (pattern.trimStart().startsWith("{")) {
+        encodeMieruTrafficPattern(pattern)
+    } else {
+        pattern
+    }
+}
 
 fun MieruBean.buildMieruConfig(port: Int, logLevel: Int): String {
     if (password.isEmpty()) error("mieru password is empty")
@@ -62,9 +66,8 @@ fun MieruBean.buildMieruConfig(port: Int, logLevel: Int): String {
         mieruMuxToString(serverMuxNumber)?.let { level ->
             putJsonObject("multiplexing") { put("level", level) }
         }
-        // "handshakeMode" to "HANDSHAKE_NO_WAIT",
-        // https://github.com/enfein/mieru/issues/254
-        // Mieru TCP mux long-time mutex holding + no wait = bug.
+        // Keep the plugin on the standard handshake for compatibility with SOCKS clients.
+        // https://codeberg.org/xchacha20-poly1305/husi/issues/114
         put("handshakeMode", "HANDSHAKE_STANDARD")
         trafficPattern.blankAsNull()?.let { pattern ->
             put(
@@ -100,7 +103,19 @@ fun parseMieru(link: String): MieruBean = MieruBean().apply {
     username = url.username.orEmpty()
     password = url.password.orEmpty()
     serverAddress = url.host.orEmpty()
-    serverPort = url.port?.toIntOrNull() ?: defaultPort
+    val ports = url.queryParameterValues("port")
+    val protocols = url.queryParameterValues("protocol")
+    require(ports.size <= 1 && protocols.size <= 1) { "Mieru supports only one port binding" }
+    val legacyPort = url.port?.let(::parseMieruPort)
+    val queryPort = ports.singleOrNull()?.let(::parseMieruPort)
+    require(legacyPort == null || queryPort == null || legacyPort == queryPort) {
+        "Conflicting Mieru ports"
+    }
+    serverPort = queryPort ?: legacyPort ?: defaultPort
+    protocol = protocols.singleOrNull()?.uppercase() ?: MieruBean.PROTOCOL_TCP
+    require(protocol == MieruBean.PROTOCOL_TCP || protocol == MieruBean.PROTOCOL_UDP) {
+        "Unknown Mieru transport protocol: $protocol"
+    }
 
     name = url.queryParameter("profile").orEmpty()
     mtu = url.queryParameterNotBlank("mtu")?.toIntOrNull() ?: 0
@@ -110,11 +125,18 @@ fun parseMieru(link: String): MieruBean = MieruBean().apply {
     trafficPattern = url.queryParameter("traffic-pattern").orEmpty()
 }
 
+private fun parseMieruPort(value: String): Int {
+    val port = value.toIntOrNull()
+    require(port != null && port in 1..65535) { "Expected a single Mieru port from 1 to 65535" }
+    return port
+}
+
 fun MieruBean.toUri(): String = buildUrl("mierus") {
     username = this@toUri.username
     password = this@toUri.password
     host = serverAddress
-    port = serverPort.toString()
+    addQueryParameter("port", serverPort.toString())
+    addQueryParameter("protocol", protocol.uppercase())
 
     name.takeIf { it.isNotBlank() }?.let {
         addQueryParameter("profile", it)
@@ -125,14 +147,7 @@ fun MieruBean.toUri(): String = buildUrl("mierus") {
     serverMuxNumber.takeIf { it > 0 }?.let {
         addQueryParameter("multiplexing", mieruMuxToString(it))
     }
-    trafficPattern.blankAsNull()?.let { trafficPattern ->
-        val base64TrafficPattern = runCatching {
-            encodeMieruTrafficPattern(trafficPattern)
-        }.getOrElse {
-            trafficPattern
-        }
-        addQueryParameter("traffic-pattern", base64TrafficPattern)
-    }
+    encodedTrafficPattern()?.let { addQueryParameter("traffic-pattern", it) }
 }.toString()
 
 private fun parseMieruMux(link: String): Int? = when (link) {

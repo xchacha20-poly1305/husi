@@ -3,6 +3,7 @@ package pluginoption
 
 const (
 	TypeJuicity     = "juicity"
+	TypeMieru       = "mieru"
 	TypeTrustTunnel = "trusttunnel"
 	TypeBalancer    = "balancer"
 	TypeAnchor      = "anchor"

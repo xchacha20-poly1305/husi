@@ -407,6 +407,7 @@
     <string name="route_direct_icmp">直连 ICMP</string>
     <string name="route_clash_mode">Clash 模式：%1$s</string>
     <string name="juicity_provider">Juicity 提供程序</string>
+    <string name="mieru_provider">Mieru 提供程序</string>
     <string name="action_format">格式化</string>
     <string name="action_test_config">测试配置</string>
     <string name="mutual_tls">双向 TLS</string>

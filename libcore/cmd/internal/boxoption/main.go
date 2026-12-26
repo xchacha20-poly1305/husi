@@ -190,6 +190,7 @@ var outboundList = []any{
 	option.VMessOutboundOptions{},
 	option.AnyTLSOutboundOptions{},
 	pluginoption.JuicityOutboundOptions{},
+	pluginoption.MieruOutboundOptions{},
 	option.NaiveOutboundOptions{},
 	pluginoption.TrustTunnelOutboundOptions{},
 	option.SnellOutboundOptions{},

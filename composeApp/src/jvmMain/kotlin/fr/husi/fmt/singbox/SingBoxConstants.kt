@@ -31,6 +31,7 @@ object SingBoxConstants {
     const val TYPE_TROJAN = "trojan"
     const val TYPE_TUIC = "tuic"
     const val TYPE_JUICITY = "juicity"
+    const val TYPE_MIERU = "mieru"
     const val TYPE_VMESS = "vmess"
     const val TYPE_VLESS = "vless"
     const val TYPE_WIREGUARD = "wireguard"
