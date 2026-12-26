@@ -88,7 +88,7 @@ func (o *Outbound) DialContext(ctx context.Context, network string, destination 
 	metadata.Outbound = o.Tag()
 	metadata.Destination = destination
 	o.logger.InfoContext(ctx, "outbound ", network, " connection to ", destination)
-	return o.client.DialContext(ctx, network, destination)
+	return o.client.DialContext(keepSessionContext(ctx), network, destination)
 }
 
 func (o *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (net.PacketConn, error) {
@@ -96,7 +96,14 @@ func (o *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (n
 	metadata.Outbound = o.Tag()
 	metadata.Destination = destination
 	o.logger.InfoContext(ctx, "outbound packet connection to ", destination)
-	return o.client.ListenPacket(ctx, destination)
+	return o.client.ListenPacket(keepSessionContext(ctx), destination)
+}
+
+func keepSessionContext(ctx context.Context) context.Context {
+	if adapter.KeepSessionFromContext(ctx) {
+		return mieru.ContextWithKeepSession(ctx)
+	}
+	return ctx
 }
 
 func (o *Outbound) InterfaceUpdated(context.Context) {

@@ -111,7 +111,7 @@ func (h *Outbound) DialContext(ctx context.Context, network string, destination 
 		metadata.Outbound = h.Tag()
 		metadata.Destination = destination
 		h.logger.InfoContext(ctx, "outbound connection to ", destination)
-		return h.client.Dial(ctx, destination)
+		return h.client.Dial(keepSessionContext(ctx), destination)
 	case N.NetworkUDP:
 		if destination.IsDomain() {
 			addresses, err := h.dnsRouter.Lookup(ctx, destination.Fqdn, adapter.DNSQueryOptions{})
@@ -138,7 +138,14 @@ func (h *Outbound) ListenPacket(ctx context.Context, destination M.Socksaddr) (n
 	metadata.Outbound = h.Tag()
 	metadata.Destination = destination
 	h.logger.InfoContext(ctx, "outbound packet connection to ", destination)
-	return h.client.ListenPacket(ctx)
+	return h.client.ListenPacket(keepSessionContext(ctx))
+}
+
+func keepSessionContext(ctx context.Context) context.Context {
+	if adapter.KeepSessionFromContext(ctx) {
+		return trusttunnel.ContextWithKeepSession(ctx)
+	}
+	return ctx
 }
 
 func (h *Outbound) InterfaceUpdated(ctx context.Context) {
