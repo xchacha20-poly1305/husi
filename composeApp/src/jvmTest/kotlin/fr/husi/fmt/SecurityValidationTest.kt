@@ -2,11 +2,13 @@ package fr.husi.fmt
 
 import fr.husi.fmt.http.HttpBean
 import fr.husi.fmt.hysteria.HysteriaBean
+import fr.husi.fmt.mieru.MieruBean
 import fr.husi.fmt.shadowsocks.ShadowsocksBean
 import fr.husi.fmt.socks.SOCKSBean
 import fr.husi.fmt.trojan.TrojanBean
 import fr.husi.fmt.v2ray.VMessBean
 import fr.husi.resources.Res
+import fr.husi.resources.warn_mieru_udp
 import fr.husi.resources.warn_vmess_md5_auth
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -85,5 +87,26 @@ class SecurityValidationTest {
 
         val result = assertIs<ValidateResult.Insecure>(bean.isInsecure())
         assertEquals(Res.string.warn_vmess_md5_auth, result.textRes)
+    }
+
+    @Test
+    fun `mieru udp is insecure for remote address`() {
+        val bean = MieruBean().also {
+            it.serverAddress = "example.com"
+            it.protocol = MieruBean.PROTOCOL_UDP
+        }
+
+        val result = assertIs<ValidateResult.Insecure>(bean.isInsecure())
+        assertEquals(Res.string.warn_mieru_udp, result.textRes)
+    }
+
+    @Test
+    fun `mieru tcp is secure for remote address`() {
+        val bean = MieruBean().also {
+            it.serverAddress = "example.com"
+            it.protocol = MieruBean.PROTOCOL_TCP
+        }
+
+        assertIs<ValidateResult.Secure>(bean.isInsecure())
     }
 }

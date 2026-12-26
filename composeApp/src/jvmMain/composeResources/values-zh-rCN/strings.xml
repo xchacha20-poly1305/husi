@@ -439,6 +439,7 @@
     <string name="extra_paths_max">最大额外传输路径数量</string>
     <string name="warn_hysteria_legacy">该配置 (Hysteria1) 已弃用。\n\n了解更多: https://v2.hysteria.network/zh/docs/misc/2-vs-1/</string>
     <string name="warn_insecure">该配置 (不安全) 能够被检测识别，传输的内容对审查者完全可见，并且无法抵抗中间人篡改通讯内容.</string>
+    <string name="warn_mieru_udp">该配置 (Mieru UDP) 存在已知漏洞，可能被审查者识别流量，请改用 TCP。\n\n了解更多: https://github.com/enfein/mieru/issues/339</string>
     <string name="warn_not_encrypted">该配置 (未加密) 极易被检测识别，传输的内容对审查者完全可见，并且无法抵抗中间人篡改通讯内容.</string>
     <string name="warn_quic_0_rtt">该配置 （设置了 0-RTT 握手的 QUIC）更容易受到重放攻击。\n\n了解更多: https://blog.cloudflare.com/even-faster-connection-establishment-with-quic-0-rtt-resumption/#attack-of_the-clones</string>
     <string name="warn_shadowsocks_stream_cipher">该配置 (Shadowsocks 流式密码) 可以被准确地主动探测、在不需要密码的情况下被审查者解密流量, 且服务端开启 IV 重放过滤器也无法缓解.\n\n了解更多: https://github.com/net4people/bbs/issues/24</string>

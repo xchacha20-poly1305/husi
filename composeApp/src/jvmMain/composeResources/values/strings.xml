@@ -520,6 +520,7 @@
     <string name="remote_disconnected_from">Disconnected from %1$s</string>
     <string name="warn_hysteria_legacy">The configuration (Hysteria1) is deprecated.\n\nLearn more: https://v2.hysteria.network/docs/misc/2-vs-1/</string>
     <string name="warn_insecure">The configuration (insecure) can be detected and identified, the transmission is fully visible to the censor and is not resistant to man-in-the-middle tampering with the content of the communication.</string>
+    <string name="warn_mieru_udp">This configuration (Mieru UDP) has a known vulnerability that allows censors to identify Mieru traffic. Please use TCP instead.\n\nLearn more: https://github.com/enfein/mieru/issues/339</string>
     <string name="warn_not_encrypted">This configuration (not encrypted) is extremely easy to detect and identify, the transmission is fully visible to the censor, and there is no resistance to man-in-the-middle tampering with the content of the communication.</string>
     <string name="warn_quic_0_rtt">This configuration (QUIC with 0-RTT handshake) is vulnerable to replay attacks.\n\nLearn more: https://blog.cloudflare.com/even-faster-connection-establishment-with-quic-0-rtt-resumption/#attack-of-the-clones</string>
     <string name="warn_shadowsocks_stream_cipher">This configuration (Shadowsocks streaming cipher) can be accurately proactively detected and decrypted by censors without requiring a password, and cannot be mitigated by turning on IV replay filters on the server side.\n\nLearn more: https://github.com/net4people/bbs/issues/24</string>
