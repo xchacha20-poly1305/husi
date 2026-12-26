@@ -2,7 +2,6 @@ package fr.husi.ui.settings
 
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.AnnotatedString
-import fr.husi.Key
 import fr.husi.NetworkInterfaceStrategy
 import fr.husi.RuleProvider
 import fr.husi.compose.DurationTextField
@@ -77,7 +76,7 @@ internal fun PreferenceGroupScope.routeSettingsGroup(
         else -> Res.string.auto
     }
 
-    item(Key.NETWORK_STRATEGY, PreferenceType.LIST) {
+    item(DataStore.networkStrategy.key, PreferenceType.LIST) {
         val networkStrategyValue by DataStore.networkStrategy.collectAsStateWithLifecycle()
         ListPreference(
             value = networkStrategyValue,
@@ -103,7 +102,7 @@ internal fun PreferenceGroupScope.routeSettingsGroup(
         else -> Res.string.keep_default
     }
 
-    item(Key.NETWORK_INTERFACE_STRATEGY, PreferenceType.LIST) {
+    item(DataStore.networkInterfaceType.key, PreferenceType.LIST) {
         val networkInterfaceValue by DataStore.networkInterfaceType.collectAsStateWithLifecycle()
         ListPreference(
             value = networkInterfaceValue,
@@ -131,7 +130,7 @@ internal fun PreferenceGroupScope.routeSettingsGroup(
         )
     }
 
-    item(Key.NETWORK_PREFERRED_INTERFACES, PreferenceType.MULTI_SELECT_LIST) {
+    item(DataStore.networkPreferredInterfaces.key, PreferenceType.MULTI_SELECT_LIST) {
         val preferredInterfaces by DataStore.networkPreferredInterfaces.collectAsStateWithLifecycle()
         MultiSelectListPreference(
             value = preferredInterfaces,
@@ -159,7 +158,7 @@ internal fun PreferenceGroupScope.routeSettingsGroup(
         )
     }
 
-    item(Key.DISABLE_TCP_KEEP_ALIVE, PreferenceType.SWITCH) {
+    item(DataStore.disableTcpKeepAlive.key, PreferenceType.SWITCH) {
         val disableTcpKeepAliveValue by DataStore.disableTcpKeepAlive.collectAsStateWithLifecycle()
         SwitchPreference(
             value = disableTcpKeepAliveValue,
@@ -174,7 +173,7 @@ internal fun PreferenceGroupScope.routeSettingsGroup(
         )
     }
 
-    item(Key.TCP_KEEP_ALIVE_IDLE, PreferenceType.TEXT_FIELD) {
+    item(DataStore.tcpKeepAliveIdle.key, PreferenceType.TEXT_FIELD) {
         val disableTcpKeepAliveValue by DataStore.disableTcpKeepAlive.collectAsStateWithLifecycle()
         val tcpKeepAliveIdleValue by DataStore.tcpKeepAliveIdle.collectAsStateWithLifecycle()
         TextFieldPreference(
@@ -199,7 +198,7 @@ internal fun PreferenceGroupScope.routeSettingsGroup(
         }
     }
 
-    item(Key.TCP_KEEP_ALIVE_INTERVAL_0, PreferenceType.TEXT_FIELD) {
+    item(DataStore.tcpKeepAliveInterval.key, PreferenceType.TEXT_FIELD) {
         val disableTcpKeepAliveValue by DataStore.disableTcpKeepAlive.collectAsStateWithLifecycle()
         val tcpKeepAliveIntervalValue by DataStore.tcpKeepAliveInterval.collectAsStateWithLifecycle()
         TextFieldPreference(
@@ -230,7 +229,7 @@ internal fun PreferenceGroupScope.routeSettingsGroup(
         else -> StringOrRes.Res(Res.string.route_rules_official)
     }
 
-    item(Key.RULES_PROVIDER, PreferenceType.LIST) {
+    item(DataStore.rulesProvider.key, PreferenceType.LIST) {
         ListPreference(
             value = rulesProviderValue,
             onValueChange = { DataStore.rulesProvider.setBlocking(it) },
@@ -255,7 +254,7 @@ internal fun PreferenceGroupScope.routeSettingsGroup(
     }
 
     if (rulesProviderValue == RuleProvider.CUSTOM) {
-        item(Key.CUSTOM_RULE_PROVIDER, PreferenceType.TEXT_FIELD) {
+        item(DataStore.customRuleProvider.key, PreferenceType.TEXT_FIELD) {
             val customRuleProviderValue by DataStore.customRuleProvider.collectAsStateWithLifecycle()
             TextFieldPreference(
                 value = customRuleProviderValue,

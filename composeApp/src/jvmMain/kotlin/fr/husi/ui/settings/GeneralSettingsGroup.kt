@@ -92,7 +92,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
         else -> Res.string.service_mode_vpn
     }
 
-    item(Key.SERVICE_MODE, PreferenceType.LIST) {
+    item(DataStore.serviceMode.key, PreferenceType.LIST) {
         val serviceModeValue by DataStore.serviceMode.collectAsStateWithLifecycle()
         ListPreference(
             value = serviceModeValue,
@@ -119,7 +119,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
         )
     }
 
-    item(Key.MTU, PreferenceType.TEXT_FIELD) {
+    item(DataStore.mtu.key, PreferenceType.TEXT_FIELD) {
         val mtuValue by DataStore.mtu.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = mtuValue,
@@ -142,7 +142,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
         )
     }
 
-    item(Key.ALLOW_APPS_BYPASS_VPN, PreferenceType.SWITCH) {
+    item(DataStore.allowAppsBypassVpn.key, PreferenceType.SWITCH) {
         val bypassValue by DataStore.allowAppsBypassVpn.collectAsStateWithLifecycle()
         SwitchPreference(
             value = bypassValue,
@@ -161,7 +161,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
 
     platformGeneralOptions(needReload)
 
-    item(Key.SPEED_INTERVAL, PreferenceType.LIST) {
+    item(DataStore.speedInterval.key, PreferenceType.LIST) {
         val speedIntervalValue by DataStore.speedInterval.collectAsStateWithLifecycle()
         SpeedIntervalPreference(
             value = speedIntervalValue,
@@ -169,7 +169,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
         )
     }
 
-    item(Key.PROFILE_TRAFFIC_STATISTICS, PreferenceType.SWITCH) {
+    item(DataStore.profileTrafficStatistics.key, PreferenceType.SWITCH) {
         val speedIntervalValue by DataStore.speedInterval.collectAsStateWithLifecycle()
         val profileTrafficStatisticsValue by DataStore.profileTrafficStatistics.collectAsStateWithLifecycle()
         SwitchPreference(
@@ -187,7 +187,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
         )
     }
 
-    item(Key.SHOW_DIRECT_SPEED, PreferenceType.SWITCH) {
+    item(DataStore.showDirectSpeed.key, PreferenceType.SWITCH) {
         val speedIntervalValue by DataStore.speedInterval.collectAsStateWithLifecycle()
         val showDirectSpeedValue by DataStore.showDirectSpeed.collectAsStateWithLifecycle()
         SwitchPreference(
@@ -202,7 +202,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
         )
     }
 
-    item(Key.ALWAYS_SHOW_ADDRESS, PreferenceType.SWITCH) {
+    item(DataStore.alwaysShowAddress.key, PreferenceType.SWITCH) {
         val alwaysShowAddressValue by DataStore.alwaysShowAddress.collectAsStateWithLifecycle()
         SwitchPreference(
             value = alwaysShowAddressValue,
@@ -218,7 +218,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
         )
     }
 
-    item(Key.BLURRED_ADDRESS, PreferenceType.SWITCH) {
+    item(DataStore.blurredAddress.key, PreferenceType.SWITCH) {
         val alwaysShowAddressValue by DataStore.alwaysShowAddress.collectAsStateWithLifecycle()
         val blurredAddressValue by DataStore.blurredAddress.collectAsStateWithLifecycle()
         SwitchPreference(
@@ -235,7 +235,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
         )
     }
 
-    item(Key.SECURITY_ADVISORY, PreferenceType.SWITCH) {
+    item(DataStore.securityAdvisory.key, PreferenceType.SWITCH) {
         val securityAdvisoryValue by DataStore.securityAdvisory.collectAsStateWithLifecycle()
         SwitchPreference(
             value = securityAdvisoryValue,
@@ -254,7 +254,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
     platformSecurityOptions()
     meteredNetworkPreference(needReload)
 
-    item(Key.LOG_LEVEL, PreferenceType.LIST) {
+    item(DataStore.logLevel.key, PreferenceType.LIST) {
         val logLevelValue by DataStore.logLevel.collectAsStateWithLifecycle()
         ListPreference(
             value = logLevelValue,
@@ -278,7 +278,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
         )
     }
 
-    item(Key.LOG_MAX_LINE, PreferenceType.SLIDER) {
+    item(DataStore.logMaxLine.key, PreferenceType.SLIDER) {
         val maxLogLineValue by DataStore.logMaxLine.collectAsStateWithLifecycle()
         val sliderState = rememberSliderState(
             value = maxLogLineValue.toFloat(),
@@ -300,7 +300,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
         )
     }
 
-    item(Key.LOG_TERMINAL_MODE, PreferenceType.SWITCH) {
+    item(DataStore.logTerminalMode.key, PreferenceType.SWITCH) {
         val logTerminalModeValue by DataStore.logTerminalMode.collectAsStateWithLifecycle()
         LogTerminalModePreference(
             value = logTerminalModeValue,
@@ -309,7 +309,7 @@ internal fun PreferenceGroupScope.generalSettingsGroup(
     }
 
     if (debugListenEnabled) {
-        item(Key.DEBUG_LISTEN, PreferenceType.TEXT_FIELD) {
+        item(DataStore.debugListen.key, PreferenceType.TEXT_FIELD) {
             val debugListenValue by DataStore.debugListen.collectAsStateWithLifecycle()
             TextFieldPreference(
                 value = debugListenValue,

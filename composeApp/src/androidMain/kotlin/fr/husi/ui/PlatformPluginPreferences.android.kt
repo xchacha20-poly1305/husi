@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import fr.husi.Key
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
@@ -79,13 +78,13 @@ internal actual fun LazyListScope.platformPluginPreferences(
     needRestart: () -> Unit,
 ) {
     preferenceGroup {
-        item(Key.APPROVED_CUSTOM_PLUGIN_IDS, PreferenceType.PREFERENCE) {
+        item(DataStore.approvedCustomPluginIds.key, PreferenceType.PREFERENCE) {
             ApprovedCustomPluginsPreference()
         }
     }
     if (!isCustomPluginPrefixEnabled) return
     preferenceGroup {
-        item(Key.CUSTOM_PLUGIN_PREFIX, PreferenceType.TEXT_FIELD) {
+        item(DataStore.customPluginPrefix.key, PreferenceType.TEXT_FIELD) {
             val value by DataStore.customPluginPrefix.collectAsStateWithLifecycle()
             TextFieldPreference(
                 value = value,

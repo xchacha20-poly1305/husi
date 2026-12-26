@@ -1,7 +1,6 @@
 package fr.husi.ui.settings
 
 import androidx.compose.runtime.getValue
-import fr.husi.Key
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.MaskedIcon
 import fr.husi.compose.PasswordPreference
@@ -34,7 +33,7 @@ internal fun PreferenceGroupScope.inboundSettingsGroup(
     anchorSSIDEnabled: Boolean,
     needReload: () -> Unit,
 ) {
-    item(Key.MIXED_PORT, PreferenceType.TEXT_FIELD) {
+    item(DataStore.mixedPort.key, PreferenceType.TEXT_FIELD) {
         val mixedPort by DataStore.mixedPort.collectAsStateWithLifecycle()
         val mixedPortValue = mixedPort.toString()
         TextFieldPreference(
@@ -58,7 +57,7 @@ internal fun PreferenceGroupScope.inboundSettingsGroup(
         }
     }
 
-    item(Key.LOCAL_DNS_PORT, PreferenceType.TEXT_FIELD) {
+    item(DataStore.localDNSPort.key, PreferenceType.TEXT_FIELD) {
         val localDnsPort by DataStore.localDNSPort.collectAsStateWithLifecycle()
         val localDnsPortValue = localDnsPort.toString()
         TextFieldPreference(
@@ -81,7 +80,7 @@ internal fun PreferenceGroupScope.inboundSettingsGroup(
 
     platformAppendHttpProxyPreferences(needReload)
 
-    item(Key.ALLOW_ACCESS, PreferenceType.SWITCH) {
+    item(DataStore.allowAccess.key, PreferenceType.SWITCH) {
         val allowAccessValue by DataStore.allowAccess.collectAsStateWithLifecycle()
         SwitchPreference(
             value = allowAccessValue,
@@ -97,7 +96,7 @@ internal fun PreferenceGroupScope.inboundSettingsGroup(
         )
     }
 
-    item(Key.INBOUND_USERNAME, PreferenceType.TEXT_FIELD) {
+    item(DataStore.inboundUsername.key, PreferenceType.TEXT_FIELD) {
         val inboundUsernameValue by DataStore.inboundUsername.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = inboundUsernameValue,
@@ -115,7 +114,7 @@ internal fun PreferenceGroupScope.inboundSettingsGroup(
         )
     }
 
-    item(Key.INBOUND_PASSWORD, PreferenceType.TEXT_FIELD) {
+    item(DataStore.inboundPassword.key, PreferenceType.TEXT_FIELD) {
         val inboundPasswordValue by DataStore.inboundPassword.collectAsStateWithLifecycle()
         PasswordPreference(
             value = inboundPasswordValue,
@@ -128,7 +127,7 @@ internal fun PreferenceGroupScope.inboundSettingsGroup(
     }
 
     if (anchorSSIDEnabled) {
-        item(Key.ANCHOR_SSID, PreferenceType.TEXT_FIELD) {
+        item(DataStore.anchorSSID.key, PreferenceType.TEXT_FIELD) {
             val anchorSSIDValue by DataStore.anchorSSID.collectAsStateWithLifecycle()
             TextFieldPreference(
                 value = anchorSSIDValue,

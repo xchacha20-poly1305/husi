@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import fr.husi.CertProvider
-import fr.husi.Key
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.LinkOrContentTextField
@@ -63,7 +62,7 @@ internal fun PreferenceGroupScope.miscSettingsGroup(
     needReload: () -> Unit,
     needRestart: () -> Unit,
 ) {
-    item(Key.CONNECTION_TEST_URL, PreferenceType.TEXT_FIELD) {
+    item(DataStore.connectionTestURL.key, PreferenceType.TEXT_FIELD) {
         val connectionTestUrlValue by DataStore.connectionTestURL.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = connectionTestUrlValue,
@@ -83,7 +82,7 @@ internal fun PreferenceGroupScope.miscSettingsGroup(
         }
     }
 
-    item(Key.IP_TEST_SERVERS, PreferenceType.TEXT_FIELD) {
+    item(DataStore.ipTestServers.key, PreferenceType.TEXT_FIELD) {
         val ipTestServers by DataStore.ipTestServers.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = ipTestServers,
@@ -104,7 +103,7 @@ internal fun PreferenceGroupScope.miscSettingsGroup(
         }
     }
 
-    item(Key.AUTO_DETECT_IP, PreferenceType.SWITCH) {
+    item(DataStore.autoDetectIP.key, PreferenceType.SWITCH) {
         val autoDetectIP by DataStore.autoDetectIP.collectAsStateWithLifecycle()
         SwitchPreference(
             value = autoDetectIP,
@@ -121,7 +120,7 @@ internal fun PreferenceGroupScope.miscSettingsGroup(
         )
     }
 
-    item(Key.CONNECTION_TEST_CONCURRENT, PreferenceType.SLIDER) {
+    item(DataStore.connectionTestConcurrent.key, PreferenceType.SLIDER) {
         val connectionTestConcurrentValue by DataStore.connectionTestConcurrent.collectAsStateWithLifecycle()
         val sliderState = rememberSliderState(
             value = connectionTestConcurrentValue.toFloat(),
@@ -143,7 +142,7 @@ internal fun PreferenceGroupScope.miscSettingsGroup(
         )
     }
 
-    item(Key.CONNECTION_TEST_TIMEOUT, PreferenceType.SLIDER) {
+    item(DataStore.connectionTestTimeout.key, PreferenceType.SLIDER) {
         val connectionTestTimeoutValue by DataStore.connectionTestTimeout.collectAsStateWithLifecycle()
         val sliderState = rememberSliderState(
             value = connectionTestTimeoutValue.toFloat(),
@@ -162,7 +161,7 @@ internal fun PreferenceGroupScope.miscSettingsGroup(
         )
     }
 
-    item(Key.CONNECTION_TEST_UNIFIED_DELAY, PreferenceType.SWITCH) {
+    item(DataStore.connectionTestUnifiedDelay.key, PreferenceType.SWITCH) {
         val connectionTestUnifiedDelay by DataStore.connectionTestUnifiedDelay.collectAsStateWithLifecycle()
         SwitchPreference(
             value = connectionTestUnifiedDelay,
@@ -177,7 +176,7 @@ internal fun PreferenceGroupScope.miscSettingsGroup(
         )
     }
 
-    item(Key.CONNECTION_TEST_IGNORE_HANDSHAKE_TIME, PreferenceType.SWITCH) {
+    item(DataStore.connectionTestIgnoreHandshakeTime.key, PreferenceType.SWITCH) {
         val connectionTestIgnoreHandshakeTime by DataStore.connectionTestIgnoreHandshakeTime.collectAsStateWithLifecycle()
         SwitchPreference(
             value = connectionTestIgnoreHandshakeTime,
@@ -194,7 +193,7 @@ internal fun PreferenceGroupScope.miscSettingsGroup(
 
     platformMiscOptions(needReload)
 
-    item(Key.CERT_PROVIDER, PreferenceType.LIST) {
+    item(DataStore.certProvider.key, PreferenceType.LIST) {
         val certProviderValue by DataStore.certProvider.collectAsStateWithLifecycle()
 
         fun certProviderTextRes(index: Int): StringResource = when (index) {
@@ -236,7 +235,7 @@ internal fun PreferenceGroupScope.miscSettingsGroup(
     enableTaskerPreference()
     hideLauncherIconPreference()
 
-    item(Key.ADVANCED_FEATURES, PreferenceType.TEXT_FIELD) {
+    item(DataStore.advancedFeatures.key, PreferenceType.TEXT_FIELD) {
         val advancedFeaturesValue by DataStore.advancedFeatures.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = advancedFeaturesValue,

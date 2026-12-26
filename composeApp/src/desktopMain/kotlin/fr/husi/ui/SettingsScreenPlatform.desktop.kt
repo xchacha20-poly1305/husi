@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.husi.AutoStartResult
 import fr.husi.DesktopAutoStart
-import fr.husi.Key
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.MaskedIcon
@@ -94,7 +93,7 @@ import org.jetbrains.compose.resources.vectorResource
 import org.koin.compose.koinInject
 
 internal actual fun PreferenceGroupScope.autoConnectPreference(showMessage: (String) -> Unit) {
-    item(Key.PERSIST_ACROSS_REBOOT, PreferenceType.SWITCH) {
+    item(DataStore.persistAcrossReboot.key, PreferenceType.SWITCH) {
         val value by DataStore.persistAcrossReboot.collectAsStateWithLifecycle()
         val scope = rememberCoroutineScope()
         var updating by remember { mutableStateOf(false) }
@@ -399,7 +398,7 @@ private fun DaemonTakeOverDialog(
 internal actual fun rememberApplyNightMode(): (Int) -> Unit = {}
 
 internal actual fun PreferenceGroupScope.platformGeneralOptions(needReload: () -> Unit) {
-    item(Key.REMEMBER_WINDOW_SIZE, PreferenceType.SWITCH) {
+    item(DataStore.rememberWindowSize.key, PreferenceType.SWITCH) {
         val rememberWindowSizeValue by DataStore.rememberWindowSize.collectAsStateWithLifecycle()
         SwitchPreference(
             value = rememberWindowSizeValue,
@@ -421,7 +420,7 @@ internal actual fun PreferenceGroupScope.platformRouteOptions(
     isVpnMode: Boolean,
 ) {
     if (PlatformInfo.isLinux) {
-        item(Key.NETWORK_MANAGER_TUN, PreferenceType.SWITCH) {
+        item(DataStore.networkManagerTun.key, PreferenceType.SWITCH) {
             val networkManagerValue by DataStore.networkManagerTun.collectAsStateWithLifecycle()
             SwitchPreference(
                 value = networkManagerValue,
@@ -439,7 +438,7 @@ internal actual fun PreferenceGroupScope.platformRouteOptions(
         }
     }
 
-    item(Key.TUN_INTERFACE_NAME, PreferenceType.TEXT_FIELD) {
+    item(DataStore.tunInterfaceName.key, PreferenceType.TEXT_FIELD) {
         val tunInterfaceNameValue by DataStore.tunInterfaceName.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = tunInterfaceNameValue,
@@ -474,7 +473,7 @@ internal actual fun PreferenceGroupScope.platformRouteOptions(
         }
     }
 
-    item(Key.TUN_STRICT_ROUTE, PreferenceType.SWITCH) {
+    item(DataStore.tunStrictRoute.key, PreferenceType.SWITCH) {
         val networkManagerValue by DataStore.networkManagerTun.collectAsStateWithLifecycle()
         val networkManager = PlatformInfo.isLinux && networkManagerValue
         val strictRouteValue by DataStore.tunStrictRoute.collectAsStateWithLifecycle()
@@ -498,7 +497,7 @@ internal actual fun PreferenceGroupScope.platformRouteOptions(
     }
 
     if (PlatformInfo.isLinux) {
-        item(Key.TUN_AUTO_REDIRECT, PreferenceType.SWITCH) {
+        item(DataStore.tunAutoRedirect.key, PreferenceType.SWITCH) {
             val networkManagerValue by DataStore.networkManagerTun.collectAsStateWithLifecycle()
             val autoRedirectValue by DataStore.tunAutoRedirect.collectAsStateWithLifecycle()
             SwitchPreference(
@@ -521,7 +520,7 @@ internal actual fun PreferenceGroupScope.platformRouteOptions(
         }
     }
 
-    item(Key.FORCED_SEARCH_PROCESS, PreferenceType.SWITCH) {
+    item(DataStore.forcedSearchProcess.key, PreferenceType.SWITCH) {
         val forcedSearchProcessValue by DataStore.forcedSearchProcess.collectAsStateWithLifecycle()
         SwitchPreference(
             value = forcedSearchProcessValue,

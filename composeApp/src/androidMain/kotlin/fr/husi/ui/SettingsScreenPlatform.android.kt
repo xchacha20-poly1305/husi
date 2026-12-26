@@ -19,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.os.LocaleListCompat
-import fr.husi.Key
 import fr.husi.LauncherIcon
 import fr.husi.compose.HostTextField
 import fr.husi.compose.IconMaskColors
@@ -89,7 +88,7 @@ import kotlinx.coroutines.flow.flowOf
 import org.jetbrains.compose.resources.stringResource
 
 internal actual fun PreferenceGroupScope.autoConnectPreference(showMessage: (String) -> Unit) {
-    item(Key.PERSIST_ACROSS_REBOOT, PreferenceType.SWITCH) {
+    item(DataStore.persistAcrossReboot.key, PreferenceType.SWITCH) {
         val value by DataStore.persistAcrossReboot.collectAsStateWithLifecycle()
         SwitchPreference(
             value = value,
@@ -133,7 +132,7 @@ internal actual fun rememberApplyNightMode(): (Int) -> Unit {
 }
 
 internal actual fun PreferenceGroupScope.platformGeneralOptions(needReload: () -> Unit) {
-    item(Key.VPN_SESSION_NAME, PreferenceType.TEXT_FIELD) {
+    item(DataStore.vpnSessionName.key, PreferenceType.TEXT_FIELD) {
         val value by DataStore.vpnSessionName.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = value,
@@ -166,7 +165,7 @@ internal actual fun PreferenceGroupScope.platformGeneralOptions(needReload: () -
         }
     }
 
-    item(Key.SHOW_GROUP_IN_NOTIFICATION, PreferenceType.SWITCH) {
+    item(DataStore.showGroupInNotification.key, PreferenceType.SWITCH) {
         val showGroupValue by DataStore.showGroupInNotification.collectAsStateWithLifecycle()
         SwitchPreference(
             value = showGroupValue,
@@ -186,7 +185,7 @@ internal actual fun PreferenceGroupScope.platformRouteOptions(
     needReload: () -> Unit,
     isVpnMode: Boolean,
 ) {
-    item(Key.BYPASS_LAN, PreferenceType.SWITCH) {
+    item(DataStore.bypassLan.key, PreferenceType.SWITCH) {
         val value by DataStore.bypassLan.collectAsStateWithLifecycle()
         SwitchPreference(
             value = value,
@@ -206,7 +205,7 @@ internal actual fun PreferenceGroupScope.platformRouteOptions(
 }
 
 internal actual fun PreferenceGroupScope.proxyAppsPreferences(openAppManager: () -> Unit) {
-    item(Key.PROXY_APPS, PreferenceType.TWO_TARGET_SWITCH) {
+    item(DataStore.proxyApps.key, PreferenceType.TWO_TARGET_SWITCH) {
         val value by DataStore.proxyApps.collectAsStateWithLifecycle()
         TwoTargetSwitchPreference(
             value = value,
@@ -229,7 +228,7 @@ internal actual fun PreferenceGroupScope.proxyAppsPreferences(openAppManager: ()
             },
         )
     }
-    item(Key.UPDATE_PROXY_APPS_WHEN_INSTALL, PreferenceType.SWITCH) {
+    item(DataStore.updateProxyAppsWhenInstall.key, PreferenceType.SWITCH) {
         val updateValue by DataStore.updateProxyAppsWhenInstall.collectAsStateWithLifecycle()
         SwitchPreference(
             value = updateValue,
@@ -246,7 +245,7 @@ internal actual fun PreferenceGroupScope.proxyAppsPreferences(openAppManager: ()
 }
 
 internal actual fun PreferenceGroupScope.platformSecurityOptions() {
-    item(Key.PRIVACY_MODE, PreferenceType.SWITCH) {
+    item(DataStore.privacyMode.key, PreferenceType.SWITCH) {
         val value by DataStore.privacyMode.collectAsStateWithLifecycle()
         SwitchPreference(
             value = value,
@@ -261,7 +260,7 @@ internal actual fun PreferenceGroupScope.platformSecurityOptions() {
 }
 
 internal actual fun PreferenceGroupScope.meteredNetworkPreference(needReload: () -> Unit) {
-    item(Key.METERED_NETWORK, PreferenceType.SWITCH) {
+    item(DataStore.meteredNetwork.key, PreferenceType.SWITCH) {
         val value by DataStore.meteredNetwork.collectAsStateWithLifecycle()
         SwitchPreference(
             value = value,
@@ -282,7 +281,7 @@ internal actual fun PreferenceGroupScope.meteredNetworkPreference(needReload: ()
 }
 
 internal actual fun PreferenceGroupScope.platformAppendHttpProxyPreferences(needReload: () -> Unit) {
-    item(Key.APPEND_HTTP_PROXY, PreferenceType.SWITCH) {
+    item(DataStore.appendHttpProxy.key, PreferenceType.SWITCH) {
         val appendHttpProxyValue by DataStore.appendHttpProxy.collectAsStateWithLifecycle()
         SwitchPreference(
             value = appendHttpProxyValue,
@@ -303,7 +302,7 @@ internal actual fun PreferenceGroupScope.platformAppendHttpProxyPreferences(need
         )
     }
 
-    item(Key.HTTP_PROXY_BYPASS, PreferenceType.TEXT_FIELD) {
+    item(DataStore.httpProxyBypass.key, PreferenceType.TEXT_FIELD) {
         val appendHttpProxyValue by DataStore.appendHttpProxy.collectAsStateWithLifecycle()
         val value by DataStore.httpProxyBypass.collectAsStateWithLifecycle()
         TextFieldPreference(
@@ -326,7 +325,7 @@ internal actual fun PreferenceGroupScope.platformAppendHttpProxyPreferences(need
 }
 
 internal actual fun PreferenceGroupScope.platformMiscOptions(needReload: () -> Unit) {
-    item(Key.ACQUIRE_WAKE_LOCK, PreferenceType.SWITCH) {
+    item(DataStore.acquireWakeLock.key, PreferenceType.SWITCH) {
         val value by DataStore.acquireWakeLock.collectAsStateWithLifecycle()
         SwitchPreference(
             value = value,
@@ -393,7 +392,7 @@ private fun Context.setComponentEnabled(component: ComponentName, enabled: Boole
 
 internal actual fun PreferenceGroupScope.httpEngineSystemCertPreference() {
     if (!isHttpEngineSupported()) return
-    item(Key.HTTP_ENGINE_ALLOW_SYSTEM_CERT, PreferenceType.SWITCH) {
+    item(DataStore.httpEngineAllowSystemCert.key, PreferenceType.SWITCH) {
         val value by DataStore.httpEngineAllowSystemCert.collectAsStateWithLifecycle()
         SwitchPreference(
             value = value,
@@ -412,7 +411,7 @@ internal actual fun PreferenceGroupScope.httpEngineSystemCertPreference() {
 }
 
 internal actual fun PreferenceGroupScope.disableProcessTextPreference() {
-    item(Key.DISABLE_PROCESS_TEXT, PreferenceType.SWITCH) {
+    item(DataStore.disableProcessText.key, PreferenceType.SWITCH) {
         val value by DataStore.disableProcessText.collectAsStateWithLifecycle()
         val context = LocalContext.current
         SwitchPreference(
@@ -436,7 +435,7 @@ internal actual fun PreferenceGroupScope.disableProcessTextPreference() {
 }
 
 internal actual fun PreferenceGroupScope.enableTaskerPreference() {
-    item(Key.ENABLE_TASKER, PreferenceType.SWITCH) {
+    item(DataStore.enableTasker.key, PreferenceType.SWITCH) {
         val value by DataStore.enableTasker.collectAsStateWithLifecycle()
         val context = LocalContext.current
         SwitchPreference(
@@ -466,7 +465,7 @@ internal actual fun PreferenceGroupScope.enableTaskerPreference() {
 }
 
 internal actual fun PreferenceGroupScope.hideLauncherIconPreference() {
-    item(Key.HIDE_LAUNCHER_ICON, PreferenceType.SWITCH) {
+    item(DataStore.hideLauncherIcon.key, PreferenceType.SWITCH) {
         val value by DataStore.hideLauncherIcon.collectAsStateWithLifecycle()
         var showConfirm by rememberSaveable { mutableStateOf(false) }
 

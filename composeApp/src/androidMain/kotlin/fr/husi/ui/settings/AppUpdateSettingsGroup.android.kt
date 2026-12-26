@@ -144,7 +144,7 @@ private fun AppUpdateSettingsGroup() {
     PreferenceGroup(
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
-        item(key = "auto_check") {
+        item(key = DataStore.appUpdateAutoCheck.key) {
             SwitchPreference(
                 value = autoCheck,
                 onValueChange = { DataStore.appUpdateAutoCheck.setBlocking(it) },
@@ -155,7 +155,7 @@ private fun AppUpdateSettingsGroup() {
         }
 
         if (autoCheck) {
-            item(key = "only_when_connected") {
+            item(key = DataStore.appUpdateOnlyWhenConnected.key) {
                 SwitchPreference(
                     value = onlyWhenConnected,
                     onValueChange = { DataStore.appUpdateOnlyWhenConnected.setBlocking(it) },
@@ -168,7 +168,7 @@ private fun AppUpdateSettingsGroup() {
             }
         }
 
-        item(key = "pre_release") {
+        item(key = DataStore.appUpdatePreRelease.key) {
             SwitchPreference(
                 value = preRelease,
                 onValueChange = { DataStore.appUpdatePreRelease.setBlocking(it) },
@@ -184,7 +184,7 @@ private fun AppUpdateSettingsGroup() {
             )
         }
 
-        item(key = "token") {
+        item(key = DataStore.appUpdateToken.key) {
             PasswordPreference(
                 value = token,
                 onValueChange = { DataStore.appUpdateToken.setBlocking(it) },
@@ -228,7 +228,7 @@ private fun AppUpdateSettingsGroup() {
             }
         }
 
-        item(key = "use_shizuku") {
+        item(key = DataStore.appUpdateUseShizuku.key) {
             SwitchPreference(
                 value = useShizuku,
                 onValueChange = { enable ->

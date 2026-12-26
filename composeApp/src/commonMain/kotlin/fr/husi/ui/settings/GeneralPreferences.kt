@@ -12,6 +12,7 @@ import fr.husi.compose.PreferenceType
 import fr.husi.compose.SwitchPreference
 import fr.husi.compose.ThemeColorPreference
 import fr.husi.compose.material3.Text
+import fr.husi.database.ApplicationPreferences
 import fr.husi.resources.Res
 import fr.husi.resources.auto
 import fr.husi.resources.disable

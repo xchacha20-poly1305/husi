@@ -62,8 +62,9 @@ Inside a `preferenceGroup` (which receives `PreferenceGroupScope`, a non-composa
 
 - Wrap each individual preference row in `item(key, PreferenceType.XXX) { ... }` using positional
   arguments so `LazyColumn` gets stable keys for `animateItem()` and accurate `contentType` reuse:
-  - Use `Key.*` constants for DataStore-backed settings rows, and screen-unique `snake_case` string
-    keys (or stable ID-based keys in loops) for all other rows.
+  - Use each `PreferenceProxy`'s `.key` (e.g., `DataStore.xxx.key` or `preferences.xxx.key`) for
+    DataStore-backed settings rows, and screen-unique `snake_case` string keys (or stable ID-based
+    keys in loops) for all other rows.
   - Match `PreferenceType` to the row composable: `CATEGORY` (`PreferenceCategory`), `SWITCH`
     (`SwitchPreference`), `LIST` (`ListPreference`), `TEXT_FIELD` (`TextFieldPreference`,
     `PasswordPreference`), `MULTI_SELECT_LIST` (`MultiSelectListPreference`), `COLOR_PICKER`

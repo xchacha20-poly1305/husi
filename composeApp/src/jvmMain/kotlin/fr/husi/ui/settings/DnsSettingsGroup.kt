@@ -7,7 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import fr.husi.DOMAIN_STRATEGY_AUTO
-import fr.husi.Key
 import fr.husi.compose.DurationTextField
 import fr.husi.compose.HostTextField
 import fr.husi.compose.IconMaskColors
@@ -62,7 +61,7 @@ private val domainStrategyValues = listOf(
 internal fun PreferenceGroupScope.dnsSettingsGroup(
     needReload: () -> Unit,
 ) {
-    item(Key.REMOTE_DNS, PreferenceType.TEXT_FIELD) {
+    item(DataStore.remoteDns.key, PreferenceType.TEXT_FIELD) {
         val remoteDnsValue by DataStore.remoteDns.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = remoteDnsValue,
@@ -80,7 +79,7 @@ internal fun PreferenceGroupScope.dnsSettingsGroup(
         )
     }
 
-    item(Key.DIRECT_DNS, PreferenceType.TEXT_FIELD) {
+    item(DataStore.directDns.key, PreferenceType.TEXT_FIELD) {
         val directDnsValue by DataStore.directDns.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = directDnsValue,
@@ -98,7 +97,7 @@ internal fun PreferenceGroupScope.dnsSettingsGroup(
         )
     }
 
-    item(Key.MDNS, PreferenceType.TEXT_FIELD) {
+    item(DataStore.mDNS.key, PreferenceType.TEXT_FIELD) {
         val mdnsValue by DataStore.mDNS.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = mdnsValue,
@@ -116,7 +115,7 @@ internal fun PreferenceGroupScope.dnsSettingsGroup(
         )
     }
 
-    item(Key.DNS_OPTIMISTIC_CACHE, PreferenceType.TEXT_FIELD) {
+    item(DataStore.dnsOptimisticCache.key, PreferenceType.TEXT_FIELD) {
         val optimisticCacheValue by DataStore.dnsOptimisticCache.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = optimisticCacheValue,
@@ -140,7 +139,7 @@ internal fun PreferenceGroupScope.dnsSettingsGroup(
         )
     }
 
-    item(Key.DOMAIN_STRATEGY_FOR_DIRECT, PreferenceType.LIST) {
+    item(DataStore.domainStrategyForDirect.key, PreferenceType.LIST) {
         val domainStrategyDirectValue by DataStore.domainStrategyForDirect.collectAsStateWithLifecycle()
         val domainStrategyEntries = listOf(
             stringResource(Res.string.auto),
@@ -172,7 +171,7 @@ internal fun PreferenceGroupScope.dnsSettingsGroup(
         )
     }
 
-    item(Key.DOMAIN_STRATEGY_FOR_SERVER, PreferenceType.LIST) {
+    item(DataStore.domainStrategyForServer.key, PreferenceType.LIST) {
         val domainStrategyServerValue by DataStore.domainStrategyForServer.collectAsStateWithLifecycle()
         val domainStrategyEntries = listOf(
             stringResource(Res.string.auto),
@@ -204,7 +203,7 @@ internal fun PreferenceGroupScope.dnsSettingsGroup(
         )
     }
 
-    item(Key.ENABLE_FAKE_DNS, PreferenceType.SWITCH) {
+    item(DataStore.enableFakeDns.key, PreferenceType.SWITCH) {
         val enableFakeDnsValue by DataStore.enableFakeDns.collectAsStateWithLifecycle()
         SwitchPreference(
             value = enableFakeDnsValue,
@@ -220,7 +219,7 @@ internal fun PreferenceGroupScope.dnsSettingsGroup(
         )
     }
 
-    item(Key.FAKE_DNS_FOR_ALL, PreferenceType.SWITCH) {
+    item(DataStore.fakeDNSForAll.key, PreferenceType.SWITCH) {
         val enableFakeDnsValue by DataStore.enableFakeDns.collectAsStateWithLifecycle()
         val fakeDnsForAllValue by DataStore.fakeDNSForAll.collectAsStateWithLifecycle()
         SwitchPreference(
@@ -242,7 +241,7 @@ internal fun PreferenceGroupScope.dnsSettingsGroup(
         )
     }
 
-    item(Key.FAKE_DNS_RANGE_4, PreferenceType.TEXT_FIELD) {
+    item(DataStore.fakeDNSRange4.key, PreferenceType.TEXT_FIELD) {
         val enableFakeDnsValue by DataStore.enableFakeDns.collectAsStateWithLifecycle()
         val fakeDnsRange4Value by DataStore.fakeDNSRange4.collectAsStateWithLifecycle()
         TextFieldPreference(
@@ -265,7 +264,7 @@ internal fun PreferenceGroupScope.dnsSettingsGroup(
         )
     }
 
-    item(Key.FAKE_DNS_RANGE_6, PreferenceType.TEXT_FIELD) {
+    item(DataStore.fakeDNSRange6.key, PreferenceType.TEXT_FIELD) {
         val enableFakeDnsValue by DataStore.enableFakeDns.collectAsStateWithLifecycle()
         val fakeDnsRange6Value by DataStore.fakeDNSRange6.collectAsStateWithLifecycle()
         TextFieldPreference(
@@ -288,7 +287,7 @@ internal fun PreferenceGroupScope.dnsSettingsGroup(
         )
     }
 
-    item(Key.DNS_HOSTS, PreferenceType.TEXT_FIELD) {
+    item(DataStore.dnsHosts.key, PreferenceType.TEXT_FIELD) {
         val dnsHostsValue by DataStore.dnsHosts.collectAsStateWithLifecycle()
         TextFieldPreference(
             value = dnsHostsValue,

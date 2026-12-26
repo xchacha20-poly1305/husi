@@ -5,7 +5,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import fr.husi.Key
 import fr.husi.bg.BrowserNotificationClient
 import fr.husi.bg.BrowserNotificationPermission
 import fr.husi.compose.IconMaskColors
@@ -182,19 +181,19 @@ internal fun GeneralSettingsScreen() {
                 onAppLanguageChange = { scope.launch { DataStore.appLanguage.set(it) } },
                 nightModes = listOf(0, 1, 2),
             )
-            item(Key.SPEED_INTERVAL, PreferenceType.LIST) {
+            item(DataStore.speedInterval.key, PreferenceType.LIST) {
                 SpeedIntervalPreference(
                     value = speedInterval,
                     onValueChange = { scope.launch { DataStore.speedInterval.set(it) } },
                 )
             }
-            item(Key.LOG_TERMINAL_MODE, PreferenceType.SWITCH) {
+            item(DataStore.logTerminalMode.key, PreferenceType.SWITCH) {
                 LogTerminalModePreference(
                     value = logTerminalMode,
                     onValueChange = { scope.launch { DataStore.logTerminalMode.set(it) } },
                 )
             }
-            item("browser_notifications", PreferenceType.SWITCH) {
+            item(DataStore.browserNotifications.key, PreferenceType.SWITCH) {
                 SwitchPreference(
                     value = notificationsChecked,
                     onValueChange = { target ->

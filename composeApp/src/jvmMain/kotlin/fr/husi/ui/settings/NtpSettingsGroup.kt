@@ -1,7 +1,6 @@
 package fr.husi.ui.settings
 
 import androidx.compose.runtime.getValue
-import fr.husi.Key
 import fr.husi.compose.DurationTextField
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.MaskedIcon
@@ -30,7 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PreferenceGroupScope.ntpSettingsGroup(
     needReload: () -> Unit,
 ) {
-    item(Key.ENABLE_NTP, PreferenceType.SWITCH) {
+    item(DataStore.ntpEnable.key, PreferenceType.SWITCH) {
         val enableNtpValue by DataStore.ntpEnable.collectAsStateWithLifecycle()
         SwitchPreference(
             value = enableNtpValue,
@@ -49,7 +48,7 @@ internal fun PreferenceGroupScope.ntpSettingsGroup(
         )
     }
 
-    item(Key.NTP_SERVER, PreferenceType.TEXT_FIELD) {
+    item(DataStore.ntpAddress.key, PreferenceType.TEXT_FIELD) {
         val enableNtpValue by DataStore.ntpEnable.collectAsStateWithLifecycle()
         val ntpServerValue by DataStore.ntpAddress.collectAsStateWithLifecycle()
         TextFieldPreference(
@@ -69,7 +68,7 @@ internal fun PreferenceGroupScope.ntpSettingsGroup(
         )
     }
 
-    item(Key.NTP_PORT, PreferenceType.TEXT_FIELD) {
+    item(DataStore.ntpPort.key, PreferenceType.TEXT_FIELD) {
         val enableNtpValue by DataStore.ntpEnable.collectAsStateWithLifecycle()
         val ntpPortValue by DataStore.ntpPort.collectAsStateWithLifecycle()
         TextFieldPreference(
@@ -94,7 +93,7 @@ internal fun PreferenceGroupScope.ntpSettingsGroup(
         }
     }
 
-    item(Key.NTP_INTERVAL, PreferenceType.TEXT_FIELD) {
+    item(DataStore.ntpInterval.key, PreferenceType.TEXT_FIELD) {
         val enableNtpValue by DataStore.ntpEnable.collectAsStateWithLifecycle()
         val ntpIntervalValue by DataStore.ntpInterval.collectAsStateWithLifecycle()
         TextFieldPreference(
