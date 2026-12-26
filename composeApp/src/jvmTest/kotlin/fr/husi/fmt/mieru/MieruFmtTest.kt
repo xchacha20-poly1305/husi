@@ -2,6 +2,16 @@ package fr.husi.fmt.mieru
 
 import fr.husi.fmt.FmtTestConstant
 import fr.husi.ktx.toJsonMapKxs
+import fr.husi.proto.mieru.ClientConfig
+import fr.husi.proto.mieru.ClientProfile
+import fr.husi.proto.mieru.MultiplexingConfig
+import fr.husi.proto.mieru.MultiplexingLevel
+import fr.husi.proto.mieru.PortBinding
+import fr.husi.proto.mieru.ServerEndpoint
+import fr.husi.proto.mieru.TrafficPattern
+import fr.husi.proto.mieru.TransportProtocol
+import fr.husi.proto.mieru.User
+import okio.ByteString.Companion.decodeBase64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -343,5 +353,253 @@ class MieruFmtTest {
 
         assertEquals(42, assertIs<Number>(trafficPattern["seed"]).toInt())
         assertEquals(true, trafficPattern["unlockAll"])
+    }
+
+    private fun standardLinkOf(config: ClientConfig): String =
+        "mieru://" + config.encodeByteString().base64()
+
+    @Test
+    fun `parseMieruStandard should parse upstream standard sharing link`() {
+        val beans = parseMieruStandard(FmtTestConstant.MIERU_STANDARD_URL)
+
+        assertEquals(4, beans.size)
+        for (bean in beans) {
+            assertEquals("default", bean.name)
+            assertEquals("localhost", bean.serverAddress)
+            assertEquals("baozi", bean.username)
+            assertEquals("manlianpenfen", bean.password)
+            assertEquals(1400, bean.mtu)
+            assertEquals(3, bean.serverMuxNumber)
+            assertEquals("", bean.trafficPattern)
+        }
+        assertEquals(
+            listOf(
+                6666 to MieruBean.PROTOCOL_TCP,
+                9999 to MieruBean.PROTOCOL_TCP,
+                6489 to MieruBean.PROTOCOL_UDP,
+                4896 to MieruBean.PROTOCOL_UDP,
+            ),
+            beans.map { it.serverPort to it.protocol },
+        )
+    }
+
+    @Test
+    fun `parseMieruStandard should preserve profiles, domain precedence, mux, and traffic pattern`() {
+        val pattern = TrafficPattern.ADAPTER.decode(
+            FmtTestConstant.MIERU_TRAFFIC_PATTERN_BASE64.decodeBase64()!!,
+        )
+        val link = standardLinkOf(
+            ClientConfig(
+                activeProfile = "second",
+                profiles = listOf(
+                    ClientProfile(
+                        profileName = "first",
+                        user = User(name = "alice", password = "secret"),
+                        servers = listOf(
+                            ServerEndpoint(
+                                ipAddress = "1.2.3.4",
+                                domainName = "proxy.example.com",
+                                portBindings = listOf(
+                                    PortBinding(port = 443, protocol = TransportProtocol.TCP),
+                                    PortBinding(port = 443, protocol = TransportProtocol.TCP),
+                                ),
+                            ),
+                            ServerEndpoint(
+                                ipAddress = "2001:db8::1",
+                                portBindings = listOf(
+                                    PortBinding(port = 8443, protocol = TransportProtocol.UDP),
+                                ),
+                            ),
+                        ),
+                        mtu = 1280,
+                        multiplexing = MultiplexingConfig(level = MultiplexingLevel.MULTIPLEXING_OFF),
+                        trafficPattern = pattern,
+                    ),
+                    ClientProfile(
+                        profileName = "second",
+                        user = User(name = "bob", password = "pw"),
+                        servers = listOf(
+                            ServerEndpoint(
+                                ipAddress = "10.0.0.1",
+                                portBindings = listOf(
+                                    PortBinding(port = 2027, protocol = TransportProtocol.TCP),
+                                ),
+                            ),
+                        ),
+                        multiplexing = MultiplexingConfig(level = MultiplexingLevel.MULTIPLEXING_MIDDLE),
+                    ),
+                ),
+            ),
+        )
+
+        val beans = parseMieruStandard(link)
+
+        assertEquals(3, beans.size)
+
+        val firstTcp = beans[0]
+        assertEquals("first", firstTcp.name)
+        assertEquals("proxy.example.com", firstTcp.serverAddress)
+        assertEquals(443, firstTcp.serverPort)
+        assertEquals(MieruBean.PROTOCOL_TCP, firstTcp.protocol)
+        assertEquals("alice", firstTcp.username)
+        assertEquals("secret", firstTcp.password)
+        assertEquals(1280, firstTcp.mtu)
+        assertEquals(4, firstTcp.serverMuxNumber)
+        assertEquals(FmtTestConstant.MIERU_TRAFFIC_PATTERN_BASE64, firstTcp.trafficPattern)
+
+        val firstUdp = beans[1]
+        assertEquals("first", firstUdp.name)
+        assertEquals("2001:db8::1", firstUdp.serverAddress)
+        assertEquals(8443, firstUdp.serverPort)
+        assertEquals(MieruBean.PROTOCOL_UDP, firstUdp.protocol)
+
+        val second = beans[2]
+        assertEquals("second", second.name)
+        assertEquals("10.0.0.1", second.serverAddress)
+        assertEquals(2027, second.serverPort)
+        assertEquals(MieruBean.PROTOCOL_TCP, second.protocol)
+        assertEquals("bob", second.username)
+        assertEquals("pw", second.password)
+        assertEquals(0, second.mtu)
+        assertEquals(2, second.serverMuxNumber)
+        assertEquals("", second.trafficPattern)
+    }
+
+    @Test
+    fun `parseMieruStandard should map all multiplexing levels`() {
+        fun levelOf(level: MultiplexingLevel?): Int = parseMieruStandard(
+            standardLinkOf(
+                ClientConfig(
+                    profiles = listOf(
+                        ClientProfile(
+                            profileName = "p",
+                            user = User(name = "u", password = "pw"),
+                            servers = listOf(
+                                ServerEndpoint(
+                                    domainName = "example.com",
+                                    portBindings = listOf(
+                                        PortBinding(port = 443, protocol = TransportProtocol.TCP),
+                                    ),
+                                ),
+                            ),
+                            multiplexing = level?.let { MultiplexingConfig(level = it) },
+                        ),
+                    ),
+                ),
+            ),
+        ).single().serverMuxNumber
+
+        assertEquals(0, levelOf(null))
+        assertEquals(0, levelOf(MultiplexingLevel.MULTIPLEXING_DEFAULT))
+        assertEquals(1, levelOf(MultiplexingLevel.MULTIPLEXING_LOW))
+        assertEquals(2, levelOf(MultiplexingLevel.MULTIPLEXING_MIDDLE))
+        assertEquals(3, levelOf(MultiplexingLevel.MULTIPLEXING_HIGH))
+        assertEquals(4, levelOf(MultiplexingLevel.MULTIPLEXING_OFF))
+    }
+
+    @Test
+    fun `parseMieruStandard should reject invalid or unsupported configs`() {
+        fun singleProfileLink(profile: ClientProfile): String =
+            standardLinkOf(ClientConfig(profiles = listOf(profile)))
+
+        val validServer = ServerEndpoint(
+            domainName = "example.com",
+            portBindings = listOf(PortBinding(port = 443, protocol = TransportProtocol.TCP)),
+        )
+        val validUser = User(name = "u", password = "pw")
+
+        val invalidLinks = listOf(
+            "mierus://u:pw@example.com?port=443&protocol=TCP",
+            "mieru://",
+            "mieru://!!!not-base64!!!",
+            standardLinkOf(ClientConfig()),
+            singleProfileLink(ClientProfile(user = User(name = "", password = "pw"), servers = listOf(validServer))),
+            singleProfileLink(ClientProfile(user = User(name = "u", password = ""), servers = listOf(validServer))),
+            singleProfileLink(
+                ClientProfile(
+                    user = User(name = "u", hashedPassword = "a".repeat(64)),
+                    servers = listOf(validServer),
+                ),
+            ),
+            singleProfileLink(ClientProfile(user = validUser)),
+            singleProfileLink(
+                ClientProfile(
+                    user = validUser,
+                    servers = listOf(
+                        ServerEndpoint(
+                            portBindings = listOf(PortBinding(port = 443, protocol = TransportProtocol.TCP)),
+                        ),
+                    ),
+                ),
+            ),
+            singleProfileLink(
+                ClientProfile(
+                    user = validUser,
+                    servers = listOf(ServerEndpoint(domainName = "example.com")),
+                ),
+            ),
+            singleProfileLink(
+                ClientProfile(
+                    user = validUser,
+                    servers = listOf(
+                        ServerEndpoint(
+                            domainName = "example.com",
+                            portBindings = listOf(
+                                PortBinding(port = 443, protocol = TransportProtocol.UNKNOWN_TRANSPORT_PROTOCOL),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            singleProfileLink(
+                ClientProfile(
+                    user = validUser,
+                    servers = listOf(
+                        ServerEndpoint(
+                            domainName = "example.com",
+                            portBindings = listOf(
+                                PortBinding(
+                                    port = 443,
+                                    portRange = "443-443",
+                                    protocol = TransportProtocol.TCP,
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            singleProfileLink(
+                ClientProfile(
+                    user = validUser,
+                    servers = listOf(
+                        ServerEndpoint(
+                            domainName = "example.com",
+                            portBindings = listOf(
+                                PortBinding(portRange = "8000-8001", protocol = TransportProtocol.TCP),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+            singleProfileLink(
+                ClientProfile(
+                    user = validUser,
+                    servers = listOf(
+                        ServerEndpoint(
+                            domainName = "example.com",
+                            portBindings = listOf(
+                                PortBinding(port = 0, protocol = TransportProtocol.TCP),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        for (invalid in invalidLinks) {
+            assertFailsWith<IllegalArgumentException>(invalid) {
+                parseMieruStandard(invalid)
+            }
+        }
     }
 }

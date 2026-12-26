@@ -8,6 +8,7 @@ import fr.husi.fmt.hysteria.parseHysteria1
 import fr.husi.fmt.hysteria.parseHysteria2
 import fr.husi.fmt.juicity.parseJuicity
 import fr.husi.fmt.mieru.parseMieru
+import fr.husi.fmt.mieru.parseMieruStandard
 import fr.husi.fmt.naive.parseNaive
 import fr.husi.fmt.parseUniversal
 import fr.husi.fmt.shadowquic.parseShadowQUIC
@@ -215,6 +216,15 @@ suspend fun parseProxies(text: String, allowHusiLinks: Boolean = true): List<Abs
                 Logs.d("Try parse ShadowQUIC link: $this")
                 runCatching {
                     entities.add(parseShadowQUIC(this))
+                }.onFailure {
+                    Logs.w(it)
+                }
+            }
+
+            "mieru" -> {
+                Logs.d("Try parse Mieru standard link: $this")
+                runCatching {
+                    entities.addAll(parseMieruStandard(this))
                 }.onFailure {
                     Logs.w(it)
                 }

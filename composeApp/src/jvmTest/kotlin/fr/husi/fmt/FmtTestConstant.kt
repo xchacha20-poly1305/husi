@@ -26,6 +26,9 @@ object FmtTestConstant {
 
     const val MIERU_URL =
         "mierus://user:pass@example.com:8080?profile=myprofile&mtu=1400&multiplexing=MULTIPLEXING_HIGH"
+    // Standard sharing link from upstream mieru docs/client-install.md.
+    const val MIERU_STANDARD_URL =
+        "mieru://CpsBCgdkZWZhdWx0ElgKBWJhb3ppEg1tYW5saWFucGVuZmVuGkA0MGFiYWM0MGY1OWRhNTVkYWQ2YTk5ODMxYTUxMTY1MjJmYmM4MGUzODViYjFhYjE0ZGM1MmRiMzY4ZjczOGE0Gi8SCWxvY2FsaG9zdBoFCIo0EAIaDRACGgk5OTk5LTk5OTkaBQjZMhABGgUIoCYQASD4CioCCAQSB2RlZmF1bHQYnUYguAgwBTgA"
     const val MIERU_TRAFFIC_PATTERN_BASE64 =
         "CCoQARoECAEQCiIYCAMQASoIMDAwMTAyMDMqCDA0MDUwNjA3"
     const val MIERU_TRAFFIC_PATTERN_URL =

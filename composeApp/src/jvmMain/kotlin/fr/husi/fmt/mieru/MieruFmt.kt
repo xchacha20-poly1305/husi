@@ -8,6 +8,9 @@ import fr.husi.ktx.queryParameterNotBlank
 import fr.husi.ktx.kxs
 import fr.husi.ktx.toJsonStringKxs
 import fr.husi.logLevelString
+import fr.husi.proto.mieru.ClientConfig
+import fr.husi.proto.mieru.MultiplexingLevel
+import fr.husi.proto.mieru.TransportProtocol
 import io.github.xchacha20_poly1305.kpuri.Url
 import io.github.xchacha20_poly1305.kpuri.buildUrl
 import kotlinx.serialization.json.JsonElement
@@ -17,6 +20,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okio.ByteString.Companion.decodeBase64
+
+private const val MIERU_STANDARD_SCHEME = "mieru://"
 
 fun buildSingBoxOutboundMieruBean(bean: MieruBean): SingBoxOptions.Outbound_MieruOptions {
     return SingBoxOptions.Outbound_MieruOptions().apply {
@@ -125,6 +131,102 @@ fun parseMieru(link: String): MieruBean = MieruBean().apply {
     trafficPattern = url.queryParameter("traffic-pattern").orEmpty()
 }
 
+private data class MieruEndpointKey(
+    val host: String,
+    val port: Int,
+    val protocol: String,
+)
+
+// https://github.com/enfein/mieru/blob/adc9a97a613353578f06784b2cd61f3816e4cc69/pkg/appctl/url.go#L106
+fun parseMieruStandard(link: String): List<MieruBean> {
+    require(link.startsWith(MIERU_STANDARD_SCHEME)) { "Unrecognized Mieru standard URL scheme" }
+    val encoded = link.removePrefix(MIERU_STANDARD_SCHEME)
+    require(encoded.isNotEmpty()) { "Mieru standard URL payload is empty" }
+    val bytes = encoded.decodeBase64()
+        ?: throw IllegalArgumentException("Mieru standard URL payload is not valid base64")
+    val config = ClientConfig.ADAPTER.decode(bytes)
+    require(config.profiles.isNotEmpty()) { "Mieru config has no profiles" }
+
+    val beans = ArrayList<MieruBean>()
+    for (profile in config.profiles) {
+        val user = profile.user
+        val profileUsername = user?.name.orEmpty()
+        require(profileUsername.isNotEmpty()) { "Mieru user name is empty" }
+        val profilePassword = user?.password.orEmpty()
+        if (profilePassword.isEmpty()) {
+            if (!user?.hashedPassword.isNullOrEmpty()) {
+                throw IllegalArgumentException("Mieru hashedPassword without plaintext password is not supported")
+            }
+            throw IllegalArgumentException("Mieru user password is empty")
+        }
+        val profileMtu = profile.mtu ?: 0
+        require(profileMtu >= 0) { "Invalid Mieru MTU: $profileMtu" }
+        val profileMuxNumber = parseMieruMux(profile.multiplexing?.level)
+        val profileTrafficPattern = profile.trafficPattern?.encodeByteString()?.base64().orEmpty()
+        val profileName = profile.profileName.orEmpty()
+        require(profile.servers.isNotEmpty()) { "Mieru profile has no servers" }
+
+        val seenEndpoints = HashSet<MieruEndpointKey>()
+        for (server in profile.servers) {
+            // Per clientcfg.proto, domainName takes precedence over ipAddress when set.
+            val host = server.domainName?.takeIf { it.isNotEmpty() }
+                ?: server.ipAddress?.takeIf { it.isNotEmpty() }
+                ?: throw IllegalArgumentException("Mieru server has no address")
+            require(server.portBindings.isNotEmpty()) { "Mieru server has no port bindings" }
+            for (binding in server.portBindings) {
+                val bindingProtocol = when (binding.protocol) {
+                    TransportProtocol.TCP -> MieruBean.PROTOCOL_TCP
+                    TransportProtocol.UDP -> MieruBean.PROTOCOL_UDP
+                    else -> throw IllegalArgumentException("Unknown Mieru transport protocol: ${binding.protocol}")
+                }
+                val singlePort = binding.port
+                val portRange = binding.portRange?.takeIf { it.isNotEmpty() }
+                require(singlePort == null || portRange == null) {
+                    "Mieru port binding cannot set both port and portRange"
+                }
+                val bindingPort = when {
+                    singlePort != null -> {
+                        require(singlePort in 1..65535) {
+                            "Expected a single Mieru port from 1 to 65535"
+                        }
+                        singlePort
+                    }
+
+                    portRange != null -> parseSinglePortRange(portRange)
+                    else -> throw IllegalArgumentException("Mieru port binding has no port")
+                }
+                if (!seenEndpoints.add(MieruEndpointKey(host, bindingPort, bindingProtocol))) {
+                    continue
+                }
+                beans.add(
+                    MieruBean().apply {
+                        name = profileName
+                        serverAddress = host
+                        serverPort = bindingPort
+                        protocol = bindingProtocol
+                        username = profileUsername
+                        password = profilePassword
+                        mtu = profileMtu
+                        serverMuxNumber = profileMuxNumber
+                        trafficPattern = profileTrafficPattern
+                    },
+                )
+            }
+        }
+    }
+    return beans
+}
+
+private fun parseSinglePortRange(value: String): Int {
+    val parts = value.split('-')
+    require(parts.size == 2) { "Invalid Mieru port range: $value" }
+    val begin = parseMieruPort(parts[0])
+    val end = parseMieruPort(parts[1])
+    require(begin <= end) { "Invalid Mieru port range: $value" }
+    require(begin == end) { "Mieru port range is not supported: $value" }
+    return begin
+}
+
 private fun parseMieruPort(value: String): Int {
     val port = value.toIntOrNull()
     require(port != null && port in 1..65535) { "Expected a single Mieru port from 1 to 65535" }
@@ -157,6 +259,14 @@ private fun parseMieruMux(link: String): Int? = when (link) {
     "MULTIPLEXING_MIDDLE" -> 2
     "MULTIPLEXING_HIGH" -> 3
     else -> null
+}
+
+private fun parseMieruMux(level: MultiplexingLevel?): Int = when (level) {
+    MultiplexingLevel.MULTIPLEXING_LOW -> 1
+    MultiplexingLevel.MULTIPLEXING_MIDDLE -> 2
+    MultiplexingLevel.MULTIPLEXING_HIGH -> 3
+    MultiplexingLevel.MULTIPLEXING_OFF -> 4
+    else -> 0
 }
 
 private fun mieruMuxToString(level: Int): String? = when (level) {

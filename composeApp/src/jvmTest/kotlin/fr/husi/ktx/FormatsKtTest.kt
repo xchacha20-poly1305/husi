@@ -1,5 +1,7 @@
 package fr.husi.ktx
 
+import fr.husi.fmt.FmtTestConstant
+import fr.husi.fmt.mieru.MieruBean
 import fr.husi.fmt.shadowquic.ShadowQUICBean
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -98,5 +100,21 @@ class FormatsKtTest {
         assertEquals("pass", bean.password)
         assertEquals("cdn.com", bean.sni)
         assertEquals("node-01", bean.name)
+    }
+
+    @Test
+    fun `parseProxies should parse standard mieru share link`() = runTest {
+        val proxies = parseProxies(FmtTestConstant.MIERU_STANDARD_URL)
+
+        assertEquals(4, proxies.size)
+        val first = assertIs<MieruBean>(proxies.first())
+        assertEquals("default", first.name)
+        assertEquals("localhost", first.serverAddress)
+        assertEquals(6666, first.serverPort)
+        assertEquals(MieruBean.PROTOCOL_TCP, first.protocol)
+        assertEquals("baozi", first.username)
+        assertEquals("manlianpenfen", first.password)
+        assertEquals(1400, first.mtu)
+        assertEquals(3, first.serverMuxNumber)
     }
 }
