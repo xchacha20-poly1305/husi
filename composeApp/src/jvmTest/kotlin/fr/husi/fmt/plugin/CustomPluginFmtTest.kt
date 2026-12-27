@@ -1,11 +1,7 @@
 package fr.husi.fmt.plugin
 
 import fr.husi.fmt.BeanConverters
-import fr.husi.fmt.LOCALHOST4
 import fr.husi.ktx.applyDefaultValues
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -57,7 +53,7 @@ class CustomPluginFmtTest {
     fun `parseEnvironment parses key values preserves equals ignores comments and blank lines`() {
         val raw = """
             # leading comment
-            
+
               # indented comment
               FOO  =bar
             URL=https://example.com?a=1&b=2
@@ -80,178 +76,35 @@ class CustomPluginFmtTest {
     }
 
     @Test
-    fun `expandPlaceholders substitutes known tokens preserves unknown and handles triple braces`() {
-        val values = mapOf(
-            PLACEHOLDER_LISTEN_HOST to LOCALHOST4,
-            PLACEHOLDER_LISTEN_PORT to "12345",
-        )
-        val template = "host={{listen_host}} port={{listen_port}} unknown={{unknown}} triple={{{listen_host}}}"
-        assertEquals(
-            "host=127.0.0.1 port=12345 unknown={{unknown}} triple={{{listen_host}}}",
-            expandPlaceholders(template, values),
-        )
-    }
-
-    @Test
-    fun `renderCommandArgs and renderEnvironment expand all 15 placeholders`() {
-        val pem = "-----BEGIN CERTIFICATE-----\nMIIB\"test\\line\n-----END CERTIFICATE-----"
-        val bean = CustomPluginBean().apply {
-            serverAddress = "2001:db8::1"
-            serverPort = 443
-            finalAddress = LOCALHOST4
-            finalPort = 23456
-            commandArgs = """
-                --lh {{listen_host}}
-                --lp {{listen_port}}
-                --la {{listen_addr}}
-                --fh {{final_host}}
-                --fp {{final_port}}
-                --fa {{final_addr}}
-                --sh {{server_host}}
-                --sp {{server_port}}
-                --cfg {{config}}
-                --prot {{protect_path}}
-                --cap {{ca_path}}
-                --cac {{ca_content}}
-                --cacj {{ca_content_json}}
-                --log {{log_level}}
-                --cache {{cache_dir}}
-                --unknown {{unknown}}
-            """.trimIndent()
-            environment = """
-                LISTEN_ADDR={{listen_addr}}
-                FINAL_ADDR={{final_addr}}
-                SERVER_HOST={{server_host}}
-                CONFIG_FILE={{config}}
-                PROTECT={{protect_path}}
-                CA_PATH={{ca_path}}
-                LOG={{log_level}}
-                CACHE={{cache_dir}}
-            """.trimIndent()
-        }
-        val context = CustomPluginRenderContext(
-            port = 12345,
-            shouldProtect = true,
-            logLevel = 3,
-            protectPath = "protect_path",
-            caPath = "/tmp/my certs/plugin-ca.pem",
-            caContent = pem,
-            cacheDir = "/tmp/my cache/dir",
-            configFileToken = $$"${file:custom_12345_config.json}",
-        )
-
-        val args = bean.renderCommandArgs(context)
-        assertEquals(
-            listOf(
-                "--lh", LOCALHOST4,
-                "--lp", "12345",
-                "--la", "127.0.0.1:12345",
-                "--fh", LOCALHOST4,
-                "--fp", "23456",
-                "--fa", "127.0.0.1:23456",
-                "--sh", "2001:db8::1",
-                "--sp", "443",
-                "--cfg", $$"${file:custom_12345_config.json}",
-                "--prot", "protect_path",
-                "--cap", "/tmp/my certs/plugin-ca.pem",
-                "--cac", pem,
-                "--cacj", escapeJsonStringContent(pem),
-                "--log", "warn",
-                "--cache", "/tmp/my cache/dir",
-                "--unknown", "{{unknown}}",
-            ),
-            args,
-        )
-
-        val env = bean.renderEnvironment(context)
-        assertEquals(
-            mapOf(
-                "LISTEN_ADDR" to "127.0.0.1:12345",
-                "FINAL_ADDR" to "127.0.0.1:23456",
-                "SERVER_HOST" to "2001:db8::1",
-                "CONFIG_FILE" to $$"${file:custom_12345_config.json}",
-                "PROTECT" to "protect_path",
-                "CA_PATH" to "/tmp/my certs/plugin-ca.pem",
-                "LOG" to "warn",
-                "CACHE" to "/tmp/my cache/dir",
-            ),
-            env,
-        )
-    }
-
-    @Test
-    fun `ca_content_json produces valid JSON when embedded inside a JSON string`() {
-        val pem = "-----BEGIN CERTIFICATE-----\nline1\"quote\"\\slash\n-----END CERTIFICATE-----"
-        val bean = CustomPluginBean().apply {
-            config = """{"ca": "{{ca_content_json}}"}"""
-        }
-        val rendered = bean.renderConfig(
-            CustomPluginRenderContext(
-                port = 1080,
-                caContent = pem,
-            ),
-        )
-        val parsed = Json.parseToJsonElement(rendered).jsonObject
-        assertEquals(pem, parsed["ca"]?.jsonPrimitive?.content)
-    }
-
-    @Test
-    fun `renderConfig leaves config placeholder untouched while commandArgs and env expand it and preserve spaces as single arg`() {
-        val bean = CustomPluginBean().apply {
-            commandArgs = "--config {{config}} --cache {{cache_dir}}"
-            config = """{"self": "{{config}}", "listen": "{{listen_addr}}"}"""
-            environment = "CFG={{config}}"
-        }
-        val context = CustomPluginRenderContext(
-            port = 1080,
-            cacheDir = "/tmp/dir with spaces/cache",
-            configFileToken = "/tmp/dir with spaces/config.json",
-        )
-
-        assertEquals(
-            """{"self": "{{config}}", "listen": "127.0.0.1:1080"}""",
-            bean.renderConfig(context),
-        )
-        assertEquals(
-            listOf("--config", "/tmp/dir with spaces/config.json", "--cache", "/tmp/dir with spaces/cache"),
-            bean.renderCommandArgs(context),
-        )
-        assertEquals(
-            mapOf("CFG" to "/tmp/dir with spaces/config.json"),
-            bean.renderEnvironment(context),
-        )
-    }
-
-    @Test
     fun `sanitizedConfigFileName defaults to json preserves extensions and strips path separators`() {
         val bean = CustomPluginBean()
 
         bean.configFileName = ""
-        assertEquals("custom_1080.json", bean.sanitizedConfigFileName(1080))
+        assertEquals("custom.json", bean.sanitizedConfigFileName())
 
         bean.configFileName = "   "
-        assertEquals("custom_1080.json", bean.sanitizedConfigFileName(1080))
+        assertEquals("custom.json", bean.sanitizedConfigFileName())
 
         bean.configFileName = "config.yaml"
-        assertEquals("custom_1080_config.yaml", bean.sanitizedConfigFileName(1080))
+        assertEquals("custom_config.yaml", bean.sanitizedConfigFileName())
 
         bean.configFileName = "client.toml"
-        assertEquals("custom_1080_client.toml", bean.sanitizedConfigFileName(1080))
+        assertEquals("custom_client.toml", bean.sanitizedConfigFileName())
 
         bean.configFileName = "../evil/a.yaml"
-        val sanitizedTraversal = bean.sanitizedConfigFileName(1080)
+        val sanitizedTraversal = bean.sanitizedConfigFileName()
         assertFalse(sanitizedTraversal.contains('/'))
         assertFalse(sanitizedTraversal.contains('\\'))
-        assertEquals("custom_1080_..evila.yaml", sanitizedTraversal)
+        assertEquals("custom_..evila.yaml", sanitizedTraversal)
 
         bean.configFileName = "."
-        assertEquals("custom_1080.json", bean.sanitizedConfigFileName(1080))
+        assertEquals("custom.json", bean.sanitizedConfigFileName())
 
         bean.configFileName = ".."
-        assertEquals("custom_1080.json", bean.sanitizedConfigFileName(1080))
+        assertEquals("custom.json", bean.sanitizedConfigFileName())
 
         bean.configFileName = "../"
-        assertEquals("custom_1080.json", bean.sanitizedConfigFileName(1080))
+        assertEquals("custom.json", bean.sanitizedConfigFileName())
     }
 
     @Test

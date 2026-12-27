@@ -8,11 +8,10 @@ import (
 	"github.com/sagernet/sing-box/common/networkquality"
 	"github.com/sagernet/sing-box/common/stun"
 	"github.com/sagernet/sing-box/daemon"
-	E "github.com/sagernet/sing/common/exceptions"
 
 	"github.com/xchacha20-poly1305/husi/libcore/v2/coresvc"
 	"github.com/xchacha20-poly1305/husi/libcore/v2/pb/husi/v1"
-	"github.com/xchacha20-poly1305/husi/libcore/v2/pluginpool"
+	"github.com/xchacha20-poly1305/husi/libcore/v2/plugin/external"
 	"github.com/xchacha20-poly1305/husi/libcore/v2/rootcerts"
 	"github.com/xchacha20-poly1305/husi/libcore/v2/urltest"
 	"google.golang.org/grpc"
@@ -21,24 +20,11 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// noPluginLauncher serves hosts that cannot spawn children. It rejects specs
-// instead of quietly testing an outbound whose plugin never started.
-type noPluginLauncher struct{}
-
-var _ pluginpool.Launcher = noPluginLauncher{}
-
-func (noPluginLauncher) RunWithPlugins(specs []*husiv1.PluginProcessSpec, run func() (int32, error)) (int32, error) {
-	if len(specs) > 0 {
-		return -1, E.New("this host cannot spawn plugin processes")
-	}
-	return run()
-}
-
 // applicationService implements the husi.v1 application surface.
 type applicationService struct {
 	husiv1.UnimplementedApplicationServiceServer
 	platformInterface PlatformInterface
-	pluginLauncher    pluginpool.Launcher
+	pluginHost        func() external.Host
 }
 
 var (
@@ -47,20 +33,8 @@ var (
 )
 
 // NewApplicationService builds the application surface a core host serves.
-// platformInterface backs the throwaway instance a standalone URL test spins up
-// (Android only; desktop hosts pass nil), and launcher spawns that test's plugin
-// children — a host without one refuses requests that carry plugin specs.
-//
-// Everything it returns is unexported on purpose: Kotlin reaches this surface
-// over gRPC, so nothing here belongs in the Android binding.
-func NewApplicationService(platformInterface PlatformInterface, launcher pluginpool.Launcher) coresvc.ServiceRegistrar {
-	if launcher == nil {
-		launcher = noPluginLauncher{}
-	}
-	return &applicationService{
-		platformInterface: platformInterface,
-		pluginLauncher:    launcher,
-	}
+func NewApplicationService(platformInterface PlatformInterface, pluginHost func() external.Host) coresvc.ServiceRegistrar {
+	return &applicationService{platformInterface: platformInterface, pluginHost: pluginHost}
 }
 
 func (s *applicationService) RegisterServices(server *grpc.Server, healthServer *health.Server) {
@@ -93,17 +67,11 @@ func (s *applicationService) GenerateSchema(ctx context.Context, req *husiv1.Gen
 }
 
 func (s *applicationService) StandaloneURLTest(ctx context.Context, req *husiv1.StandaloneURLTestRequest) (*husiv1.StandaloneURLTestResponse, error) {
-	options := urltest.FlagsFromProto(req.GetOptions())
-	latency, err := s.pluginLauncher.RunWithPlugins(req.GetPlugins(), func() (int32, error) {
-		return standaloneURLTest(
-			req.GetConfig(),
-			req.GetOutboundTag(),
-			req.GetLink(),
-			req.GetTimeoutMs(),
-			options,
-			s.platformInterface,
-		)
-	})
+	var host external.Host
+	if s.pluginHost != nil {
+		host = s.pluginHost()
+	}
+	latency, err := standaloneURLTest(ctx, req, host, s.platformInterface)
 	if err != nil {
 		return nil, urltest.WrapError(err)
 	}

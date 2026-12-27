@@ -7,8 +7,7 @@ import (
 	"github.com/sagernet/sing/common"
 
 	"github.com/xchacha20-poly1305/husi/libcore/v2/coresvc"
-	"github.com/xchacha20-poly1305/husi/libcore/v2/pb/husi/v1"
-	"github.com/xchacha20-poly1305/husi/libcore/v2/pluginpool"
+	"github.com/xchacha20-poly1305/husi/libcore/v2/plugin/external"
 )
 
 type Service struct {
@@ -17,11 +16,9 @@ type Service struct {
 	platformInterface  PlatformInterface
 	appHandler         coresvc.AppHandler
 	host               *coresvc.Host
-	pluginPool         *pluginpool.PluginPool
+	plugins            *external.Runtime
 	pluginFatalHandler PluginFatalHandler
-	// pluginWorkingDir is the parent directory for transient URL-test plugin
-	// pools and (on Android) the long-lived StartService plugin pool.
-	pluginWorkingDir string
+	pluginWorkingDir   string
 }
 
 func (s *Service) SetPluginWorkingDir(dir string) {
@@ -34,7 +31,11 @@ func (s *Service) buildHost() (*coresvc.Host, error) {
 	ctx := baseContext(s.platformInterface)
 	registerPlatformInterface(ctx, s.platformInterface, false)
 
-	application := NewApplicationService(s.platformInterface, servicePluginLauncher{service: s})
+	application := NewApplicationService(s.platformInterface, func() external.Host {
+		s.access.RLock()
+		defer s.access.RUnlock()
+		return external.Host{Dir: s.pluginWorkingDir}
+	})
 	opts := coresvc.HostOptions{
 		Context:          ctx,
 		Version:          s.version,
@@ -69,33 +70,21 @@ func (s *Service) Start() error {
 func (s *Service) Close() error {
 	s.access.Lock()
 	defer s.access.Unlock()
-	s.closePluginPoolLocked()
+	s.plugins = nil
 	return common.Close(
 		common.PtrOrNil(s.host),
 	)
 }
 
-// StopService tears down the plugin pool and the instance. Callers stop it
-// unconditionally, because plugin processes outlive an instance that already
-// went away on its own; CloseService rejects an idle instance, so that case
-// returns here instead.
 func (s *Service) StopService() error {
 	s.access.Lock()
-	s.closePluginPoolLocked()
+	s.plugins = nil
 	host := s.host
 	s.access.Unlock()
 	if host == nil || !host.HasInstance() {
 		return nil
 	}
 	return host.CloseService(C.StopTimeout)
-}
-
-func (s *Service) closePluginPoolLocked() {
-	if s.pluginPool == nil {
-		return
-	}
-	_ = s.pluginPool.Close()
-	s.pluginPool = nil
 }
 
 func (s *Service) HasInstance() bool {
@@ -105,21 +94,6 @@ func (s *Service) HasInstance() bool {
 		return false
 	}
 	return s.host.HasInstance()
-}
-
-// servicePluginLauncher runs plugin children under the Service's current
-// working directory, which SetPluginWorkingDir may change after the host is up.
-type servicePluginLauncher struct {
-	service *Service
-}
-
-var _ pluginpool.Launcher = servicePluginLauncher{}
-
-func (l servicePluginLauncher) RunWithPlugins(specs []*husiv1.PluginProcessSpec, run func() (int32, error)) (int32, error) {
-	l.service.access.RLock()
-	workingDir := l.service.pluginWorkingDir
-	l.service.access.RUnlock()
-	return pluginpool.RunWithPlugins(workingDir, specs, nil, run)
 }
 
 func apiPath(basePath string) string {

@@ -33,7 +33,6 @@ func newTestDaemonService(t *testing.T) *daemonDaemonService {
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = host.Close() })
-	t.Cleanup(func() { _ = svc.plugins.Close() })
 	svc.host = host
 	return svc
 }
@@ -141,7 +140,8 @@ func TestPendingBootRestore(t *testing.T) {
 			require.NoError(t, service.owner.Claim(alice))
 			snapshot := &Snapshot{Config: testConfig, ClientMetadata: &husiv1.ClientMetadata{ProfileId: 7}}
 			if action != "no plugins" {
-				snapshot.Plugins = []*husiv1.PluginProcessSpec{{Name: "sleeper", Command: []string{"/bin/sleep", "60"}}}
+				snapshot.Config = `{"outbounds":[{"type":"plugin","name":"sleeper","tag":"p","command":["/bin/sleep","60"]}]}`
+				snapshot.PluginRuntime = &husiv1.PluginRuntime{}
 			}
 			require.NoError(t, SaveSnapshot(service.workingDir, snapshot))
 			require.NoError(t, SetStartAtBoot(service.workingDir, true))

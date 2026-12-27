@@ -12,7 +12,7 @@ import (
 
 	"github.com/xchacha20-poly1305/husi/libcore/v2/coresvc"
 	"github.com/xchacha20-poly1305/husi/libcore/v2/pb/husi/v1"
-	"github.com/xchacha20-poly1305/husi/libcore/v2/pluginpool"
+	"github.com/xchacha20-poly1305/husi/libcore/v2/plugin/external"
 	"github.com/xchacha20-poly1305/husi/libcore/v2/rootcerts"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -28,7 +28,7 @@ type sessionDaemonService struct {
 	version    string
 
 	access   sync.Mutex
-	plugins  *pluginpool.PluginPool
+	plugins  *external.Runtime
 	metadata *husiv1.ClientMetadata
 }
 
@@ -71,14 +71,14 @@ func (s *sessionDaemonService) StartService(ctx context.Context, req *husiv1.Sta
 	}
 
 	applyRootCertificates(req.GetOptions())
-	err = s.plugins.StartAll(req.GetPlugins())
+	var plugins *external.Runtime
+	plugins = external.NewRuntime(req.GetPluginRuntime(), external.Host{Dir: s.workingDir}, func(err error) {
+		s.handlePluginFatal(plugins, err)
+	})
+	s.plugins = plugins
+	err = startServiceWithOptions(ctx, s.host, config, req.GetOptions(), s.plugins, s.handleTunnelLost)
 	if err != nil {
-		return nil, status.Error(codes.Internal, E.Cause(err, "start plugins").Error())
-	}
-
-	err = startServiceWithOptions(ctx, s.host, config, req.GetOptions(), s.handleTunnelLost)
-	if err != nil {
-		_ = s.plugins.Close()
+		s.plugins = nil
 		return nil, status.Error(codes.Internal, E.Cause(err, "start service").Error())
 	}
 
@@ -120,16 +120,9 @@ func (s *sessionDaemonService) SetSystemProxy(context.Context, *husiv1.SetSystem
 }
 
 // stopLocked stops plugins and the box instance and clears client metadata.
-// Caller must hold s.access. A fresh plugin pool is installed so the next
-// StartService can spawn children again.
 func (s *sessionDaemonService) stopLocked() error {
 	var errs []error
-	if s.plugins != nil {
-		if err := s.plugins.Close(); err != nil {
-			errs = append(errs, E.Cause(err, "stop plugins"))
-		}
-	}
-	s.plugins = pluginpool.NewPluginPool(s.workingDir, s.handlePluginFatal)
+	s.plugins = nil
 	if s.host != nil {
 		if err := s.host.CloseService(C.StopTimeout); err != nil {
 			errs = append(errs, E.Cause(err, "stop service"))
@@ -141,10 +134,13 @@ func (s *sessionDaemonService) stopLocked() error {
 
 // handlePluginFatal stops the running service after a supervised plugin dies
 // too quickly. StartedService transitions to FATAL / idle via CloseService.
-func (s *sessionDaemonService) handlePluginFatal(err error) {
-	log.Error("plugin fatal, stopping service: ", err)
+func (s *sessionDaemonService) handlePluginFatal(plugins *external.Runtime, err error) {
 	s.access.Lock()
 	defer s.access.Unlock()
+	if s.plugins != plugins {
+		return
+	}
+	log.Error("plugin fatal, stopping service: ", err)
 	if stopErr := s.stopLocked(); stopErr != nil {
 		log.Warn("stop after plugin fatal: ", stopErr)
 	}

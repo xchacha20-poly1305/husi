@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="export_config_secrets_warning">Exported configurations may contain passwords and private keys. Keep them private.</string>
     <string name="menu_configuration">Configuration</string>
     <string name="menu_group">Group</string>
     <string name="group_default">Ungrouped</string>

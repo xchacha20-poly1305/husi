@@ -170,7 +170,6 @@ func (h *DaemonHost) run(ctx context.Context) error {
 	}
 	host, err := coresvc.NewHost(hostOpts)
 	if err != nil {
-		_ = daemonSvc.plugins.Close()
 		return E.Cause(err, "create host")
 	}
 	daemonSvc.host = host
@@ -178,14 +177,12 @@ func (h *DaemonHost) run(ctx context.Context) error {
 	listener, err := h.listen()
 	if err != nil {
 		_ = host.Close()
-		_ = daemonSvc.plugins.Close()
 		return E.Cause(err, "listen")
 	}
 
 	if err := host.StartOn(listener); err != nil {
 		_ = listener.Close()
 		_ = host.Close()
-		_ = daemonSvc.plugins.Close()
 		return E.Cause(err, "start host")
 	}
 	log.Info("daemon host listening on ", listener.Addr())
@@ -200,7 +197,6 @@ func (h *DaemonHost) run(ctx context.Context) error {
 	externalServer, externalGRPC, err := startExternalAPI(hostCtx, host, apiOptions)
 	if err != nil {
 		_ = host.Close()
-		_ = daemonSvc.plugins.Close()
 		return E.Cause(err, "start external api")
 	}
 

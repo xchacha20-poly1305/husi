@@ -197,6 +197,7 @@ var outboundList = []any{
 	option.TailcatOutboundOptions{},
 	option.BridgeOutboundOptions{},
 	pluginoption.BalancerOutboundOptions{},
+	pluginoption.PluginOutboundOptions{},
 }
 
 var endpointList = []any{

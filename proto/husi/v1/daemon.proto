@@ -122,34 +122,18 @@ message StartServiceRequest {
   // rest of it: the daemon acts with owner-level trust, and cross-user
   // protection comes from ownership authentication, not path restrictions.
   string config = 1;
-  repeated PluginProcessSpec plugins = 2;
+  PluginRuntime plugin_runtime = 2;
   ServiceOptions options = 3;
   ClientMetadata client_metadata = 4;
 }
 
-// PluginProcessSpec describes one protocol plugin the host spawns and
-// supervises alongside the instance. The daemon runs these with the owner
-// user's credentials, never with its own.
-//
-// Arguments and environment values may reference a file by name with the token
-// "${file:<name>}", which the host replaces with the absolute path it wrote.
-// Callers cannot know that path, since the working directory belongs to the
-// host.
-message PluginProcessSpec {
-  // Plugin identifier such as "mieru-plugin", used in logs and errors.
-  string name = 1;
-  // Executable followed by its arguments.
-  repeated string command = 2;
-  map<string, string> environment = 3;
-  // Written into the host working directory before the process starts, and
-  // removed when it stops.
-  repeated PluginFile files = 4;
-}
-
-message PluginFile {
-  // File name inside the host working directory, without a separator.
-  string name = 1;
-  bytes content = 2;
+// Host credentials and the plugin working directory never come from JSON.
+message PluginRuntime {
+  string log_level = 1;
+  string cache_dir = 2;
+  string protect_path = 3;
+  string ca_path = 4;
+  string ca_content = 5;
 }
 
 message ServiceOptions {

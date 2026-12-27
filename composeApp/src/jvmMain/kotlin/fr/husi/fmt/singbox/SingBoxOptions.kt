@@ -5094,6 +5094,112 @@ object SingBoxOptions {
     }
 
     @KxsSerializable
+    open class Outbound_PluginOptions : Outbound() {
+
+        // Generate note: nested type DialerOptions
+        @JvmField
+        var detour: OutboundReference? = null
+
+        // Generate note: nested type AbstractDialerOptions
+        @JvmField
+        var bind_interface: String? = null
+
+        @JvmField
+        var inet4_bind_address: String? = null
+
+        @JvmField
+        var inet6_bind_address: String? = null
+
+        @JvmField
+        var bind_address_no_port: Boolean? = null
+
+        @JvmField
+        var protect_path: String? = null
+
+        @JvmField
+        var routing_mark: FwMark? = null
+
+        @JvmField
+        var reuse_addr: Boolean? = null
+
+        @JvmField
+        var netns: String? = null
+
+        @JvmField
+        var connect_timeout: String? = null
+
+        @JvmField
+        var tcp_fast_open: Boolean? = null
+
+        @JvmField
+        var tcp_multi_path: Boolean? = null
+
+        @JvmField
+        var disable_tcp_keep_alive: Boolean? = null
+
+        @JvmField
+        var tcp_keep_alive: String? = null
+
+        @JvmField
+        var tcp_keep_alive_interval: String? = null
+
+        @JvmField
+        var udp_fragment: Boolean? = null
+
+        @JvmField
+        var domain_resolver: DomainResolveOptions? = null
+
+        @JvmField
+        var network_strategy: String? = null
+
+        @JvmField
+        var network_type: Listable<String>? = null
+
+        @JvmField
+        var fallback_network_type: Listable<String>? = null
+
+        @JvmField
+        var fallback_delay: String? = null
+
+        @JvmField
+        var domain_strategy: String? = null
+
+        @JvmField
+        var name: String? = null
+
+        @JvmField
+        var command: Listable<String>? = null
+
+        @JvmField
+        var environment: MutableMap<String, String>? = null
+
+        @JvmField
+        var config: String? = null
+
+        @JvmField
+        var config_name: String? = null
+
+        @JvmField
+        var files: MutableMap<String, String>? = null
+
+        @JvmField
+        var server: String? = null
+
+        @JvmField
+        var server_port: Int? = null
+
+        @JvmField
+        var direct: Boolean? = null
+
+        @JvmField
+        var protect: Boolean? = null
+
+        @JvmField
+        var udp_over_tcp: UDPOverTCPOptions? = null
+
+    }
+
+    @KxsSerializable
     open class Endpoint_WireGuardOptions : Endpoint() {
 
         @JvmField

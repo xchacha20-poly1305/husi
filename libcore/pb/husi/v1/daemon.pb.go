@@ -691,10 +691,10 @@ type StartServiceRequest struct {
 	// (local rule sets, custom config fragments) are owner-supplied like the
 	// rest of it: the daemon acts with owner-level trust, and cross-user
 	// protection comes from ownership authentication, not path restrictions.
-	Config         string               `protobuf:"bytes,1,opt,name=config,proto3" json:"config,omitempty"`
-	Plugins        []*PluginProcessSpec `protobuf:"bytes,2,rep,name=plugins,proto3" json:"plugins,omitempty"`
-	Options        *ServiceOptions      `protobuf:"bytes,3,opt,name=options,proto3" json:"options,omitempty"`
-	ClientMetadata *ClientMetadata      `protobuf:"bytes,4,opt,name=client_metadata,json=clientMetadata,proto3" json:"client_metadata,omitempty"`
+	Config         string          `protobuf:"bytes,1,opt,name=config,proto3" json:"config,omitempty"`
+	PluginRuntime  *PluginRuntime  `protobuf:"bytes,2,opt,name=plugin_runtime,json=pluginRuntime,proto3" json:"plugin_runtime,omitempty"`
+	Options        *ServiceOptions `protobuf:"bytes,3,opt,name=options,proto3" json:"options,omitempty"`
+	ClientMetadata *ClientMetadata `protobuf:"bytes,4,opt,name=client_metadata,json=clientMetadata,proto3" json:"client_metadata,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -736,9 +736,9 @@ func (x *StartServiceRequest) GetConfig() string {
 	return ""
 }
 
-func (x *StartServiceRequest) GetPlugins() []*PluginProcessSpec {
+func (x *StartServiceRequest) GetPluginRuntime() *PluginRuntime {
 	if x != nil {
-		return x.Plugins
+		return x.PluginRuntime
 	}
 	return nil
 }
@@ -757,42 +757,32 @@ func (x *StartServiceRequest) GetClientMetadata() *ClientMetadata {
 	return nil
 }
 
-// PluginProcessSpec describes one protocol plugin the host spawns and
-// supervises alongside the instance. The daemon runs these with the owner
-// user's credentials, never with its own.
-//
-// Arguments and environment values may reference a file by name with the token
-// "${file:<name>}", which the host replaces with the absolute path it wrote.
-// Callers cannot know that path, since the working directory belongs to the
-// host.
-type PluginProcessSpec struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Plugin identifier such as "mieru-plugin", used in logs and errors.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Executable followed by its arguments.
-	Command     []string          `protobuf:"bytes,2,rep,name=command,proto3" json:"command,omitempty"`
-	Environment map[string]string `protobuf:"bytes,3,rep,name=environment,proto3" json:"environment,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// Written into the host working directory before the process starts, and
-	// removed when it stops.
-	Files         []*PluginFile `protobuf:"bytes,4,rep,name=files,proto3" json:"files,omitempty"`
+// Host credentials and the plugin working directory never come from JSON.
+type PluginRuntime struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LogLevel      string                 `protobuf:"bytes,1,opt,name=log_level,json=logLevel,proto3" json:"log_level,omitempty"`
+	CacheDir      string                 `protobuf:"bytes,2,opt,name=cache_dir,json=cacheDir,proto3" json:"cache_dir,omitempty"`
+	ProtectPath   string                 `protobuf:"bytes,3,opt,name=protect_path,json=protectPath,proto3" json:"protect_path,omitempty"`
+	CaPath        string                 `protobuf:"bytes,4,opt,name=ca_path,json=caPath,proto3" json:"ca_path,omitempty"`
+	CaContent     string                 `protobuf:"bytes,5,opt,name=ca_content,json=caContent,proto3" json:"ca_content,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *PluginProcessSpec) Reset() {
-	*x = PluginProcessSpec{}
+func (x *PluginRuntime) Reset() {
+	*x = PluginRuntime{}
 	mi := &file_husi_v1_daemon_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *PluginProcessSpec) String() string {
+func (x *PluginRuntime) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*PluginProcessSpec) ProtoMessage() {}
+func (*PluginRuntime) ProtoMessage() {}
 
-func (x *PluginProcessSpec) ProtoReflect() protoreflect.Message {
+func (x *PluginRuntime) ProtoReflect() protoreflect.Message {
 	mi := &file_husi_v1_daemon_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -804,90 +794,44 @@ func (x *PluginProcessSpec) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use PluginProcessSpec.ProtoReflect.Descriptor instead.
-func (*PluginProcessSpec) Descriptor() ([]byte, []int) {
+// Deprecated: Use PluginRuntime.ProtoReflect.Descriptor instead.
+func (*PluginRuntime) Descriptor() ([]byte, []int) {
 	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *PluginProcessSpec) GetName() string {
+func (x *PluginRuntime) GetLogLevel() string {
 	if x != nil {
-		return x.Name
+		return x.LogLevel
 	}
 	return ""
 }
 
-func (x *PluginProcessSpec) GetCommand() []string {
+func (x *PluginRuntime) GetCacheDir() string {
 	if x != nil {
-		return x.Command
-	}
-	return nil
-}
-
-func (x *PluginProcessSpec) GetEnvironment() map[string]string {
-	if x != nil {
-		return x.Environment
-	}
-	return nil
-}
-
-func (x *PluginProcessSpec) GetFiles() []*PluginFile {
-	if x != nil {
-		return x.Files
-	}
-	return nil
-}
-
-type PluginFile struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// File name inside the host working directory, without a separator.
-	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Content       []byte `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PluginFile) Reset() {
-	*x = PluginFile{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PluginFile) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PluginFile) ProtoMessage() {}
-
-func (x *PluginFile) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PluginFile.ProtoReflect.Descriptor instead.
-func (*PluginFile) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{12}
-}
-
-func (x *PluginFile) GetName() string {
-	if x != nil {
-		return x.Name
+		return x.CacheDir
 	}
 	return ""
 }
 
-func (x *PluginFile) GetContent() []byte {
+func (x *PluginRuntime) GetProtectPath() string {
 	if x != nil {
-		return x.Content
+		return x.ProtectPath
 	}
-	return nil
+	return ""
+}
+
+func (x *PluginRuntime) GetCaPath() string {
+	if x != nil {
+		return x.CaPath
+	}
+	return ""
+}
+
+func (x *PluginRuntime) GetCaContent() string {
+	if x != nil {
+		return x.CaContent
+	}
+	return ""
 }
 
 type ServiceOptions struct {
@@ -903,7 +847,7 @@ type ServiceOptions struct {
 
 func (x *ServiceOptions) Reset() {
 	*x = ServiceOptions{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[13]
+	mi := &file_husi_v1_daemon_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -915,7 +859,7 @@ func (x *ServiceOptions) String() string {
 func (*ServiceOptions) ProtoMessage() {}
 
 func (x *ServiceOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[13]
+	mi := &file_husi_v1_daemon_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -928,7 +872,7 @@ func (x *ServiceOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServiceOptions.ProtoReflect.Descriptor instead.
 func (*ServiceOptions) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{13}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ServiceOptions) GetLogLevel() daemon.LogLevel {
@@ -967,7 +911,7 @@ type ClientMetadata struct {
 
 func (x *ClientMetadata) Reset() {
 	*x = ClientMetadata{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[14]
+	mi := &file_husi_v1_daemon_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -979,7 +923,7 @@ func (x *ClientMetadata) String() string {
 func (*ClientMetadata) ProtoMessage() {}
 
 func (x *ClientMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[14]
+	mi := &file_husi_v1_daemon_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -992,7 +936,7 @@ func (x *ClientMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClientMetadata.ProtoReflect.Descriptor instead.
 func (*ClientMetadata) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{14}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ClientMetadata) GetProfileId() int64 {
@@ -1017,7 +961,7 @@ type StartServiceResponse struct {
 
 func (x *StartServiceResponse) Reset() {
 	*x = StartServiceResponse{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[15]
+	mi := &file_husi_v1_daemon_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1029,7 +973,7 @@ func (x *StartServiceResponse) String() string {
 func (*StartServiceResponse) ProtoMessage() {}
 
 func (x *StartServiceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[15]
+	mi := &file_husi_v1_daemon_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1042,7 +986,7 @@ func (x *StartServiceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartServiceResponse.ProtoReflect.Descriptor instead.
 func (*StartServiceResponse) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{15}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{14}
 }
 
 type StopServiceRequest struct {
@@ -1053,7 +997,7 @@ type StopServiceRequest struct {
 
 func (x *StopServiceRequest) Reset() {
 	*x = StopServiceRequest{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[16]
+	mi := &file_husi_v1_daemon_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1065,7 +1009,7 @@ func (x *StopServiceRequest) String() string {
 func (*StopServiceRequest) ProtoMessage() {}
 
 func (x *StopServiceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[16]
+	mi := &file_husi_v1_daemon_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1078,7 +1022,7 @@ func (x *StopServiceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopServiceRequest.ProtoReflect.Descriptor instead.
 func (*StopServiceRequest) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{16}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{15}
 }
 
 type StopServiceResponse struct {
@@ -1089,7 +1033,7 @@ type StopServiceResponse struct {
 
 func (x *StopServiceResponse) Reset() {
 	*x = StopServiceResponse{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[17]
+	mi := &file_husi_v1_daemon_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1101,7 +1045,7 @@ func (x *StopServiceResponse) String() string {
 func (*StopServiceResponse) ProtoMessage() {}
 
 func (x *StopServiceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[17]
+	mi := &file_husi_v1_daemon_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1114,7 +1058,7 @@ func (x *StopServiceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopServiceResponse.ProtoReflect.Descriptor instead.
 func (*StopServiceResponse) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{17}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{16}
 }
 
 type GetClientMetadataRequest struct {
@@ -1125,7 +1069,7 @@ type GetClientMetadataRequest struct {
 
 func (x *GetClientMetadataRequest) Reset() {
 	*x = GetClientMetadataRequest{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[18]
+	mi := &file_husi_v1_daemon_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1137,7 +1081,7 @@ func (x *GetClientMetadataRequest) String() string {
 func (*GetClientMetadataRequest) ProtoMessage() {}
 
 func (x *GetClientMetadataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[18]
+	mi := &file_husi_v1_daemon_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1150,7 +1094,7 @@ func (x *GetClientMetadataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetClientMetadataRequest.ProtoReflect.Descriptor instead.
 func (*GetClientMetadataRequest) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{18}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{17}
 }
 
 type GetClientMetadataResponse struct {
@@ -1163,7 +1107,7 @@ type GetClientMetadataResponse struct {
 
 func (x *GetClientMetadataResponse) Reset() {
 	*x = GetClientMetadataResponse{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[19]
+	mi := &file_husi_v1_daemon_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1175,7 +1119,7 @@ func (x *GetClientMetadataResponse) String() string {
 func (*GetClientMetadataResponse) ProtoMessage() {}
 
 func (x *GetClientMetadataResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[19]
+	mi := &file_husi_v1_daemon_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1188,7 +1132,7 @@ func (x *GetClientMetadataResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetClientMetadataResponse.ProtoReflect.Descriptor instead.
 func (*GetClientMetadataResponse) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{19}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetClientMetadataResponse) GetClientMetadata() *ClientMetadata {
@@ -1209,7 +1153,7 @@ type SetStartAtBootRequest struct {
 
 func (x *SetStartAtBootRequest) Reset() {
 	*x = SetStartAtBootRequest{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[20]
+	mi := &file_husi_v1_daemon_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1221,7 +1165,7 @@ func (x *SetStartAtBootRequest) String() string {
 func (*SetStartAtBootRequest) ProtoMessage() {}
 
 func (x *SetStartAtBootRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[20]
+	mi := &file_husi_v1_daemon_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1234,7 +1178,7 @@ func (x *SetStartAtBootRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetStartAtBootRequest.ProtoReflect.Descriptor instead.
 func (*SetStartAtBootRequest) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{20}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SetStartAtBootRequest) GetEnabled() bool {
@@ -1252,7 +1196,7 @@ type SetStartAtBootResponse struct {
 
 func (x *SetStartAtBootResponse) Reset() {
 	*x = SetStartAtBootResponse{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[21]
+	mi := &file_husi_v1_daemon_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1264,7 +1208,7 @@ func (x *SetStartAtBootResponse) String() string {
 func (*SetStartAtBootResponse) ProtoMessage() {}
 
 func (x *SetStartAtBootResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[21]
+	mi := &file_husi_v1_daemon_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1277,7 +1221,7 @@ func (x *SetStartAtBootResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetStartAtBootResponse.ProtoReflect.Descriptor instead.
 func (*SetStartAtBootResponse) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{21}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{20}
 }
 
 // SetSystemProxy applies OS system proxy changes through the privileged daemon.
@@ -1294,7 +1238,7 @@ type SetSystemProxyRequest struct {
 
 func (x *SetSystemProxyRequest) Reset() {
 	*x = SetSystemProxyRequest{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[22]
+	mi := &file_husi_v1_daemon_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1306,7 +1250,7 @@ func (x *SetSystemProxyRequest) String() string {
 func (*SetSystemProxyRequest) ProtoMessage() {}
 
 func (x *SetSystemProxyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[22]
+	mi := &file_husi_v1_daemon_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1319,7 +1263,7 @@ func (x *SetSystemProxyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSystemProxyRequest.ProtoReflect.Descriptor instead.
 func (*SetSystemProxyRequest) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{22}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SetSystemProxyRequest) GetServices() []*SystemProxyServiceUpdate {
@@ -1350,7 +1294,7 @@ type SystemProxyServiceUpdate struct {
 
 func (x *SystemProxyServiceUpdate) Reset() {
 	*x = SystemProxyServiceUpdate{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[23]
+	mi := &file_husi_v1_daemon_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1362,7 +1306,7 @@ func (x *SystemProxyServiceUpdate) String() string {
 func (*SystemProxyServiceUpdate) ProtoMessage() {}
 
 func (x *SystemProxyServiceUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[23]
+	mi := &file_husi_v1_daemon_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1375,7 +1319,7 @@ func (x *SystemProxyServiceUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SystemProxyServiceUpdate.ProtoReflect.Descriptor instead.
 func (*SystemProxyServiceUpdate) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{23}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SystemProxyServiceUpdate) GetServiceId() string {
@@ -1419,7 +1363,7 @@ type SystemProxyEndpoint struct {
 
 func (x *SystemProxyEndpoint) Reset() {
 	*x = SystemProxyEndpoint{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[24]
+	mi := &file_husi_v1_daemon_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1431,7 +1375,7 @@ func (x *SystemProxyEndpoint) String() string {
 func (*SystemProxyEndpoint) ProtoMessage() {}
 
 func (x *SystemProxyEndpoint) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[24]
+	mi := &file_husi_v1_daemon_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1444,7 +1388,7 @@ func (x *SystemProxyEndpoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SystemProxyEndpoint.ProtoReflect.Descriptor instead.
 func (*SystemProxyEndpoint) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{24}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SystemProxyEndpoint) GetEnabled() bool {
@@ -1476,7 +1420,7 @@ type SetSystemProxyResponse struct {
 
 func (x *SetSystemProxyResponse) Reset() {
 	*x = SetSystemProxyResponse{}
-	mi := &file_husi_v1_daemon_proto_msgTypes[25]
+	mi := &file_husi_v1_daemon_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1488,7 +1432,7 @@ func (x *SetSystemProxyResponse) String() string {
 func (*SetSystemProxyResponse) ProtoMessage() {}
 
 func (x *SetSystemProxyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_husi_v1_daemon_proto_msgTypes[25]
+	mi := &file_husi_v1_daemon_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1501,7 +1445,7 @@ func (x *SetSystemProxyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSystemProxyResponse.ProtoReflect.Descriptor instead.
 func (*SetSystemProxyResponse) Descriptor() ([]byte, []int) {
-	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{25}
+	return file_husi_v1_daemon_proto_rawDescGZIP(), []int{24}
 }
 
 var File_husi_v1_daemon_proto protoreflect.FileDescriptor
@@ -1534,24 +1478,19 @@ const file_husi_v1_daemon_proto_rawDesc = "" +
 	"\x16TakeOverServiceRequest\"\x19\n" +
 	"\x17TakeOverServiceResponse\"\x15\n" +
 	"\x13AttachClientRequest\"\x16\n" +
-	"\x14AttachClientResponse\"\xd8\x01\n" +
+	"\x14AttachClientResponse\"\xe1\x01\n" +
 	"\x13StartServiceRequest\x12\x16\n" +
-	"\x06config\x18\x01 \x01(\tR\x06config\x124\n" +
-	"\aplugins\x18\x02 \x03(\v2\x1a.husi.v1.PluginProcessSpecR\aplugins\x121\n" +
+	"\x06config\x18\x01 \x01(\tR\x06config\x12=\n" +
+	"\x0eplugin_runtime\x18\x02 \x01(\v2\x16.husi.v1.PluginRuntimeR\rpluginRuntime\x121\n" +
 	"\aoptions\x18\x03 \x01(\v2\x17.husi.v1.ServiceOptionsR\aoptions\x12@\n" +
-	"\x0fclient_metadata\x18\x04 \x01(\v2\x17.husi.v1.ClientMetadataR\x0eclientMetadata\"\xfb\x01\n" +
-	"\x11PluginProcessSpec\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
-	"\acommand\x18\x02 \x03(\tR\acommand\x12M\n" +
-	"\venvironment\x18\x03 \x03(\v2+.husi.v1.PluginProcessSpec.EnvironmentEntryR\venvironment\x12)\n" +
-	"\x05files\x18\x04 \x03(\v2\x13.husi.v1.PluginFileR\x05files\x1a>\n" +
-	"\x10EnvironmentEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\":\n" +
+	"\x0fclient_metadata\x18\x04 \x01(\v2\x17.husi.v1.ClientMetadataR\x0eclientMetadata\"\xa4\x01\n" +
+	"\rPluginRuntime\x12\x1b\n" +
+	"\tlog_level\x18\x01 \x01(\tR\blogLevel\x12\x1b\n" +
+	"\tcache_dir\x18\x02 \x01(\tR\bcacheDir\x12!\n" +
+	"\fprotect_path\x18\x03 \x01(\tR\vprotectPath\x12\x17\n" +
+	"\aca_path\x18\x04 \x01(\tR\x06caPath\x12\x1d\n" +
 	"\n" +
-	"PluginFile\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
-	"\acontent\x18\x02 \x01(\fR\acontent\"\xc1\x01\n" +
+	"ca_content\x18\x05 \x01(\tR\tcaContent\"\xc1\x01\n" +
 	"\x0eServiceOptions\x12-\n" +
 	"\tlog_level\x18\x01 \x01(\x0e2\x10.daemon.LogLevelR\blogLevel\x12J\n" +
 	"\x11root_certificates\x18\x02 \x01(\x0e2\x1d.husi.v1.RootCertificateStoreR\x10rootCertificates\x124\n" +
@@ -1623,7 +1562,7 @@ func file_husi_v1_daemon_proto_rawDescGZIP() []byte {
 }
 
 var file_husi_v1_daemon_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_husi_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_husi_v1_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_husi_v1_daemon_proto_goTypes = []any{
 	(Hosting)(0),                      // 0: husi.v1.Hosting
 	(TunBackend)(0),                   // 1: husi.v1.TunBackend
@@ -1639,64 +1578,60 @@ var file_husi_v1_daemon_proto_goTypes = []any{
 	(*AttachClientRequest)(nil),       // 11: husi.v1.AttachClientRequest
 	(*AttachClientResponse)(nil),      // 12: husi.v1.AttachClientResponse
 	(*StartServiceRequest)(nil),       // 13: husi.v1.StartServiceRequest
-	(*PluginProcessSpec)(nil),         // 14: husi.v1.PluginProcessSpec
-	(*PluginFile)(nil),                // 15: husi.v1.PluginFile
-	(*ServiceOptions)(nil),            // 16: husi.v1.ServiceOptions
-	(*ClientMetadata)(nil),            // 17: husi.v1.ClientMetadata
-	(*StartServiceResponse)(nil),      // 18: husi.v1.StartServiceResponse
-	(*StopServiceRequest)(nil),        // 19: husi.v1.StopServiceRequest
-	(*StopServiceResponse)(nil),       // 20: husi.v1.StopServiceResponse
-	(*GetClientMetadataRequest)(nil),  // 21: husi.v1.GetClientMetadataRequest
-	(*GetClientMetadataResponse)(nil), // 22: husi.v1.GetClientMetadataResponse
-	(*SetStartAtBootRequest)(nil),     // 23: husi.v1.SetStartAtBootRequest
-	(*SetStartAtBootResponse)(nil),    // 24: husi.v1.SetStartAtBootResponse
-	(*SetSystemProxyRequest)(nil),     // 25: husi.v1.SetSystemProxyRequest
-	(*SystemProxyServiceUpdate)(nil),  // 26: husi.v1.SystemProxyServiceUpdate
-	(*SystemProxyEndpoint)(nil),       // 27: husi.v1.SystemProxyEndpoint
-	(*SetSystemProxyResponse)(nil),    // 28: husi.v1.SetSystemProxyResponse
-	nil,                               // 29: husi.v1.PluginProcessSpec.EnvironmentEntry
-	(daemon.LogLevel)(0),              // 30: daemon.LogLevel
+	(*PluginRuntime)(nil),             // 14: husi.v1.PluginRuntime
+	(*ServiceOptions)(nil),            // 15: husi.v1.ServiceOptions
+	(*ClientMetadata)(nil),            // 16: husi.v1.ClientMetadata
+	(*StartServiceResponse)(nil),      // 17: husi.v1.StartServiceResponse
+	(*StopServiceRequest)(nil),        // 18: husi.v1.StopServiceRequest
+	(*StopServiceResponse)(nil),       // 19: husi.v1.StopServiceResponse
+	(*GetClientMetadataRequest)(nil),  // 20: husi.v1.GetClientMetadataRequest
+	(*GetClientMetadataResponse)(nil), // 21: husi.v1.GetClientMetadataResponse
+	(*SetStartAtBootRequest)(nil),     // 22: husi.v1.SetStartAtBootRequest
+	(*SetStartAtBootResponse)(nil),    // 23: husi.v1.SetStartAtBootResponse
+	(*SetSystemProxyRequest)(nil),     // 24: husi.v1.SetSystemProxyRequest
+	(*SystemProxyServiceUpdate)(nil),  // 25: husi.v1.SystemProxyServiceUpdate
+	(*SystemProxyEndpoint)(nil),       // 26: husi.v1.SystemProxyEndpoint
+	(*SetSystemProxyResponse)(nil),    // 27: husi.v1.SetSystemProxyResponse
+	(daemon.LogLevel)(0),              // 28: daemon.LogLevel
 }
 var file_husi_v1_daemon_proto_depIdxs = []int32{
 	0,  // 0: husi.v1.GetDaemonInfoResponse.hosting:type_name -> husi.v1.Hosting
 	5,  // 1: husi.v1.GetDaemonInfoResponse.ownership:type_name -> husi.v1.Ownership
 	6,  // 2: husi.v1.GetDaemonInfoResponse.capabilities:type_name -> husi.v1.Capabilities
-	14, // 3: husi.v1.StartServiceRequest.plugins:type_name -> husi.v1.PluginProcessSpec
-	16, // 4: husi.v1.StartServiceRequest.options:type_name -> husi.v1.ServiceOptions
-	17, // 5: husi.v1.StartServiceRequest.client_metadata:type_name -> husi.v1.ClientMetadata
-	29, // 6: husi.v1.PluginProcessSpec.environment:type_name -> husi.v1.PluginProcessSpec.EnvironmentEntry
-	15, // 7: husi.v1.PluginProcessSpec.files:type_name -> husi.v1.PluginFile
-	30, // 8: husi.v1.ServiceOptions.log_level:type_name -> daemon.LogLevel
-	2,  // 9: husi.v1.ServiceOptions.root_certificates:type_name -> husi.v1.RootCertificateStore
-	1,  // 10: husi.v1.ServiceOptions.tun_backend:type_name -> husi.v1.TunBackend
-	17, // 11: husi.v1.GetClientMetadataResponse.client_metadata:type_name -> husi.v1.ClientMetadata
-	26, // 12: husi.v1.SetSystemProxyRequest.services:type_name -> husi.v1.SystemProxyServiceUpdate
-	27, // 13: husi.v1.SystemProxyServiceUpdate.http:type_name -> husi.v1.SystemProxyEndpoint
-	27, // 14: husi.v1.SystemProxyServiceUpdate.https:type_name -> husi.v1.SystemProxyEndpoint
-	27, // 15: husi.v1.SystemProxyServiceUpdate.socks:type_name -> husi.v1.SystemProxyEndpoint
-	3,  // 16: husi.v1.DaemonService.GetDaemonInfo:input_type -> husi.v1.GetDaemonInfoRequest
-	7,  // 17: husi.v1.DaemonService.ClaimService:input_type -> husi.v1.ClaimServiceRequest
-	9,  // 18: husi.v1.DaemonService.TakeOverService:input_type -> husi.v1.TakeOverServiceRequest
-	11, // 19: husi.v1.DaemonService.AttachClient:input_type -> husi.v1.AttachClientRequest
-	13, // 20: husi.v1.DaemonService.StartService:input_type -> husi.v1.StartServiceRequest
-	19, // 21: husi.v1.DaemonService.StopService:input_type -> husi.v1.StopServiceRequest
-	21, // 22: husi.v1.DaemonService.GetClientMetadata:input_type -> husi.v1.GetClientMetadataRequest
-	23, // 23: husi.v1.DaemonService.SetStartAtBoot:input_type -> husi.v1.SetStartAtBootRequest
-	25, // 24: husi.v1.DaemonService.SetSystemProxy:input_type -> husi.v1.SetSystemProxyRequest
-	4,  // 25: husi.v1.DaemonService.GetDaemonInfo:output_type -> husi.v1.GetDaemonInfoResponse
-	8,  // 26: husi.v1.DaemonService.ClaimService:output_type -> husi.v1.ClaimServiceResponse
-	10, // 27: husi.v1.DaemonService.TakeOverService:output_type -> husi.v1.TakeOverServiceResponse
-	12, // 28: husi.v1.DaemonService.AttachClient:output_type -> husi.v1.AttachClientResponse
-	18, // 29: husi.v1.DaemonService.StartService:output_type -> husi.v1.StartServiceResponse
-	20, // 30: husi.v1.DaemonService.StopService:output_type -> husi.v1.StopServiceResponse
-	22, // 31: husi.v1.DaemonService.GetClientMetadata:output_type -> husi.v1.GetClientMetadataResponse
-	24, // 32: husi.v1.DaemonService.SetStartAtBoot:output_type -> husi.v1.SetStartAtBootResponse
-	28, // 33: husi.v1.DaemonService.SetSystemProxy:output_type -> husi.v1.SetSystemProxyResponse
-	25, // [25:34] is the sub-list for method output_type
-	16, // [16:25] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	14, // 3: husi.v1.StartServiceRequest.plugin_runtime:type_name -> husi.v1.PluginRuntime
+	15, // 4: husi.v1.StartServiceRequest.options:type_name -> husi.v1.ServiceOptions
+	16, // 5: husi.v1.StartServiceRequest.client_metadata:type_name -> husi.v1.ClientMetadata
+	28, // 6: husi.v1.ServiceOptions.log_level:type_name -> daemon.LogLevel
+	2,  // 7: husi.v1.ServiceOptions.root_certificates:type_name -> husi.v1.RootCertificateStore
+	1,  // 8: husi.v1.ServiceOptions.tun_backend:type_name -> husi.v1.TunBackend
+	16, // 9: husi.v1.GetClientMetadataResponse.client_metadata:type_name -> husi.v1.ClientMetadata
+	25, // 10: husi.v1.SetSystemProxyRequest.services:type_name -> husi.v1.SystemProxyServiceUpdate
+	26, // 11: husi.v1.SystemProxyServiceUpdate.http:type_name -> husi.v1.SystemProxyEndpoint
+	26, // 12: husi.v1.SystemProxyServiceUpdate.https:type_name -> husi.v1.SystemProxyEndpoint
+	26, // 13: husi.v1.SystemProxyServiceUpdate.socks:type_name -> husi.v1.SystemProxyEndpoint
+	3,  // 14: husi.v1.DaemonService.GetDaemonInfo:input_type -> husi.v1.GetDaemonInfoRequest
+	7,  // 15: husi.v1.DaemonService.ClaimService:input_type -> husi.v1.ClaimServiceRequest
+	9,  // 16: husi.v1.DaemonService.TakeOverService:input_type -> husi.v1.TakeOverServiceRequest
+	11, // 17: husi.v1.DaemonService.AttachClient:input_type -> husi.v1.AttachClientRequest
+	13, // 18: husi.v1.DaemonService.StartService:input_type -> husi.v1.StartServiceRequest
+	18, // 19: husi.v1.DaemonService.StopService:input_type -> husi.v1.StopServiceRequest
+	20, // 20: husi.v1.DaemonService.GetClientMetadata:input_type -> husi.v1.GetClientMetadataRequest
+	22, // 21: husi.v1.DaemonService.SetStartAtBoot:input_type -> husi.v1.SetStartAtBootRequest
+	24, // 22: husi.v1.DaemonService.SetSystemProxy:input_type -> husi.v1.SetSystemProxyRequest
+	4,  // 23: husi.v1.DaemonService.GetDaemonInfo:output_type -> husi.v1.GetDaemonInfoResponse
+	8,  // 24: husi.v1.DaemonService.ClaimService:output_type -> husi.v1.ClaimServiceResponse
+	10, // 25: husi.v1.DaemonService.TakeOverService:output_type -> husi.v1.TakeOverServiceResponse
+	12, // 26: husi.v1.DaemonService.AttachClient:output_type -> husi.v1.AttachClientResponse
+	17, // 27: husi.v1.DaemonService.StartService:output_type -> husi.v1.StartServiceResponse
+	19, // 28: husi.v1.DaemonService.StopService:output_type -> husi.v1.StopServiceResponse
+	21, // 29: husi.v1.DaemonService.GetClientMetadata:output_type -> husi.v1.GetClientMetadataResponse
+	23, // 30: husi.v1.DaemonService.SetStartAtBoot:output_type -> husi.v1.SetStartAtBootResponse
+	27, // 31: husi.v1.DaemonService.SetSystemProxy:output_type -> husi.v1.SetSystemProxyResponse
+	23, // [23:32] is the sub-list for method output_type
+	14, // [14:23] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_husi_v1_daemon_proto_init() }
@@ -1710,7 +1645,7 @@ func file_husi_v1_daemon_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_husi_v1_daemon_proto_rawDesc), len(file_husi_v1_daemon_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   27,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

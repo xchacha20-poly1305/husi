@@ -75,7 +75,7 @@ import fr.husi.proto.v1.LookupIPCountryRequest
 import fr.husi.proto.v1.MatchRuleSetsRequest
 import fr.husi.proto.v1.PingProtocol
 import fr.husi.proto.v1.PingRequest
-import fr.husi.proto.v1.PluginProcessSpec
+import fr.husi.proto.v1.PluginRuntime
 import fr.husi.proto.v1.ReadAndroidVPNTypeRequest
 import fr.husi.proto.v1.ResetNetworkRequest
 import fr.husi.proto.v1.RootCertificateStore
@@ -198,7 +198,7 @@ interface CoreClient {
         link: String,
         timeoutMs: Int,
         options: URLTestOptions = URLTestOptions(),
-        plugins: List<PluginProcessSpec> = emptyList(),
+        pluginRuntime: PluginRuntime? = null,
     ): Int
 
     suspend fun checkConfig(config: String)
@@ -593,7 +593,7 @@ class WireCoreClient internal constructor(
         link: String,
         timeoutMs: Int,
         options: URLTestOptions,
-        plugins: List<PluginProcessSpec>,
+        pluginRuntime: PluginRuntime?,
     ): Int {
         val request = StandaloneURLTestRequest(
             config = config,
@@ -601,11 +601,10 @@ class WireCoreClient internal constructor(
             link = link,
             timeout_ms = timeoutMs,
             options = options,
-            plugins = plugins,
+            plugin_runtime = pluginRuntime,
         )
-        // Host-side plugin startup grace is 500 ms; give the RPC a little headroom
-        // beyond the pure network timeout when plugins are involved.
-        val pluginHeadroomMs = if (plugins.isEmpty()) {
+        // Allow for first-use SOCKS readiness in the temporary instance.
+        val pluginHeadroomMs = if (pluginRuntime == null) {
             0
         } else {
             3000

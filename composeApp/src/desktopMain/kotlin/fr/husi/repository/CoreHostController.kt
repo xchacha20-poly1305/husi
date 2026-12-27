@@ -11,8 +11,6 @@ import fr.husi.bg.ServiceAlert
 import fr.husi.bg.ServiceState
 import fr.husi.bg.TailscaleNotificationWatcher
 import fr.husi.bg.VpnAuthWatcher
-import fr.husi.bg.buildPluginSpecs
-import fr.husi.bg.initPlugins
 import fr.husi.bg.proto.TrafficLooper
 import fr.husi.core.CoreClient
 import fr.husi.core.CoreStateReconciliation
@@ -123,7 +121,6 @@ internal class CoreHostController(
     private var runningProfileName: String? = null
     var trafficLooper: TrafficLooper? = null
         private set
-    private val cacheFiles = ArrayList<PlatformFile>()
 
     private var sessionProcess: Process? = null
     private var sessionStdin: OutputStream? = null
@@ -606,19 +603,9 @@ internal class CoreHostController(
             }
 
             val config = buildConfig(profile)
-            cacheFiles.clear()
-            val pluginConfigs = initPlugins(
-                metadata = config.metadata,
-                cacheFiles = cacheFiles,
-            )
-            val pluginSpecs = buildPluginSpecs(
-                metadata = config.metadata,
-                pluginConfigs = pluginConfigs,
-            )
-
             val request = StartServiceRequest(
                 config = config.configJson,
-                plugins = pluginSpecs,
+                plugin_runtime = config.metadata.pluginRuntime,
                 options = ServiceOptions(
                     root_certificates = rootCertificateStore(DataStore.certProvider.get()),
                     tun_backend = if (networkManager) {
@@ -702,14 +689,6 @@ internal class CoreHostController(
             }
         }
 
-        if (cacheFiles.isNotEmpty()) {
-            withContext(ioDispatcher) {
-                for (file in cacheFiles) {
-                    val _ = runCatching { file.deleteBlocking() }
-                }
-            }
-            cacheFiles.clear()
-        }
     }
 
     private suspend fun stopBoxLocked(): Boolean {

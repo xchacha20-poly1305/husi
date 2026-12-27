@@ -5,19 +5,16 @@ package libcore
 import (
 	"context"
 
-	C "github.com/sagernet/sing-box/constant"
 	E "github.com/sagernet/sing/common/exceptions"
 
 	"github.com/xchacha20-poly1305/husi/libcore/v2/pb/husi/v1"
-	"github.com/xchacha20-poly1305/husi/libcore/v2/pluginpool"
+	"github.com/xchacha20-poly1305/husi/libcore/v2/plugin/external"
 	"google.golang.org/protobuf/proto"
 )
 
 func (s *Service) SetPluginFatalHandler(handler PluginFatalHandler) {
 	s.access.Lock()
 	defer s.access.Unlock()
-	// Stored only to wire the next pool; the active pool's onFatal closes over
-	// a live lookup so the handler can be swapped without restarting plugins.
 	s.pluginFatalHandler = handler
 }
 
@@ -35,45 +32,17 @@ func (s *Service) StartService(ctx context.Context, request []byte, pluginWorkin
 		s.access.Unlock()
 		return E.New("service not started")
 	}
-	// Replace any previous pool before starting a new one.
-	s.closePluginPoolLocked()
+	var plugins *external.Runtime
+	plugins = external.NewRuntime(
+		req.GetPluginRuntime(),
+		external.Host{Dir: pluginWorkingDir},
+		func(err error) {
+			s.handlePluginFatal(plugins, err)
+		},
+	)
+	s.plugins = plugins
 	s.access.Unlock()
-
-	err = host.StartOrReload(ctx, req.GetConfig())
-	if err != nil {
-		return err
-	}
-
-	if len(req.GetPlugins()) > 0 {
-		if err := ctx.Err(); err != nil {
-			_ = host.CloseService(C.StopTimeout)
-			return err
-		}
-		pool := pluginpool.NewPluginPool(pluginWorkingDir, s.handlePluginFatal)
-		err := pool.StartAll(req.GetPlugins())
-		if err != nil {
-			_ = pool.Close()
-			_ = host.CloseService(C.StopTimeout)
-			return E.Cause(err, "start plugins")
-		}
-		if err := ctx.Err(); err != nil {
-			_ = pool.Close()
-			_ = host.CloseService(C.StopTimeout)
-			return err
-		}
-		s.access.Lock()
-		running := s.host != nil && s.host.HasInstance()
-		if running {
-			s.pluginPool = pool
-		}
-		s.access.Unlock()
-		if !running {
-			// Stopped while the plugins were coming up: nobody would own them.
-			_ = pool.Close()
-			return E.New("service stopped while starting plugins")
-		}
-	}
-	return nil
+	return host.StartWithPlugins(ctx, req.GetConfig(), nil, plugins)
 }
 
 func (s *Service) PublishServiceEvent(event []byte) error {
@@ -153,11 +122,15 @@ func (s *Service) NeedWIFIState() bool {
 	return instance.Box().Network().NeedWIFIState()
 }
 
-func (s *Service) handlePluginFatal(err error) {
+func (s *Service) handlePluginFatal(plugins *external.Runtime, err error) {
 	if err == nil {
 		return
 	}
 	s.access.RLock()
+	if plugins != s.plugins {
+		s.access.RUnlock()
+		return
+	}
 	handler := s.pluginFatalHandler
 	s.access.RUnlock()
 	if handler == nil {

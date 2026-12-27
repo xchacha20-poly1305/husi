@@ -97,9 +97,7 @@ message StandaloneURLTestRequest {
   string link = 3;
   int32 timeout_ms = 4;
   URLTestOptions options = 5;
-  // Spawned by the host for the duration of the test, same rules and trust
-  // model as StartServiceRequest.plugins.
-  repeated PluginProcessSpec plugins = 6;
+  PluginRuntime plugin_runtime = 6;
 }
 
 message StandaloneURLTestResponse {

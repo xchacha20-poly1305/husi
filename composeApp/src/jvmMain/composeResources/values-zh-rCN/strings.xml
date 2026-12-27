@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="export_config_secrets_warning">导出的配置可能包含密码和私钥，请妥善保管。</string>
     <string name="menu_configuration">配置</string>
     <string name="menu_group">分组</string>
     <string name="group_default">未分组</string>

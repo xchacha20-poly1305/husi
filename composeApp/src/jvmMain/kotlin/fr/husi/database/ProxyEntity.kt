@@ -26,24 +26,19 @@ import fr.husi.fmt.direct.DirectBean
 import fr.husi.fmt.http.HttpBean
 import fr.husi.fmt.http.toUri
 import fr.husi.fmt.hysteria.HysteriaBean
-import fr.husi.fmt.hysteria.buildHysteriaConfig
 import fr.husi.fmt.hysteria.canUseSingBox
 import fr.husi.fmt.hysteria.toUri
 import fr.husi.fmt.ikev2.IKEv2Bean
 import fr.husi.fmt.internal.ChainBean
 import fr.husi.fmt.internal.ProxySetBean
 import fr.husi.fmt.juicity.JuicityBean
-import fr.husi.fmt.juicity.buildJuicityConfig
 import fr.husi.fmt.juicity.toUri
 import fr.husi.fmt.masque.MASQUEBean
 import fr.husi.fmt.mieru.MieruBean
-import fr.husi.fmt.mieru.buildMieruConfig
 import fr.husi.fmt.mieru.toUri
 import fr.husi.fmt.naive.NaiveBean
-import fr.husi.fmt.naive.buildNaiveConfig
 import fr.husi.fmt.naive.toUri
 import fr.husi.fmt.shadowquic.ShadowQUICBean
-import fr.husi.fmt.shadowquic.buildShadowQUICConfig
 import fr.husi.fmt.shadowquic.toUri
 import fr.husi.fmt.shadowsocks.ShadowsocksBean
 import fr.husi.fmt.shadowsocks.toUri
@@ -68,19 +63,8 @@ import fr.husi.fmt.wireguard.WireGuardBean
 import fr.husi.fmt.openconnect.OpenConnectBean
 import fr.husi.fmt.openvpn.OpenVPNBean
 import fr.husi.fmt.plugin.CustomPluginBean
-import fr.husi.fmt.plugin.CustomPluginRenderContext
-import fr.husi.fmt.plugin.buildCustomPluginConfig
-import fr.husi.fmt.plugin.readPluginCaInfo
-import fr.husi.fmt.plugin.renderCommandArgs
-import fr.husi.fmt.plugin.renderEnvironment
-import fr.husi.fmt.plugin.sanitizedConfigFileName
-import fr.husi.fmt.protectPath
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
-import fr.husi.ktx.blankAsNull
-import fr.husi.ktx.invariantPathString
-import fr.husi.platform.PlatformInfo
-import fr.husi.repository.resolveRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.runBlocking
@@ -383,100 +367,8 @@ data class ProxyEntity(
 
     private val exportName get() = "${requireBean().displayName()}.json"
 
-    suspend fun exportConfig(): Pair<String, String> {
-        return with(requireBean()) {
-            StringBuilder().apply {
-                val config = buildConfig(this@ProxyEntity, forExport = true)
-                append(config.configJson)
-
-                if (!config.metadata.externalIndex.all { it.chain.isEmpty() }) {
-                    name = "profiles.txt"
-                }
-
-                val logLevel = DataStore.logLevel.get()
-                for ((chain) in config.metadata.externalIndex) {
-                    chain.entries.forEach { [port, profile] ->
-                        when (val bean = profile.requireBean()) {
-                            is MieruBean -> {
-                                append("\n\n")
-                                append(bean.buildMieruConfig(port, logLevel))
-                            }
-
-                            is NaiveBean -> {
-                                append("\n\n")
-                                append(bean.buildNaiveConfig(port))
-                            }
-
-                            is HysteriaBean -> {
-                                append("\n\n")
-                                append(bean.buildHysteriaConfig(port, false, null))
-                            }
-
-                            is JuicityBean -> {
-                                append("\n\n")
-                                append(bean.buildJuicityConfig(port, false))
-                            }
-
-                            is ShadowQUICBean -> {
-                                append("\n\n")
-                                append(bean.buildShadowQUICConfig(port, false, logLevel))
-                            }
-
-                            is CustomPluginBean -> {
-                                val repository = resolveRepository()
-                                val caInfo = readPluginCaInfo(repository.externalAssetsDir)
-                                val cacheDir = repository.cacheDir.invariantPathString()
-                                val shouldProtect = port in config.metadata.protectedPluginPorts
-                                val renderedConfig = bean.buildCustomPluginConfig(
-                                    port = port,
-                                    shouldProtect = shouldProtect,
-                                    logLevel = logLevel,
-                                    caPath = caInfo.path,
-                                    caContent = caInfo.content,
-                                    cacheDir = cacheDir,
-                                )
-                                val configName = bean.sanitizedConfigFileName(port)
-                                val context = CustomPluginRenderContext(
-                                    port = port,
-                                    shouldProtect = shouldProtect,
-                                    logLevel = logLevel,
-                                    protectPath = if (shouldProtect) protectPath else "",
-                                    caPath = caInfo.path,
-                                    caContent = caInfo.content,
-                                    cacheDir = cacheDir,
-                                    configFileToken = if (renderedConfig.isNotBlank()) configName else "",
-                                )
-                                val target = if (PlatformInfo.isAndroid) {
-                                    bean.pluginId.blankAsNull() ?: bean.executablePath.blankAsNull()
-                                } else {
-                                    bean.executablePath.blankAsNull() ?: bean.pluginId.blankAsNull()
-                                }
-                                val commandLine = (listOfNotNull(target) + bean.renderCommandArgs(context))
-                                    .joinToString(" ")
-                                val env = bean.renderEnvironment(context)
-                                if (commandLine.isNotBlank() || env.isNotEmpty() || renderedConfig.isNotBlank()) {
-                                    append("\n\n")
-                                    if (commandLine.isNotBlank()) {
-                                        append(commandLine)
-                                    }
-                                    if (env.isNotEmpty()) {
-                                        if (commandLine.isNotBlank()) append("\n")
-                                        for ((key, value) in env) {
-                                            append("$key=$value\n")
-                                        }
-                                    }
-                                    if (renderedConfig.isNotBlank()) {
-                                        if (commandLine.isNotBlank() || env.isNotEmpty()) append("\n")
-                                        append(renderedConfig)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }.toString()
-        } to exportName
-    }
+    suspend fun exportConfig(): Pair<String, String> =
+        buildConfig(this, forExport = true).configJson to exportName
 
     suspend fun exportOutbound(): Pair<String, String> = buildSingBoxOutbound(requireBean()) to exportName
 

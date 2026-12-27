@@ -33,11 +33,29 @@ The path must point to an existing executable file.
 | **Supports Protect Path** | Enable if the plugin can protect its own outbound sockets using husi's protect mechanism (see [protect.md](./protect.md) and [protect_windows.md](./protect_windows.md)). |
 | **Launch Arguments** | Command-line arguments passed to the plugin. Parsed with shell-style quoting (`'...'`, `"..."`, and `\` escapes). Splitting happens **before** placeholder substitution, so expanded values containing spaces or newlines stay in a single argument. |
 | **Config File Name** | File name (including extension) used when writing the temporary config file. Defaults to `config.json`. Path separators are stripped. |
-| **Config Content** | Optional configuration file content (JSON, YAML, TOML, INI, etc.). Saved verbatim without sing-box schema validation. If left empty, no config file is written. |
+| **Config Content** | Optional configuration file content (JSON, YAML, TOML, INI, etc.). Written after placeholder expansion without sing-box schema validation. If left empty, no config file is written. |
 | **Environment Variables** | Optional `KEY=VALUE` entries, one per line. Empty lines and lines starting with `#` are ignored. Values support placeholder substitution. |
 | **Server Address** / **Server Port** | Optional. When both are set, husi enables server mapping, proxy chains, and latency tests, and populates `{{server_*}}` and `{{final_*}}`. |
 
 In the **Launch Arguments** and **Environment Variables** dialogs, click the **?** button in the title bar to view and copy placeholders. In the **Config Content** editor, click the **info** button in the top bar to view and insert placeholders at the cursor.
+
+## Execution and export
+
+Each `plugin` outbound owns one child process and its temporary files. The core allocates
+the SOCKS5 and mapping ports, expands the templates once, then starts the child.
+The first connection waits up to three seconds for a SOCKS5 greeting. Stopping the
+outbound removes its temporary files. A plugin that exits within one second stops
+the service, except for bounded retries on initial port conflicts. Later exits
+restart the child with the same configuration.
+
+An exported JSON file includes the plugin templates and any attached files.
+**Treat it as a secret.** Attachments can include client private keys.
+The export uses logical plugin identifiers and omits the runtime authorization
+that Husi sends separately to the core. Pasting the JSON into a raw configuration
+cannot launch a program. Use the profile to run the plugin.
+
+Upgrade the app and core together. If an old boot snapshot contains a plugin
+list, start the profile again from the updated app to recreate the snapshot.
 
 ## Placeholders
 

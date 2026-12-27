@@ -13,8 +13,7 @@ import io.github.vinceglb.filekit.resolve
 fun createBoxService(isBgProcess: Boolean): Service? {
     return ifOrNull(isBgProcess) {
         val service = checkNotNull(newService(BuildConfig.VERSION_NAME, AndroidPlatformInterface()))
-        // Same parent directory StartService uses for the long-lived pool; URL
-        // tests create transient subdirs under it via pluginpool.RunWithPlugins.
+        // Each URL test gets its own transient plugin directories.
         val pluginDir = resolveAndroidRepository().noBackupFilesDir.resolve("plugin")
         pluginDir.createDirectories()
         service.setPluginWorkingDir(pluginDir.absolutePath())

@@ -13,19 +13,8 @@ import (
 func TestSnapshotRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	snap := &Snapshot{
-		Config: `{"inbounds":[]}`,
-		Plugins: []*husiv1.PluginProcessSpec{
-			{
-				Name:    "naive",
-				Command: []string{"/bin/true"},
-				Environment: map[string]string{
-					"FOO": "bar",
-				},
-				Files: []*husiv1.PluginFile{
-					{Name: "cfg.json", Content: []byte(`{}`)},
-				},
-			},
-		},
+		Config:        `{"inbounds":[]}`,
+		PluginRuntime: &husiv1.PluginRuntime{LogLevel: "warn", CacheDir: "/tmp/cache"},
 		ClientMetadata: &husiv1.ClientMetadata{
 			ProfileId:   7,
 			ProfileName: "home",
@@ -36,8 +25,9 @@ func TestSnapshotRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, loaded)
 	assert.Equal(t, snap.Config, loaded.Config)
-	require.Len(t, loaded.Plugins, 1)
-	assert.Equal(t, "naive", loaded.Plugins[0].GetName())
+	require.NotNil(t, loaded.PluginRuntime)
+	assert.Equal(t, "warn", loaded.PluginRuntime.GetLogLevel())
+	assert.Equal(t, "/tmp/cache", loaded.PluginRuntime.GetCacheDir())
 	assert.Equal(t, int64(7), loaded.ClientMetadata.GetProfileId())
 
 	require.NoError(t, ClearSnapshot(dir))

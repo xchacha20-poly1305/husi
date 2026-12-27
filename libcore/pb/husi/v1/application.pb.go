@@ -443,12 +443,10 @@ type StandaloneURLTestRequest struct {
 	// Empty selects the default outbound of the throwaway instance.
 	OutboundTag string `protobuf:"bytes,2,opt,name=outbound_tag,json=outboundTag,proto3" json:"outbound_tag,omitempty"`
 	// Empty selects the host default test URL.
-	Link      string          `protobuf:"bytes,3,opt,name=link,proto3" json:"link,omitempty"`
-	TimeoutMs int32           `protobuf:"varint,4,opt,name=timeout_ms,json=timeoutMs,proto3" json:"timeout_ms,omitempty"`
-	Options   *URLTestOptions `protobuf:"bytes,5,opt,name=options,proto3" json:"options,omitempty"`
-	// Spawned by the host for the duration of the test, same rules and trust
-	// model as StartServiceRequest.plugins.
-	Plugins       []*PluginProcessSpec `protobuf:"bytes,6,rep,name=plugins,proto3" json:"plugins,omitempty"`
+	Link          string          `protobuf:"bytes,3,opt,name=link,proto3" json:"link,omitempty"`
+	TimeoutMs     int32           `protobuf:"varint,4,opt,name=timeout_ms,json=timeoutMs,proto3" json:"timeout_ms,omitempty"`
+	Options       *URLTestOptions `protobuf:"bytes,5,opt,name=options,proto3" json:"options,omitempty"`
+	PluginRuntime *PluginRuntime  `protobuf:"bytes,6,opt,name=plugin_runtime,json=pluginRuntime,proto3" json:"plugin_runtime,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -518,9 +516,9 @@ func (x *StandaloneURLTestRequest) GetOptions() *URLTestOptions {
 	return nil
 }
 
-func (x *StandaloneURLTestRequest) GetPlugins() []*PluginProcessSpec {
+func (x *StandaloneURLTestRequest) GetPluginRuntime() *PluginRuntime {
 	if x != nil {
-		return x.Plugins
+		return x.PluginRuntime
 	}
 	return nil
 }
@@ -1371,15 +1369,15 @@ const file_husi_v1_application_proto_rawDesc = "" +
 	"\x15GenerateSchemaRequest\x12'\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x13.husi.v1.SchemaKindR\x04kind\"0\n" +
 	"\x16GenerateSchemaResponse\x12\x16\n" +
-	"\x06schema\x18\x01 \x01(\tR\x06schema\"\xf1\x01\n" +
+	"\x06schema\x18\x01 \x01(\tR\x06schema\"\xfa\x01\n" +
 	"\x18StandaloneURLTestRequest\x12\x16\n" +
 	"\x06config\x18\x01 \x01(\tR\x06config\x12!\n" +
 	"\foutbound_tag\x18\x02 \x01(\tR\voutboundTag\x12\x12\n" +
 	"\x04link\x18\x03 \x01(\tR\x04link\x12\x1d\n" +
 	"\n" +
 	"timeout_ms\x18\x04 \x01(\x05R\ttimeoutMs\x121\n" +
-	"\aoptions\x18\x05 \x01(\v2\x17.husi.v1.URLTestOptionsR\aoptions\x124\n" +
-	"\aplugins\x18\x06 \x03(\v2\x1a.husi.v1.PluginProcessSpecR\aplugins\":\n" +
+	"\aoptions\x18\x05 \x01(\v2\x17.husi.v1.URLTestOptionsR\aoptions\x12=\n" +
+	"\x0eplugin_runtime\x18\x06 \x01(\v2\x16.husi.v1.PluginRuntimeR\rpluginRuntime\":\n" +
 	"\x19StandaloneURLTestResponse\x12\x1d\n" +
 	"\n" +
 	"latency_ms\x18\x01 \x01(\x05R\tlatencyMs\"\x9b\x01\n" +
@@ -1502,7 +1500,7 @@ var file_husi_v1_application_proto_goTypes = []any{
 	(*LookupIPCountryRequest)(nil),              // 24: husi.v1.LookupIPCountryRequest
 	(*LookupIPCountryResponse)(nil),             // 25: husi.v1.LookupIPCountryResponse
 	(*URLTestOptions)(nil),                      // 26: husi.v1.URLTestOptions
-	(*PluginProcessSpec)(nil),                   // 27: husi.v1.PluginProcessSpec
+	(*PluginRuntime)(nil),                       // 27: husi.v1.PluginRuntime
 	(RootCertificateStore)(0),                   // 28: husi.v1.RootCertificateStore
 	(*daemon.STUNTestProgress)(nil),             // 29: daemon.STUNTestProgress
 	(*daemon.NetworkQualityTestProgress)(nil),   // 30: daemon.NetworkQualityTestProgress
@@ -1510,7 +1508,7 @@ var file_husi_v1_application_proto_goTypes = []any{
 var file_husi_v1_application_proto_depIdxs = []int32{
 	0,  // 0: husi.v1.GenerateSchemaRequest.kind:type_name -> husi.v1.SchemaKind
 	26, // 1: husi.v1.StandaloneURLTestRequest.options:type_name -> husi.v1.URLTestOptions
-	27, // 2: husi.v1.StandaloneURLTestRequest.plugins:type_name -> husi.v1.PluginProcessSpec
+	27, // 2: husi.v1.StandaloneURLTestRequest.plugin_runtime:type_name -> husi.v1.PluginRuntime
 	1,  // 3: husi.v1.GetCertRequest.mode:type_name -> husi.v1.GetCertMode
 	2,  // 4: husi.v1.PingRequest.protocol:type_name -> husi.v1.PingProtocol
 	28, // 5: husi.v1.GetRootCertificatesRequest.store:type_name -> husi.v1.RootCertificateStore

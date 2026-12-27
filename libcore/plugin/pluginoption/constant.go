@@ -8,4 +8,5 @@ const (
 	TypeBalancer    = "balancer"
 	TypeAnchor      = "anchor"
 	TypeProtect     = "protect"
+	TypePlugin      = "plugin"
 )

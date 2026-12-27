@@ -10,8 +10,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.input.key.Key as ComposeKey
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import fr.husi.bg.buildPluginSpecs
-import fr.husi.bg.initPlugins
 import fr.husi.database.DataStore
 import fr.husi.database.GroupManager
 import fr.husi.database.ProfileManager
@@ -37,7 +35,6 @@ import fr.husi.plugin.PluginNotFoundException
 import fr.husi.proto.v1.PingProtocol
 import fr.husi.repository.resolveRepository
 import io.github.vinceglb.filekit.PlatformFile
-import io.github.vinceglb.filekit.delete
 import org.koin.core.context.GlobalContext
 import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.readBytes
@@ -467,37 +464,22 @@ class ConfigurationScreenViewModel(
             DataStore.connectionTestUnifiedDelay.get(),
             DataStore.connectionTestIgnoreHandshakeTime.get(),
         )
-        val cacheFiles = ArrayList<PlatformFile>()
 
         return try {
             val config = buildConfig(profile, forTest = true)
-            // A test build protects no plugin: the URL test has no protect service.
-            // Cert material still lands in cacheDir via hysteria/shadowquic
-            // builders and is cleaned up below.
-            val plugins = if (config.metadata.externalIndex.any { it.chain.isNotEmpty() }) {
-                val pluginConfigs = initPlugins(config.metadata, cacheFiles)
-                buildPluginSpecs(config.metadata, pluginConfigs)
-            } else {
-                emptyList()
-            }
-
             val result = coreClient.standaloneUrlTest(
                 config.configJson,
                 "",
                 testURL,
                 testTimeout,
                 testOptions,
-                plugins,
+                config.metadata.pluginRuntime,
             )
             TestResult.Success(result)
         } catch (e: PluginNotFoundException) {
             TestResult.Failure(FailureReason.PluginNotFound(e.plugin))
         } catch (e: Exception) {
             TestResult.Failure(FailureReason.Generic(e.readableMessage))
-        } finally {
-            cacheFiles.forEach {
-                it.delete()
-            }
         }
     }
 

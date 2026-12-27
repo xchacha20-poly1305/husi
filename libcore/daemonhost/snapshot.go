@@ -22,10 +22,10 @@ const (
 )
 
 type Snapshot struct {
-	Config         string                      `json:"config"`
-	Plugins        []*husiv1.PluginProcessSpec `json:"plugins,omitempty"`
-	ClientMetadata *husiv1.ClientMetadata      `json:"client_metadata,omitempty"`
-	Options        *husiv1.ServiceOptions      `json:"options,omitempty"`
+	Config         string                 `json:"config"`
+	PluginRuntime  *husiv1.PluginRuntime  `json:"plugins,omitempty"`
+	ClientMetadata *husiv1.ClientMetadata `json:"client_metadata,omitempty"`
+	Options        *husiv1.ServiceOptions `json:"options,omitempty"`
 }
 
 type ownerState struct {
@@ -51,7 +51,7 @@ func SaveSnapshot(dir string, snapshot *Snapshot) error {
 	if err != nil {
 		return E.Cause(err, "write config snapshot")
 	}
-	err = writeJSONAtomic(filepath.Join(dir, snapshotPluginsFile), snapshot.Plugins)
+	err = writeJSONAtomic(filepath.Join(dir, snapshotPluginsFile), snapshot.PluginRuntime)
 	if err != nil {
 		return E.Cause(err, "write plugins snapshot")
 	}
@@ -76,7 +76,7 @@ func LoadSnapshot(dir string) (*Snapshot, error) {
 		return nil, E.Cause(err, "read config snapshot")
 	}
 	snapshot := &Snapshot{Config: string(configBytes)}
-	if err := readJSONIfExists(filepath.Join(dir, snapshotPluginsFile), &snapshot.Plugins); err != nil {
+	if err := readJSONIfExists(filepath.Join(dir, snapshotPluginsFile), &snapshot.PluginRuntime); err != nil {
 		return nil, E.Cause(err, "read plugins snapshot")
 	}
 	if err := readJSONIfExists(filepath.Join(dir, snapshotMetadataFile), &snapshot.ClientMetadata); err != nil {

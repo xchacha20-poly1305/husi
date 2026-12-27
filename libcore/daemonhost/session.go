@@ -11,7 +11,6 @@ import (
 
 	"github.com/xchacha20-poly1305/husi/libcore/v2/coresvc"
 	"github.com/xchacha20-poly1305/husi/libcore/v2/distro"
-	"github.com/xchacha20-poly1305/husi/libcore/v2/pluginpool"
 )
 
 // SessionOptions configures an unprivileged session host (UI child process).
@@ -30,7 +29,7 @@ type SessionOptions struct {
 	Watchdog WatchdogOptions
 }
 
-// SessionHost runs coresvc.Host plus session-mode DaemonService and a plugin pool.
+// SessionHost runs coresvc.Host plus session-mode DaemonService.
 type SessionHost struct {
 	options SessionOptions
 }
@@ -40,7 +39,7 @@ func NewSessionHost(options SessionOptions) *SessionHost {
 	return &SessionHost{options: options}
 }
 
-// Run starts the gRPC host, plugin pool, and watchdogs, then blocks until ctx
+// Run starts the gRPC host and watchdogs, then blocks until ctx
 // is cancelled. It always attempts graceful teardown of the host and plugins.
 func (h *SessionHost) Run(ctx context.Context) error {
 	if ctx == nil {
@@ -80,7 +79,6 @@ func (h *SessionHost) Run(ctx context.Context) error {
 		workingDir: workingDir,
 		version:    version,
 	}
-	daemonSvc.plugins = pluginpool.NewPluginPool(workingDir, daemonSvc.handlePluginFatal)
 
 	hostOpts := coresvc.HostOptions{
 		Context:     hostCtx,
@@ -94,14 +92,12 @@ func (h *SessionHost) Run(ctx context.Context) error {
 	}
 	host, err := coresvc.NewHost(hostOpts)
 	if err != nil {
-		_ = daemonSvc.plugins.Close()
 		return E.Cause(err, "create host")
 	}
 	daemonSvc.host = host
 
 	if err := host.Start(socketPath); err != nil {
 		_ = host.Close()
-		_ = daemonSvc.plugins.Close()
 		return E.Cause(err, "start host")
 	}
 	log.Info("session host listening on ", socketPath)

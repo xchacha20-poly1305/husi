@@ -14,10 +14,7 @@ import fr.husi.ktx.queryParameterNotBlank
 import fr.husi.ktx.splitAddress
 import fr.husi.ktx.toJsonStringKxs
 import fr.husi.ktx.toPortOrNull
-import fr.husi.ktx.writeText
 import fr.husi.logLevelString
-import io.github.vinceglb.filekit.PlatformFile
-import io.github.vinceglb.filekit.absolutePath
 import io.github.xchacha20_poly1305.kpuri.Url
 import io.github.xchacha20_poly1305.kpuri.buildUrl
 import kotlinx.serialization.json.JsonElement
@@ -229,33 +226,22 @@ fun ShadowQUICBean.toUri(): String {
     }.toString()
 }
 
-fun ShadowQUICBean.buildShadowQUICConfig(port: Int, shouldProtect: Boolean, logLevel: Int): String {
-    return buildShadowQUICConfig(port, shouldProtect, logLevel, null)
-}
-
 fun ShadowQUICBean.buildShadowQUICConfig(
-    port: Int,
     shouldProtect: Boolean,
     logLevel: Int,
-    cacheFile: ((type: String) -> PlatformFile)?,
+    cacheFile: ((name: String, content: String) -> String)? = null,
 ): String {
     val paths = ifOrNull(subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) {
         parseSunnyQUICExtraPaths(extraPaths).takeIf { it.isNotEmpty() }
     }
     val certPath = ifOrNull(subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) {
-        cacheFile?.let {
-            certificates.blankAsNull()?.let { certs ->
-                val certFile = cacheFile("cert.pem")
-                certFile.writeText(certs)
-                certFile.absolutePath()
-            }
-        }
+        certificates.blankAsNull()?.let { cacheFile?.invoke("cert.pem", it) }
     }
     // v0.4.0 added tag, which not adapt with old versions. Keep no tag until breaking change.
     return buildJsonObject {
         putJsonObject("inbound") {
             put("type", "socks")
-            put("bind-addr", "$LOCALHOST4:$port")
+            put("bind-addr", "{{listen_addr}}")
         }
         putJsonObject("outbound") {
             put(
@@ -266,7 +252,7 @@ fun ShadowQUICBean.buildShadowQUICConfig(
                     "sunnyquic"
                 },
             )
-            put("addr", pluginDialAddress())
+            put("addr", if (finalPort == 0) "{{final_addr}}" else pluginDialAddress())
             if (subProtocol == ShadowQUICBean.SUB_PROTOCOL_SHADOW_QUIC && hopInterval.isNotBlank()) {
                 putJsonObject("port-hopping") {
                     put("enable", true)
@@ -327,7 +313,7 @@ fun ShadowQUICBean.buildShadowQUICConfig(
             }
             put("gso", gso)
             if (shouldProtect) {
-                put("protect-path", protectPath)
+                put("protect-path", "{{protect_path}}")
             }
         }
         put(

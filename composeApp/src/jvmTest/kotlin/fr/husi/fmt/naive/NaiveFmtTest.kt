@@ -104,7 +104,7 @@ class NaiveFmtTest : HusiKoinTest() {
     fun `buildNaiveConfig should resolve the server domain to its mapping inbound`() {
         val bean = mappedNaiveBean(serverAddress = "example.com", sni = "")
 
-        val config = bean.buildNaiveConfig(1080).toJsonMapKxs()
+        val config = bean.buildNaiveConfig().toJsonMapKxs()
 
         assertEquals("MAP example.com $LOCALHOST4", config["host-resolver-rules"])
         assertEquals("https://user:pass@example.com:$MAPPING_PORT", config["proxy"])
@@ -114,7 +114,7 @@ class NaiveFmtTest : HusiKoinTest() {
     fun `buildNaiveConfig should prefer sni as the proxy host`() {
         val bean = mappedNaiveBean(serverAddress = "2001:db8::1", sni = "sni.example.com")
 
-        val config = bean.buildNaiveConfig(1080).toJsonMapKxs()
+        val config = bean.buildNaiveConfig().toJsonMapKxs()
 
         assertEquals("MAP sni.example.com $LOCALHOST4", config["host-resolver-rules"])
         assertEquals("https://user:pass@sni.example.com:$MAPPING_PORT", config["proxy"])
@@ -124,8 +124,8 @@ class NaiveFmtTest : HusiKoinTest() {
     fun `buildNaiveConfig should leave the bean unchanged`() {
         val bean = mappedNaiveBean(serverAddress = "2001:db8::1", sni = "sni.example.com")
 
-        bean.buildNaiveConfig(1080)
-        bean.buildNaiveConfig(1080)
+        bean.buildNaiveConfig()
+        bean.buildNaiveConfig()
 
         assertEquals("2001:db8::1", bean.serverAddress)
         assertEquals(LOCALHOST4, bean.finalAddress)
@@ -155,7 +155,7 @@ class NaiveFmtTest : HusiKoinTest() {
             idleTimeout = 300
         }
 
-        val config = bean.buildNaiveConfig(1080).toJsonMapKxs()
+        val config = bean.buildNaiveConfig().toJsonMapKxs()
 
         assertEquals(600L, config["tunnel-timeout"])
         assertEquals(300L, config["idle-timeout"])

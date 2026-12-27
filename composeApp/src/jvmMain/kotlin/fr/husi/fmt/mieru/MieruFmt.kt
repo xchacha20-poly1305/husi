@@ -44,7 +44,7 @@ private fun MieruBean.encodedTrafficPattern(): String? = trafficPattern.blankAsN
     }
 }
 
-fun MieruBean.buildMieruConfig(port: Int, logLevel: Int): String {
+fun MieruBean.buildMieruConfig(logLevel: Int): String {
     if (password.isEmpty()) error("mieru password is empty")
     val profile = buildJsonObject {
         put("profileName", "default")
@@ -56,7 +56,11 @@ fun MieruBean.buildMieruConfig(port: Int, logLevel: Int): String {
             addJsonObject {
                 putJsonArray("portBindings") {
                     addJsonObject {
-                        put("port", finalPort)
+                        if (finalPort == 0) {
+                            put("port", "{{final_port}}")
+                        } else {
+                            put("port", finalPort)
+                        }
                         put("protocol", protocol.uppercase())
                     }
                 }
@@ -88,13 +92,15 @@ fun MieruBean.buildMieruConfig(port: Int, logLevel: Int): String {
     }
     return buildJsonObject {
         put("activeProfile", "default")
-        put("socks5Port", port)
+        put("socks5Port", "{{listen_port}}")
         logLevel.takeIf { it > 0 }?.let {
             put("loggingLevel", logLevelString(it).uppercase())
         }
         putJsonObject("advancedSettings") { put("noCheckUpdate", true) }
         putJsonArray("profiles") { add(profile) }
     }.toJsonStringKxs()
+        .replace("\"{{listen_port}}\"", "{{listen_port}}")
+        .replace("\"{{final_port}}\"", "{{final_port}}")
 }
 
 private fun String.parseMieruTrafficPattern(): JsonElement {

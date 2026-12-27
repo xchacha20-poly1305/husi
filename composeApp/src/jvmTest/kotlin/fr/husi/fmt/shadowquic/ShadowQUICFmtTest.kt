@@ -151,13 +151,13 @@ class ShadowQUICFmtTest : HusiKoinTest() {
         }
         bean.initializeDefaultValues()
 
-        val config = bean.buildShadowQUICConfig(port = 2080, shouldProtect = false, logLevel = 0)
+        val config = bean.buildShadowQUICConfig(shouldProtect = false, logLevel = 0)
         val root = config.toJsonMapKxs()
         val inbound = root.getObject("inbound")!!
         val outbound = root.getObject("outbound")!!
 
         assertEquals("socks", inbound["type"])
-        assertEquals("127.0.0.1:2080", inbound["bind-addr"])
+        assertEquals("{{listen_addr}}", inbound["bind-addr"])
         assertEquals("shadowquic", outbound["type"])
         assertEquals("example.com:443", outbound["addr"])
         assertEquals("user", outbound["username"])
@@ -181,7 +181,7 @@ class ShadowQUICFmtTest : HusiKoinTest() {
         }
         bean.initializeDefaultValues()
 
-        val config = bean.buildShadowQUICConfig(port = 2080, shouldProtect = false, logLevel = 0)
+        val config = bean.buildShadowQUICConfig(shouldProtect = false, logLevel = 0)
         val root = config.toJsonMapKxs()
         val outbound = root.getObject("outbound")!!
 
@@ -205,7 +205,7 @@ class ShadowQUICFmtTest : HusiKoinTest() {
         }
         bean.initializeDefaultValues()
 
-        val config = bean.buildShadowQUICConfig(port = 2080, shouldProtect = false, logLevel = 0)
+        val config = bean.buildShadowQUICConfig(shouldProtect = false, logLevel = 0)
         val outbound = config.toJsonMapKxs().getObject("outbound")!!
         val congestionControl = outbound.getObject("congestion-control")!!
         val brutal = congestionControl.getObject("brutal")!!
@@ -285,7 +285,7 @@ class ShadowQUICFmtTest : HusiKoinTest() {
         }
         bean.initializeDefaultValues()
 
-        val config = bean.buildShadowQUICConfig(port = 2080, shouldProtect = false, logLevel = 0)
+        val config = bean.buildShadowQUICConfig(shouldProtect = false, logLevel = 0)
         val outbound = Json.parseToJsonElement(config).jsonObject["outbound"]!!.jsonObject
         val extraPaths = outbound["extra-paths"]!!.jsonArray
 
@@ -311,7 +311,7 @@ class ShadowQUICFmtTest : HusiKoinTest() {
         }
         bean.initializeDefaultValues()
 
-        val config = bean.buildShadowQUICConfig(port = 2080, shouldProtect = false, logLevel = 0)
+        val config = bean.buildShadowQUICConfig(shouldProtect = false, logLevel = 0)
         val outbound = Json.parseToJsonElement(config).jsonObject["outbound"]!!.jsonObject
         val extraPaths = outbound["extra-paths"]!!.jsonArray
 

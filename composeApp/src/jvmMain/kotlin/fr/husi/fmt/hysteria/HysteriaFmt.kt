@@ -32,9 +32,6 @@ import fr.husi.ktx.queryParameterNotBlank
 import fr.husi.ktx.sha256Hex
 import fr.husi.ktx.splitAddress
 import fr.husi.ktx.toJsonStringKxs
-import fr.husi.ktx.writeText
-import io.github.vinceglb.filekit.PlatformFile
-import io.github.vinceglb.filekit.absolutePath
 import io.github.xchacha20_poly1305.kpuri.Url
 import io.github.xchacha20_poly1305.kpuri.UrlOptions
 import io.github.xchacha20_poly1305.kpuri.buildUrl
@@ -217,12 +214,22 @@ fun JSONMap.parseHysteria1Json(): HysteriaBean {
 }
 
 fun HysteriaBean.buildHysteriaConfig(
-    port: Int,
     shouldProtect: Boolean,
-    cacheFile: ((type: String) -> PlatformFile)?,
+    cacheFile: ((name: String, content: String) -> String)? = null,
 ): String {
-    val address = when (val hopPort = HopPort.from(serverPorts)) {
-        is HopPort.Single -> joinAddress(serverAddress, hopPort.port)
+    val hopPort = HopPort.from(serverPorts)
+    val mapped = finalPort == 0 && hopPort is HopPort.Single
+    val serverName = if (mapped) {
+        pluginServerName(sni)
+    } else {
+        sni
+    }
+    val address = when (hopPort) {
+        is HopPort.Single -> if (mapped) {
+            "{{final_addr}}"
+        } else {
+            joinAddress(serverAddress, hopPort.port)
+        }
         is HopPort.Ports -> joinAddress(serverAddress, hopPort.hyStyle().joinToString(","))
     }
     return when (protocolVersion) {
@@ -242,7 +249,7 @@ fun HysteriaBean.buildHysteriaConfig(
                     HysteriaBean.PROTOCOL_WECHAT_VIDEO -> put("protocol", "wechat-video")
                 }
                 putJsonObject("socks5") {
-                    put("listen", "$LOCALHOST4:$port")
+                    put("listen", "{{listen_addr}}")
                 }
                 put("retry", 5)
                 put("fast_open", true)
@@ -250,14 +257,10 @@ fun HysteriaBean.buildHysteriaConfig(
                 obfsPassword.blankAsNull()?.let { put("obfs", it) }
                 if (authPayloadType == HysteriaBean.TYPE_BASE64) put("auth", authPayload)
                 if (authPayloadType == HysteriaBean.TYPE_STRING) put("auth_str", authPayload)
-                sni.blankAsNull()?.let { put("server_name", it) }
+                serverName.blankAsNull()?.let { put("server_name", it) }
                 alpn.blankAsNull()?.let { put("alpn", it) }
-                if (cacheFile != null) {
-                    certificates.blankAsNull()?.let {
-                        val caFile = cacheFile("ca")
-                        caFile.writeText(certificates)
-                        put("ca", caFile.absolutePath())
-                    }
+                certificates.blankAsNull()?.let { pem ->
+                    cacheFile?.invoke("ca", pem)?.let { put("ca", it) }
                 }
                 if (allowInsecure) put("insecure", true)
                 if (streamReceiveWindow > 0) put("recv_window_conn", streamReceiveWindow)
@@ -276,25 +279,12 @@ fun HysteriaBean.buildHysteriaConfig(
         HysteriaBean.PROTOCOL_VERSION_2 -> {
             val uploadSpeed = DataStore.uploadSpeed.getBlocking()
             val downloadSpeed = DataStore.downloadSpeed.getBlocking()
-            var caPath: String? = null
-            var certPath: String? = null
-            var keyPath: String? = null
-            if (cacheFile != null) {
-                certificates.blankAsNull()?.let {
-                    val caFile = cacheFile("ca")
-                    caFile.writeText(certificates)
-                    caPath = caFile.absolutePath()
-                }
-                clientCert.blankAsNull()?.let {
-                    if (clientKey.isBlank()) error("empty mtls key")
-                    val certFile = cacheFile("mtls_cert")
-                    certFile.writeText(it)
-                    val keyFile = cacheFile("mtls_key")
-                    keyFile.writeText(clientKey)
-                    certPath = certFile.absolutePath()
-                    keyPath = keyFile.absolutePath()
-                }
+            val caPath = certificates.blankAsNull()?.let { cacheFile?.invoke("ca", it) }
+            val certPath = clientCert.blankAsNull()?.let {
+                require(clientKey.isNotBlank()) { "empty mtls key" }
+                cacheFile?.invoke("mtls_cert", it)
             }
+            val keyPath = certPath?.let { cacheFile?.invoke("mtls_key", clientKey) }
             buildJsonObject {
                 put("server", address)
                 put("auth", authPayload)
@@ -325,7 +315,7 @@ fun HysteriaBean.buildHysteriaConfig(
                     if (disableChromeParrot) put("disableChromeParrot", true)
                     if (shouldProtect) {
                         putJsonObject("sockopts") {
-                            put("fdControlUnixSocket", protectPath)
+                            put("fdControlUnixSocket", "{{protect_path}}")
                         }
                     }
                 }
@@ -333,10 +323,10 @@ fun HysteriaBean.buildHysteriaConfig(
                     put("quic", quicOptions)
                 }
                 putJsonObject("socks5") {
-                    put("listen", "$LOCALHOST4:$port")
+                    put("listen", "{{listen_addr}}")
                 }
                 putJsonObject("tls") {
-                    put("sni", sni)
+                    put("sni", serverName)
                     put("insecure", allowInsecure)
                     if (ech) {
                         echConfig.blankAsNull()?.let {

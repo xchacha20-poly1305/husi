@@ -2,7 +2,6 @@ package daemonhost
 
 import (
 	"context"
-	"maps"
 	"sync"
 	"syscall"
 	"time"
@@ -15,7 +14,7 @@ import (
 
 	"github.com/xchacha20-poly1305/husi/libcore/v2/coresvc"
 	"github.com/xchacha20-poly1305/husi/libcore/v2/pb/husi/v1"
-	"github.com/xchacha20-poly1305/husi/libcore/v2/pluginpool"
+	"github.com/xchacha20-poly1305/husi/libcore/v2/plugin/external"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -35,21 +34,18 @@ type daemonDaemonService struct {
 
 	access             sync.Mutex
 	proxyAccess        sync.Mutex
-	plugins            *pluginpool.PluginPool
+	plugins            *external.Runtime
 	metadata           *husiv1.ClientMetadata
 	bootRestorePending bool
-	// lastCredentialAttr holds the Windows token (if any) for the active pool.
-	lastCredentialAttr *syscall.SysProcAttr
-
-	clientAccess     sync.Mutex
-	clientsReference int
+	clientAccess       sync.Mutex
+	clientsReference   int
 	// idleStopTimer stops instance if all client detached.
 	idleStopTimer *time.Timer
 	clientGrace   time.Duration
 }
 
 func newDaemonDaemonService(workingDir, pluginDir, version string, owner *OwnerStore) *daemonDaemonService {
-	s := &daemonDaemonService{
+	return &daemonDaemonService{
 		workingDir:         workingDir,
 		pluginDir:          pluginDir,
 		version:            version,
@@ -57,13 +53,21 @@ func newDaemonDaemonService(workingDir, pluginDir, version string, owner *OwnerS
 		bootRestorePending: true,
 		clientGrace:        lastClientGrace,
 	}
-	s.plugins = s.newPluginPool()
-	return s
 }
 
-func (s *daemonDaemonService) newPluginPool() *pluginpool.PluginPool {
-	plugins := pluginpool.NewPluginPool(s.pluginDir, s.handlePluginFatal)
-	plugins.SetProcessCredential(s.pluginCredentials)
+func (s *daemonDaemonService) pluginRuntime(spec *husiv1.PluginRuntime) *external.Runtime {
+	var plugins *external.Runtime
+	plugins = external.NewRuntime(
+		spec,
+		external.Host{
+			Dir:        s.pluginDir,
+			Credential: s.pluginCredentials,
+			Release:    closeProcessCredential,
+		},
+		func(err error) {
+			s.handlePluginFatal(plugins, err)
+		},
+	)
 	return plugins
 }
 
@@ -217,11 +221,10 @@ func (s *daemonDaemonService) StartService(ctx context.Context, req *husiv1.Star
 	if err := s.stopLocked(false); err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
-	s.refreshPluginCredentialLocked()
 
 	snapshot := &Snapshot{
 		Config:         config,
-		Plugins:        clonePluginSpecs(req.GetPlugins()),
+		PluginRuntime:  req.GetPluginRuntime(),
 		ClientMetadata: cloneClientMetadata(req.GetClientMetadata()),
 		Options:        req.GetOptions(),
 	}
@@ -233,14 +236,9 @@ func (s *daemonDaemonService) StartService(ctx context.Context, req *husiv1.Star
 	}
 
 	applyRootCertificates(req.GetOptions())
-	if err := s.plugins.StartAll(req.GetPlugins()); err != nil {
-		_ = SetWasRunning(s.workingDir, false)
-		return nil, status.Error(codes.Internal, E.Cause(err, "start plugins").Error())
-	}
-
-	if err := startServiceWithOptions(ctx, s.host, config, req.GetOptions(), s.handleTunnelLost); err != nil {
-		_ = s.plugins.Close()
-		s.plugins = s.newPluginPool()
+	s.plugins = s.pluginRuntime(req.GetPluginRuntime())
+	if err := startServiceWithOptions(ctx, s.host, config, req.GetOptions(), s.plugins, s.handleTunnelLost); err != nil {
+		s.plugins = nil
 		_ = SetWasRunning(s.workingDir, false)
 		return nil, status.Error(codes.Internal, E.Cause(err, "start service").Error())
 	}
@@ -316,7 +314,7 @@ func (s *daemonDaemonService) attemptBootRestore(ctx context.Context, sessionRea
 		log.Warn("was_running set but no usable snapshot found")
 		return
 	}
-	if len(snapshot.Plugins) > 0 && !sessionReady {
+	if snapshot.PluginRuntime != nil && !sessionReady {
 		s.bootRestorePending = true
 		log.Info("waiting for the owner's Windows session to restore plugins")
 		return
@@ -331,17 +329,12 @@ func (s *daemonDaemonService) restoreLocked(ctx context.Context, snapshot *Snaps
 	if err := s.stopLocked(false); err != nil {
 		return err
 	}
-	s.refreshPluginCredentialLocked()
 
 	applyRootCertificates(snapshot.Options)
-	if err := s.plugins.StartAll(snapshot.Plugins); err != nil {
-		// The session can end between the WTS scan and starting a plugin.
+	s.plugins = s.pluginRuntime(snapshot.PluginRuntime)
+	if err := startServiceWithOptions(ctx, s.host, snapshot.Config, snapshot.Options, s.plugins, s.handleTunnelLost); err != nil {
+		s.plugins = nil
 		s.bootRestorePending = isSessionUnavailable(err)
-		return E.Cause(err, "restore plugins")
-	}
-	if err := startServiceWithOptions(ctx, s.host, snapshot.Config, snapshot.Options, s.handleTunnelLost); err != nil {
-		_ = s.plugins.Close()
-		s.plugins = s.newPluginPool()
 		return E.Cause(err, "restore service")
 	}
 	s.metadata = cloneClientMetadata(snapshot.ClientMetadata)
@@ -353,16 +346,7 @@ func (s *daemonDaemonService) restoreLocked(ctx context.Context, snapshot *Snaps
 func (s *daemonDaemonService) stopLocked(clearPersistence bool) error {
 	s.bootRestorePending = false
 	var errs []error
-	if s.plugins != nil {
-		if err := s.plugins.Close(); err != nil {
-			errs = append(errs, E.Cause(err, "stop plugins"))
-		}
-	}
-	closeProcessCredential(s.lastCredentialAttr)
-	s.lastCredentialAttr = nil
-
-	s.plugins = s.newPluginPool()
-
+	s.plugins = nil
 	if s.host != nil {
 		if err := s.host.CloseService(C.StopTimeout); err != nil {
 			errs = append(errs, E.Cause(err, "stop service"))
@@ -380,54 +364,16 @@ func (s *daemonDaemonService) stopLocked(clearPersistence bool) error {
 	return E.Errors(errs...)
 }
 
-func (s *daemonDaemonService) refreshPluginCredentialLocked() {
-	closeProcessCredential(s.lastCredentialAttr)
-	s.lastCredentialAttr = nil
-	// Pre-acquire Windows token so StartAll does not open it per-plugin; the
-	// ProcessCredentialFunc still builds SysProcAttr each Start call.
-}
-
-func (s *daemonDaemonService) handlePluginFatal(err error) {
-	log.Error("plugin fatal, stopping service: ", err)
+func (s *daemonDaemonService) handlePluginFatal(plugins *external.Runtime, err error) {
 	s.access.Lock()
 	defer s.access.Unlock()
+	if s.plugins != plugins {
+		return
+	}
+	log.Error("plugin fatal, stopping service: ", err)
 	if stopErr := s.stopLocked(true); stopErr != nil {
 		log.Warn("stop after plugin fatal: ", stopErr)
 	}
-}
-
-func clonePluginSpecs(src []*husiv1.PluginProcessSpec) []*husiv1.PluginProcessSpec {
-	if len(src) == 0 {
-		return nil
-	}
-	out := make([]*husiv1.PluginProcessSpec, 0, len(src))
-	for _, spec := range src {
-		if spec == nil {
-			continue
-		}
-		cloned := &husiv1.PluginProcessSpec{
-			Name:    spec.GetName(),
-			Command: append([]string(nil), spec.GetCommand()...),
-		}
-		if env := spec.GetEnvironment(); len(env) > 0 {
-			cloned.Environment = make(map[string]string, len(env))
-			maps.Copy(cloned.Environment, env)
-		}
-		if files := spec.GetFiles(); len(files) > 0 {
-			cloned.Files = make([]*husiv1.PluginFile, 0, len(files))
-			for _, f := range files {
-				if f == nil {
-					continue
-				}
-				cloned.Files = append(cloned.Files, &husiv1.PluginFile{
-					Name:    f.GetName(),
-					Content: append([]byte(nil), f.GetContent()...),
-				})
-			}
-		}
-		out = append(out, cloned)
-	}
-	return out
 }
 
 func (s *daemonDaemonService) handleTunnelLost(platform adapter.PlatformInterface) {

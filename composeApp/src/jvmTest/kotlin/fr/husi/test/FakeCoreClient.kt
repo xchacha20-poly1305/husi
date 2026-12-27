@@ -32,7 +32,7 @@ import fr.husi.proto.v1.GetDaemonInfoResponse
 import fr.husi.proto.v1.GetVersionResponse
 import fr.husi.proto.v1.Ownership
 import fr.husi.proto.v1.PingProtocol
-import fr.husi.proto.v1.PluginProcessSpec
+import fr.husi.proto.v1.PluginRuntime
 import fr.husi.proto.v1.RootCertificateStore
 import fr.husi.proto.v1.SchemaKind
 import fr.husi.proto.v1.SetSystemProxyRequest
@@ -245,7 +245,7 @@ open class FakeCoreClient : CoreClient {
         link: String,
         timeoutMs: Int,
         options: URLTestOptions,
-        plugins: List<PluginProcessSpec>,
+        pluginRuntime: PluginRuntime?,
     ): Int = 0
 
     override suspend fun checkConfig(config: String) = Unit

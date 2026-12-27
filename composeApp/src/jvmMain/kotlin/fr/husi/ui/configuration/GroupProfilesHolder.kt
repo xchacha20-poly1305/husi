@@ -82,6 +82,7 @@ import fr.husi.ktx.formatBytes
 import fr.husi.ktx.readableMessage
 import fr.husi.ktx.readableUrlTestError
 import fr.husi.resources.Res
+import fr.husi.resources.export_config_secrets_warning
 import fr.husi.resources.action_export_clipboard
 import fr.husi.resources.action_export_file
 import fr.husi.resources.action_export_msg
@@ -686,6 +687,12 @@ private fun DraggableSwipeableItemScope<ProfileItem>.ProxyCard(
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             },
+                                        )
+                                        Text(
+                                            text = stringResource(Res.string.export_config_secrets_warning),
+                                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                         SheetActionRow(
                                             text = stringResource(Res.string.action_export_clipboard),

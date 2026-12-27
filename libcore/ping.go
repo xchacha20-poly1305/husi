@@ -11,7 +11,10 @@ import (
 	"github.com/sagernet/sing/common/control"
 	E "github.com/sagernet/sing/common/exceptions"
 	M "github.com/sagernet/sing/common/metadata"
+	"github.com/sagernet/sing/service"
 
+	"github.com/xchacha20-poly1305/husi/libcore/v2/pb/husi/v1"
+	"github.com/xchacha20-poly1305/husi/libcore/v2/plugin/external"
 	"github.com/xchacha20-poly1305/husi/libcore/v2/urltest"
 	"github.com/xchacha20-poly1305/libping"
 	"github.com/xchacha20-poly1305/protect-go"
@@ -59,18 +62,36 @@ func tcpPing(ctx context.Context, host string, port uint16, timeout int32) (late
 
 // standaloneURLTest measures an outbound in a throwaway instance,
 // leaving the running instance untouched.
-func standaloneURLTest(config, tag, link string, timeoutMs int32, options urltest.Flags, platformInterface PlatformInterface) (latency int32, err error) {
+func standaloneURLTest(parent context.Context, req *husiv1.StandaloneURLTestRequest, host external.Host, platformInterface PlatformInterface) (latency int32, err error) {
 	defer catchPanic("standaloneURLTest", func(panicErr error) {
 		latency, err = -1, panicErr
 	})
 
+	ctx, fail := context.WithCancelCause(parent)
+	defer fail(nil)
+	plugins := external.NewRuntime(req.GetPluginRuntime(), host, fail)
+	latency, err = measureStandalone(ctx, req, plugins, platformInterface)
+	if cause := context.Cause(ctx); cause != nil {
+		return -1, cause
+	}
+	return latency, err
+}
+
+func measureStandalone(parent context.Context, req *husiv1.StandaloneURLTestRequest, plugins *external.Runtime, platformInterface PlatformInterface) (int32, error) {
 	ctx := baseContext(platformInterface)
-	boxOptions, err := parseConfig(ctx, config)
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	stop := context.AfterFunc(parent, cancel)
+	defer stop()
+	if err := plugins.Validate(); err != nil {
+		return -1, err
+	}
+	service.MustRegister(ctx, plugins)
+	boxOptions, err := parseConfig(ctx, req.GetConfig())
 	if err != nil {
 		return -1, err
 	}
 
-	ctx, cancel := context.WithCancel(ctx)
 	registerPlatformInterface(ctx, platformInterface, true)
 
 	instance, err := box.New(box.Options{
@@ -87,7 +108,7 @@ func standaloneURLTest(config, tag, link string, timeoutMs int32, options urltes
 	if err != nil {
 		return -1, E.Cause(err, "start instance")
 	}
-	return urltest.RunTag(ctx, instance.Outbound(), tag, link, timeoutMs, options)
+	return urltest.RunTag(ctx, instance.Outbound(), req.GetOutboundTag(), req.GetLink(), req.GetTimeoutMs(), urltest.FlagsFromProto(req.GetOptions()))
 }
 
 func closeBoxTimeout(instance *box.Box, cancel context.CancelFunc) {

@@ -65,12 +65,13 @@ class BaseService {
 
         override suspend fun start(onFatal: suspend (Throwable) -> Unit) {
             val proxy = proxy ?: return
-            // Plugin processes are supervised by the Go pool; reverse-bind the
-            // fatal callback so a crashing plugin still stops the runner.
+            // Ignore a failure queued for a profile that has already stopped.
             resolveAndroidRepository().boxService?.setPluginFatalHandler { message ->
                 Logs.w(message)
                 runOnDefaultDispatcher {
-                    onFatal(Exception(message))
+                    if (this@AndroidBackendEngine.proxy === proxy) {
+                        onFatal(Exception(message))
+                    }
                 }
             }
             proxy.launch()

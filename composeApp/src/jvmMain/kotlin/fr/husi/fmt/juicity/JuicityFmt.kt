@@ -2,10 +2,8 @@ package fr.husi.fmt.juicity
 
 import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
-import fr.husi.fmt.LOCALHOST4
 import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.singbox.SingBoxOptions
-import fr.husi.fmt.protectPath
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.parseBoolean
 import fr.husi.ktx.toJsonStringKxs
@@ -43,10 +41,17 @@ fun JuicityBean.toUri(): String = buildUrl("juicity") {
     if (pinSHA256.isNotBlank()) addQueryParameter("pinned_certchain_sha256", pinSHA256)
 }.toString()
 
-fun JuicityBean.buildJuicityConfig(port: Int, shouldProtect: Boolean): String {
+fun JuicityBean.buildJuicityConfig(shouldProtect: Boolean): String {
     return buildJsonObject {
-        put("listen", "$LOCALHOST4:$port")
-        put("server", pluginDialAddress())
+        put("listen", "{{listen_addr}}")
+        put(
+            "server",
+            if (finalPort == 0) {
+                "{{final_addr}}"
+            } else {
+                pluginDialAddress()
+            },
+        )
         put("uuid", uuid)
         put("password", password)
         put("sni", pluginServerName(sni))
@@ -58,7 +63,7 @@ fun JuicityBean.buildJuicityConfig(port: Int, shouldProtect: Boolean): String {
             put("pinned_certchain_sha256", it)
         }
         if (shouldProtect) {
-            put("protect_path", protectPath)
+            put("protect_path", "{{protect_path}}")
         }
         put(
             "log_level",

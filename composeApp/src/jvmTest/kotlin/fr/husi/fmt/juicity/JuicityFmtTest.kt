@@ -81,9 +81,9 @@ class JuicityFmtTest : HusiKoinTest() {
             pinSHA256 = "sha256hash"
         }.applyDefaultValues()
 
-        val config = bean.buildJuicityConfig(port = 2080, shouldProtect = false).toJsonMapKxs()
+        val config = bean.buildJuicityConfig(shouldProtect = false).toJsonMapKxs()
 
-        assertEquals("$LOCALHOST4:2080", config["listen"])
+        assertEquals("{{listen_addr}}", config["listen"])
         assertEquals("example.com:8443", config["server"])
         assertEquals("test-uuid", config["uuid"])
         assertEquals("secret", config["password"])
@@ -108,7 +108,7 @@ class JuicityFmtTest : HusiKoinTest() {
             pinSHA256 = ""
         }.applyDefaultValues()
 
-        val config = bean.buildJuicityConfig(port = 2080, shouldProtect = false).toJsonMapKxs()
+        val config = bean.buildJuicityConfig(shouldProtect = false).toJsonMapKxs()
 
         // Juicity may dial a loopback mapping inbound, so a blank SNI names the server.
         assertEquals("example.com", config["sni"])
@@ -129,14 +129,14 @@ class JuicityFmtTest : HusiKoinTest() {
 
         assertEquals(
             "error",
-            bean.buildJuicityConfig(port = 2080, shouldProtect = false).toJsonMapKxs()["log_level"],
+            bean.buildJuicityConfig(shouldProtect = false).toJsonMapKxs()["log_level"],
         )
 
         DataStore.logLevel.setBlocking(3)
 
         assertEquals(
             "debug",
-            bean.buildJuicityConfig(port = 2080, shouldProtect = false).toJsonMapKxs()["log_level"],
+            bean.buildJuicityConfig(shouldProtect = false).toJsonMapKxs()["log_level"],
         )
     }
 
@@ -151,7 +151,7 @@ class JuicityFmtTest : HusiKoinTest() {
             password = "pass"
         }.applyDefaultValues()
 
-        val config = bean.buildJuicityConfig(port = 2080, shouldProtect = false).toJsonMapKxs()
+        val config = bean.buildJuicityConfig(shouldProtect = false).toJsonMapKxs()
 
         assertEquals("[2001:db8::1]:8443", config["server"])
     }

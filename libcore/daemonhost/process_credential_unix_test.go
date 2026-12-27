@@ -15,7 +15,6 @@ func TestPluginCredentialsSkippedWhenUnprivileged(t *testing.T) {
 		t.Skip("a root daemon still has to drop plugins to the owner")
 	}
 	service := newDaemonDaemonService(t.TempDir(), t.TempDir(), "test", NewOwnerStore(nil, t.TempDir()))
-	t.Cleanup(func() { _ = service.plugins.Close() })
 
 	// No owner is claimed: an unprivileged daemon must not even ask for one.
 	credential, err := service.pluginCredentials()

@@ -44,7 +44,7 @@ class MieruFmtTest {
         protocol = MieruBean.PROTOCOL_TCP
         this.serverMuxNumber = serverMuxNumber
     }.also { it.initializeDefaultValues() }
-        .buildMieruConfig(port = 2080, logLevel = 0).toJsonMapKxs().firstProfile()
+        .buildMieruConfig(logLevel = 0).replace("{{listen_port}}", "2080").toJsonMapKxs().firstProfile()
 
     @Test
     fun `single port links preserve UDP and accept legacy TCP`() {
@@ -175,7 +175,7 @@ class MieruFmtTest {
         }
         bean.initializeDefaultValues()
 
-        val config = bean.buildMieruConfig(port = 2080, logLevel = 0).toJsonMapKxs()
+        val config = bean.buildMieruConfig(logLevel = 0).replace("{{listen_port}}", "2080").toJsonMapKxs()
 
         assertEquals("default", config["activeProfile"])
         assertEquals(2080, assertIs<Number>(config["socks5Port"]).toInt())
@@ -229,7 +229,7 @@ class MieruFmtTest {
         }
         bean.initializeDefaultValues()
 
-        val config = bean.buildMieruConfig(port = 2080, logLevel = 0).toJsonMapKxs()
+        val config = bean.buildMieruConfig(logLevel = 0).replace("{{listen_port}}", "2080").toJsonMapKxs()
         val firstServer = config.firstProfile()["servers"].asJsonList().first().asJsonMap()
 
         assertEquals("12.34.56.78", firstServer["ipAddress"])
@@ -265,7 +265,7 @@ class MieruFmtTest {
         }
         bean.initializeDefaultValues()
 
-        val config = bean.buildMieruConfig(port = 2080, logLevel = 0).toJsonMapKxs()
+        val config = bean.buildMieruConfig(logLevel = 0).replace("{{listen_port}}", "2080").toJsonMapKxs()
         val trafficPattern = config.firstProfile()["trafficPattern"].asJsonMap()
 
         assertEquals("default", config["activeProfile"])
@@ -294,7 +294,7 @@ class MieruFmtTest {
         }
         bean.initializeDefaultValues()
 
-        val config = bean.buildMieruConfig(port = 2080, logLevel = 0).toJsonMapKxs()
+        val config = bean.buildMieruConfig(logLevel = 0).replace("{{listen_port}}", "2080").toJsonMapKxs()
         val trafficPattern = config.firstProfile()["trafficPattern"].asJsonMap()
 
         assertEquals(42, assertIs<Number>(trafficPattern["seed"]).toInt())
@@ -348,7 +348,7 @@ class MieruFmtTest {
         bean.protocol = MieruBean.PROTOCOL_TCP
         bean.initializeDefaultValues()
 
-        val config = bean.buildMieruConfig(port = 2080, logLevel = 0).toJsonMapKxs()
+        val config = bean.buildMieruConfig(logLevel = 0).replace("{{listen_port}}", "2080").toJsonMapKxs()
         val trafficPattern = config.firstProfile()["trafficPattern"].asJsonMap()
 
         assertEquals(42, assertIs<Number>(trafficPattern["seed"]).toInt())
