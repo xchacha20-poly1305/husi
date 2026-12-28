@@ -10,6 +10,7 @@ import (
 )
 
 func TestInstallCoreStopsBeforeReplacing(t *testing.T) {
+	useCoreLibraries(t)
 	sourceDir := t.TempDir()
 	destinationDir := t.TempDir()
 	source := filepath.Join(sourceDir, "husi-core")
@@ -43,6 +44,7 @@ func TestInstallCoreMissingSource(t *testing.T) {
 }
 
 func TestRemoveCore(t *testing.T) {
+	useCoreLibraries(t)
 	path := filepath.Join(t.TempDir(), "husi-core")
 	require.NoError(t, os.WriteFile(path, []byte("binary"), 0o755))
 
@@ -61,19 +63,44 @@ func useCoreLibraries(t *testing.T, libraries ...string) {
 	})
 }
 
-func TestInstallCoreCopiesLibraries(t *testing.T) {
-	useCoreLibraries(t, "libcronet.so")
+func TestRequiredCoreLibraries(t *testing.T) {
+	assert.Equal(t, []string{"libcronet.so"}, requiredCoreLibraries("linux", true))
+	assert.Empty(t, requiredCoreLibraries("linux", false))
+	assert.Equal(t, []string{"libcronet.dll", "wintun.dll"}, requiredCoreLibraries("windows", true))
+	assert.Equal(t, []string{"wintun.dll"}, requiredCoreLibraries("windows", false))
+	assert.Empty(t, requiredCoreLibraries("darwin", true))
+	assert.Empty(t, requiredCoreLibraries("darwin", false))
+}
+
+func TestInstallAndRemoveWindowsCoreLibraries(t *testing.T) {
+	libraries := []string{
+		"libcronet.dll",
+		"wintun.dll",
+	}
+	useCoreLibraries(t, libraries...)
 	sourceDir := t.TempDir()
-	source := filepath.Join(sourceDir, "husi-core")
-	destination := filepath.Join(t.TempDir(), "bin", "husi-core")
+	destinationDir := filepath.Join(t.TempDir(), "bin")
+	source := filepath.Join(sourceDir, "husi-core.exe")
+	destination := filepath.Join(destinationDir, "husi-core.exe")
 	require.NoError(t, os.WriteFile(source, []byte("binary"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(sourceDir, "libcronet.so"), []byte("library"), 0o644))
+	for _, library := range libraries {
+		path := filepath.Join(sourceDir, library)
+		require.NoError(t, os.WriteFile(path, []byte(library), 0o644))
+	}
 
 	require.NoError(t, installCore(source, destination, nil))
+	require.FileExists(t, destination)
+	for _, library := range libraries {
+		content, err := os.ReadFile(filepath.Join(destinationDir, library))
+		require.NoError(t, err)
+		assert.Equal(t, []byte(library), content)
+	}
 
-	content, err := os.ReadFile(filepath.Join(filepath.Dir(destination), "libcronet.so"))
-	require.NoError(t, err)
-	assert.Equal(t, []byte("library"), content)
+	require.NoError(t, removeCore(destination))
+	assert.NoFileExists(t, destination)
+	for _, library := range libraries {
+		assert.NoFileExists(t, filepath.Join(destinationDir, library))
+	}
 }
 
 func TestInstallCoreMissingLibraryLeavesNoBinary(t *testing.T) {
@@ -84,18 +111,5 @@ func TestInstallCoreMissingLibraryLeavesNoBinary(t *testing.T) {
 
 	require.Error(t, installCore(source, destination, nil))
 	_, err := os.Stat(destination)
-	assert.True(t, os.IsNotExist(err))
-}
-
-func TestRemoveCoreRemovesLibraries(t *testing.T) {
-	useCoreLibraries(t, "libcronet.so")
-	directory := t.TempDir()
-	path := filepath.Join(directory, "husi-core")
-	library := filepath.Join(directory, "libcronet.so")
-	require.NoError(t, os.WriteFile(path, []byte("binary"), 0o755))
-	require.NoError(t, os.WriteFile(library, []byte("library"), 0o644))
-
-	require.NoError(t, removeCore(path))
-	_, err := os.Stat(library)
 	assert.True(t, os.IsNotExist(err))
 }

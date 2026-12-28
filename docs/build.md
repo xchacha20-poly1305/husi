@@ -44,7 +44,7 @@ Build the `husi-core` binary for your host platform:
 make core_desktop
 ```
 
-This generates `libcore/build/<host-platform>_<host-arch>/husi-core`, plus `libcronet.so` or `libcronet.dll` beside it on Linux and Windows. The desktop app runs the core as this separate process; the JVM side loads no Go code.
+This generates `libcore/build/<host-platform>_<host-arch>/husi-core`, with `libcronet.so` beside it on Linux. Windows builds place both `libcronet.dll` and `wintun.dll` beside `husi-core.exe`. Keep these libraries with the executable when moving it. The desktop app runs the core as this separate process; the JVM side loads no Go code.
 
 Or build for specific targets:
 
@@ -295,7 +295,9 @@ Building `-jbr` packages requires `jlink` on `PATH` with a feature version at le
 
 Official Windows payloads (the launcher, `husi-core.exe`, `libcronet.dll`, and the installer) are Authenticode signed with the project's self-signed certificate published at [release/windows/husi-signing-cert.pem](../release/windows/husi-signing-cert.pem). See [release/windows/README.md](../release/windows/README.md) for certificate fingerprints and verification instructions. Nothing in Husi checks this signature at runtime.
 
-The bundled JetBrains Runtime is signed by JetBrains, not by this project; the code signing step covers Husi's own payloads only.
+Windows packages preserve WireGuard LLC's original signature on `wintun.dll`. Re-signing the DLL changes its SHA-256 digest and prevents sing-tun from loading it for TUN support.
+
+The bundled JetBrains Runtime retains its JetBrains signature.
 
 When building Windows packages yourself:
 

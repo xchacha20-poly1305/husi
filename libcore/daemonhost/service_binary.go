@@ -4,9 +4,29 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	E "github.com/sagernet/sing/common/exceptions"
 )
+
+// A service installation needs the same adjacent libraries as the packaged core.
+var coreLibraries = requiredCoreLibraries(runtime.GOOS, usesPureGoCronet)
+
+func requiredCoreLibraries(platform string, pureGoCronet bool) []string {
+	var libraries []string
+	if pureGoCronet {
+		switch platform {
+		case "linux":
+			libraries = append(libraries, "libcronet.so")
+		case "windows":
+			libraries = append(libraries, "libcronet.dll")
+		}
+	}
+	if platform == "windows" {
+		libraries = append(libraries, "wintun.dll")
+	}
+	return libraries
+}
 
 func resolveExecutablePath(executablePath string) (string, error) {
 	resolvedPath, err := filepath.EvalSymlinks(executablePath)

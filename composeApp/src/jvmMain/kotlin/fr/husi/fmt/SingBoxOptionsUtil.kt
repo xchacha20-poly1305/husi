@@ -101,6 +101,9 @@ fun DNSRule_Default.checkEmpty(): Boolean {
     if (ip_cidr?.isNotEmpty() == true) return false
     if (ip_is_private == true) return false
     if (ip_accept_any == true) return false
+    if (ip_match_ptr == true) {
+        return false
+    }
     if (rule_set?.isNotEmpty() == true) return false
     if (domain?.isNotEmpty() == true) return false
     if (domain_suffix?.isNotEmpty() == true) return false

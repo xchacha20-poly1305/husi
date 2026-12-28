@@ -222,6 +222,26 @@ install_cronet_library() {
     echo ">> Installed $(realpath "$output_dir/$library_name")"
 }
 
+install_wintun_library() {
+    local wintun_arch="$1"
+    local output_dir="$2"
+    local module_dir
+    local library_path
+
+    if [ "$wintun_arch" == "386" ]; then
+        wintun_arch="x86"
+    fi
+    module_dir="$(go list -m -f '{{.Dir}}' github.com/sagernet/sing-tun)"
+    library_path="$module_dir/internal/wintun/$wintun_arch/wintun.dll"
+    if [ -z "$module_dir" ] || [ ! -f "$library_path" ]; then
+        echo "Missing wintun.dll in github.com/sagernet/sing-tun for $wintun_arch" >&2
+        exit 1
+    fi
+
+    install -m 644 "$library_path" "$output_dir/wintun.dll"
+    echo ">> Installed $(realpath "$output_dir/wintun.dll")"
+}
+
 while [ "$#" -gt 0 ]; do
     case "$1" in
     --desktop)
@@ -348,6 +368,9 @@ if [ "$BUILD_DESKTOP" == "1" ]; then
         print_sha256 "$output"
         if cronet_uses_purego "$desktop_platform" "$local_build_tags"; then
             install_cronet_library "$desktop_target" "$(dirname "$output")"
+        fi
+        if [ "$desktop_platform" == "windows" ]; then
+            install_wintun_library "$desktop_arch" "$(dirname "$output")"
         fi
     done
 fi

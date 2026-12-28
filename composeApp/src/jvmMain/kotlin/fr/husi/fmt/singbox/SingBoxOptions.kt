@@ -2378,6 +2378,9 @@ object SingBoxOptions {
         var match_response: DNSRuleMatchResponse? = null
 
         @JvmField
+        var ip_match_ptr: Boolean? = null
+
+        @JvmField
         var ip_cidr: Listable<String>? = null
 
         @JvmField

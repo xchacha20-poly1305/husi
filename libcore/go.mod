@@ -25,10 +25,10 @@ require (
 	github.com/oschwald/geoip2-golang v1.13.0
 	github.com/oschwald/maxminddb-golang v1.13.1
 	github.com/sagernet/cors v1.2.1
-	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1.0.20261130042949-65dfae751cb1
+	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1.0.20261224143104-80da2e178c54
 	github.com/sagernet/sing v0.9.7-0.20261227072720-f5a86a59f810
 	github.com/sagernet/sing-anytls v0.0.0-20261130041010-3d7db6ab4eb1
-	github.com/sagernet/sing-box v1.14.12-0.20261228023139-3f9a5b7c01b2
+	github.com/sagernet/sing-box v1.14.12-0.20261228023142-099d6405c07e
 	github.com/sagernet/sing-mux v0.3.10-0.20261223024355-29cb9368ad34
 	github.com/sagernet/sing-quic v0.7.2-0.20261227073503-344d738f208d
 	github.com/sagernet/sing-snell v0.0.0-20261222102955-6be4ed9421fb

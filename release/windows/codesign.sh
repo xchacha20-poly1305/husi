@@ -113,6 +113,8 @@ sign_payloads() {
     fi
 
     mkdir -p "$staging"
+    # Keep WireGuard LLC's original signature on wintun.dll. Re-signing changes
+    # the SHA-256 digest that sing-tun requires before loading the DLL.
     for variable in INPUT_LAUNCHER_BIN INPUT_CORE_BIN INPUT_CORE_LIBRARY; do
         path="$staging/$(basename "${!variable}")"
         cp "${!variable}" "$path"

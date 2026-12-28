@@ -1,0 +1,16 @@
+{
+  "uniqueId": "com.wireguard:wintun",
+  "artifactVersion": "0.14.1",
+  "name": "Wintun",
+  "description": "Husi bundles the prebuilt Wintun driver library (wintun.dll) on Windows for TUN support.",
+  "website": "https://www.wintun.net/",
+  "developers": [
+    {
+      "name": "WireGuard LLC",
+      "organisationUrl": "https://www.wireguard.com/"
+    }
+  ],
+  "licenses": [
+    "Wintun-Prebuilt-Binaries"
+  ]
+}

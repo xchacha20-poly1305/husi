@@ -22,6 +22,7 @@ import fr.husi.ktx.toJsonObjectKxs
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -83,6 +84,18 @@ class SingBoxOptionsUtilKtTest {
     @BeforeTest
     fun setUp() {
         options = MyOptions()
+    }
+
+    @Test
+    fun `DNS rule with only PTR matching is non-empty when enabled`() {
+        val rule = DNSRule_Default()
+        assertTrue(rule.checkEmpty())
+
+        rule.ip_match_ptr = false
+        assertTrue(rule.checkEmpty())
+
+        rule.ip_match_ptr = true
+        assertFalse(rule.checkEmpty())
     }
 
     @Test

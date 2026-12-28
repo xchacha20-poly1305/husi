@@ -32,14 +32,18 @@ Linux or macOS, with `osslsigncode`:
 osslsigncode verify -CAfile release/windows/husi-signing-cert.pem husi-core.exe
 ```
 
-Every signed payload in a release — the launcher, `husi-core.exe`, the `libcronet.dll` beside it and
-the installer — carries this same certificate. `libcronet.dll` is the prebuilt Cronet that SagerNet's cronet-go
+The launcher, `husi-core.exe`, `libcronet.dll` and the installer carry this certificate.
+`libcronet.dll` is the prebuilt Cronet that SagerNet's cronet-go
 publishes unsigned; the signature only says this project shipped it.
+
+Keep both `libcronet.dll` and `wintun.dll` beside `husi-core.exe`. Husi ships `wintun.dll` with
+WireGuard LLC's original Authenticode signature. Re-signing it would change the SHA-256 digest
+that sing-tun checks before loading the DLL and prevent TUN startup.
 
 ## What this does and does not prove
 
-A matching fingerprint means the file was signed with the private key behind this certificate. A
-mismatch means it was not, and the build should not be trusted.
+For Husi-signed files, a matching fingerprint means the file was signed with the private key behind
+this certificate. A mismatch means it was not, and the build should not be trusted.
 
 Nothing in husi checks this certificate at runtime. Comparing against the fingerprints above is
 what ties a build to this project, and that comparison is yours to make.

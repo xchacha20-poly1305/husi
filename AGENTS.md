@@ -115,7 +115,7 @@ The desktop UI loads no Go code: there is no libcore jar. Anything that needs Go
 
 ### Windows signing
 
-Windows payloads (launcher, `husi-core.exe`, installer) are Authenticode signed with the self-signed certificate in `release/windows/`. Nothing checks it at runtime. Building without a certificate requires explicit `WINDOWS_NO_SIGN=1`.
+Windows payloads (launcher, `husi-core.exe`, `libcronet.dll`, installer) are Authenticode signed with the self-signed certificate in `release/windows/`. Keep WireGuard LLC’s signature on `wintun.dll` intact. Re-signing changes the SHA-256 digest that sing-tun verifies at load time. Building without a certificate requires explicit `WINDOWS_NO_SIGN=1`.
 
 ### String resources & localization
 
@@ -158,7 +158,7 @@ A release build with no signing credentials produces an unsigned APK. Incomplete
 
 ### Cross-compiling husi-core
 
-Linux and Windows `husi-core` builds use no cgo: Cronet is loaded through purego from `libcronet.so` / `libcronet.dll`, which `build.sh` copies next to the binary. Anything that moves `husi-core` — packaging, `daemonhost`'s `service install` copy — must move that library with it (`coreLibraries` in `daemonhost`).
+Linux and Windows `husi-core` builds use no cgo: Cronet is loaded through purego from `libcronet.so` / `libcronet.dll`, which `build.sh` copies next to the binary. Windows also requires `wintun.dll` next to `husi-core.exe` regardless of Cronet build tags. Packaging and `daemonhost` service installation must copy all required libraries with the core (see `coreLibraries`).
 
 Darwin keeps cgo (Cronet has no purego build there, and sing-box reads the system certificate store and DNS configuration through cgo). It builds natively on macOS with Xcode; on non-Darwin hosts it needs `zig` and `DARWIN_SDK=/path/to/MacOSX.sdk`.
 
