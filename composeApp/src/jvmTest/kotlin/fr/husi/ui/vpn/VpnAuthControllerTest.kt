@@ -124,6 +124,17 @@ class VpnAuthControllerTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `requestDeviceCode targets the challenge without submitting a response`() = runTest(dispatcher.scheduler) {
+        val controller = newController()
+        targets.value = CoreTarget(coreClient)
+        assertNull(controller.requestDeviceCode("office", "c2"))
+        assertEquals("office" to "c2", coreClient.lastVPNDeviceCodeRequest)
+        assertNull(coreClient.lastVPNSubmission)
+        coreClient.requestVPNDeviceCodeThrowable = IllegalStateException("expired")
+        assertEquals("expired", controller.requestDeviceCode("office", "c2"))
+    }
+
+    @Test
     fun `cancelAuthChallenge reports the core error`() = runTest(dispatcher.scheduler) {
         val controller = newController()
         targets.value = CoreTarget(coreClient)

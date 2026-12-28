@@ -2,11 +2,19 @@ package fr.husi.cli
 
 import com.squareup.wire.GrpcStatus
 import fr.husi.core.CoreRpcException
+import fr.husi.test.FakeCoreClient
+import fr.husi.vpn.VPN_ENDPOINT_STATE_AUTH_PENDING
 import fr.husi.vpn.VPN_ENDPOINT_STATE_CONNECTED
 import fr.husi.vpn.VPN_ENDPOINT_TYPE_IKEV2
 import fr.husi.vpn.VPN_ENDPOINT_TYPE_OPENCONNECT
 import fr.husi.vpn.VPN_ENDPOINT_TYPE_OPENVPN
+import fr.husi.vpn.VpnAuthChallengeState
+import fr.husi.vpn.VpnAuthLinksState
+import fr.husi.vpn.VpnAuthUrlState
 import fr.husi.vpn.VpnEndpointState
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -14,7 +22,71 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ApiVpnCommandsTest {
+    @Test
+    fun `device option requests a code when an existing challenge gains the capability`() = runTest {
+        val watcher = VpnStatusWatcher()
+        val client = FakeCoreClient()
+        val first = VpnAuthChallengeState("c1", links = VpnAuthLinksState())
+        val endpoint = VpnEndpointState("office", state = VPN_ENDPOINT_STATE_AUTH_PENDING, authChallenge = first)
+        watcher.snapshots.value = VpnStatusWatcher.Snapshot(listOf(endpoint), 1, null)
+        val loop = launch {
+            runVpnAuthLoop(client, "vpn", 8020, watcher, InteractiveConsoleInput(), "office", device = true)
+        }
+        runCurrent()
+        val local = VpnAuthUrlState("http://localhost", local = true)
+        val updated = first.copy(links = VpnAuthLinksState(listOf(local), canRequestDeviceCode = true))
+        watcher.snapshots.value = VpnStatusWatcher.Snapshot(listOf(endpoint.copy(authChallenge = updated)), 2, null)
+        runCurrent()
+        assertEquals("office" to "c1", client.lastVPNDeviceCodeRequest)
+        val connected = endpoint.copy(state = VPN_ENDPOINT_STATE_CONNECTED, authChallenge = null)
+        watcher.snapshots.value = VpnStatusWatcher.Snapshot(listOf(connected), 3, null)
+        loop.join()
+    }
+
+    @Test
+    fun `device code request treats failed precondition as withdrawn`() = runTest {
+        val watcher = VpnStatusWatcher()
+        val client = FakeCoreClient().apply {
+            requestVPNDeviceCodeThrowable = CoreRpcException(GrpcStatus.FAILED_PRECONDITION, "no pending challenge")
+        }
+        val challenge = VpnAuthChallengeState(
+            "c1",
+            links = VpnAuthLinksState(canRequestDeviceCode = true),
+        )
+        val endpoint = VpnEndpointState("office", state = VPN_ENDPOINT_STATE_AUTH_PENDING, authChallenge = challenge)
+        watcher.snapshots.value = VpnStatusWatcher.Snapshot(listOf(endpoint), 1, null)
+        val loop = launch {
+            runVpnAuthLoop(client, "vpn", 8020, watcher, InteractiveConsoleInput(), "office", device = true)
+        }
+        runCurrent()
+        assertEquals("office" to "c1", client.lastVPNDeviceCodeRequest)
+        val connected = endpoint.copy(state = VPN_ENDPOINT_STATE_CONNECTED, authChallenge = null)
+        watcher.snapshots.value = VpnStatusWatcher.Snapshot(listOf(connected), 2, null)
+        loop.join()
+    }
+
+    @Test
+    fun `only remote API targets hide local login links`() {
+        for (url in listOf("", "local", "localhost:9090", "https://127.0.0.1", "http://[::1]:9090")) {
+            assertFalse(isRemoteVpnTarget(url), url)
+        }
+        assertTrue(isRemoteVpnTarget("vpn.example:9090"))
+    }
+
+    @Test
+    fun `same challenge gains a device link which expires independently`() {
+        val local = VpnAuthUrlState("http://localhost", local = true)
+        val device = VpnAuthUrlState("https://login", code = "ABCD", deadline = 50)
+        val first = VpnAuthChallengeState("c", links = VpnAuthLinksState(listOf(local), true))
+        val updated = first.copy(links = VpnAuthLinksState(listOf(local, device)))
+        assertEquals(listOf(local), first.activeUrls(49))
+        assertEquals(listOf(local, device), updated.activeUrls(49))
+        assertEquals(listOf(local), updated.activeUrls(50))
+        assertTrue(updated.copy(deadline = 40).activeUrls(40).isEmpty())
+    }
+
     @Test
     fun `api command registers vpn openconnect and openvpn without ikev2`() {
         val names = ApiCommand().registeredSubcommands().map { it.commandName }

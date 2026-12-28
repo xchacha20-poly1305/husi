@@ -58,7 +58,7 @@ import java.util.Locale
 
 internal abstract class ApiClientCommand(name: String) : CliktCommand(name) {
     protected val root by requireObject<DesktopMain>()
-    private val api: ApiCommand
+    protected val api: ApiCommand
         get() = generateSequence(currentContext) { it.parent }
             .map { it.command }
             .filterIsInstance<ApiCommand>()

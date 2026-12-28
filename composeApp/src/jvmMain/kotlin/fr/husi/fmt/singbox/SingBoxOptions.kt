@@ -1549,6 +1549,26 @@ object SingBoxOptions {
     }
 
     @KxsSerializable
+    open class NetBirdPostureCertificateOptions : SingBoxOption() {
+
+        @JvmField
+        var certificate: Listable<String>? = null
+
+        @JvmField
+        var certificate_path: String? = null
+
+        @JvmField
+        var key: Listable<String>? = null
+
+        @JvmField
+        var key_path: String? = null
+
+        @JvmField
+        var pkcs11_uri: String? = null
+
+    }
+
+    @KxsSerializable
     open class IKEv2ClientEAPTLSOptions : SingBoxOption() {
 
         @JvmField
@@ -6189,6 +6209,9 @@ object SingBoxOptions {
 
         @JvmField
         var on_demand: Boolean? = null
+
+        @JvmField
+        var posture_certificates: Listable<NetBirdPostureCertificateOptions>? = null
 
     }
 

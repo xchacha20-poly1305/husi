@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -62,7 +61,6 @@ import fr.husi.resources.mtu
 import fr.husi.resources.network
 import fr.husi.resources.remote_address
 import fr.husi.resources.server_address
-import fr.husi.resources.share_qr_nfc
 import fr.husi.resources.state
 import fr.husi.resources.status_status
 import fr.husi.resources.transport
@@ -281,9 +279,8 @@ private fun VpnEndpointAuthCard(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
-    val uriHandler = LocalUriHandler.current
     val inputState = rememberVpnAuthInputState(endpoint.tag, challenge)
-    val nowEpochSeconds = rememberVpnAuthNowEpochSeconds(challenge.id, challenge.deadline)
+    val nowEpochSeconds = rememberVpnAuthNowEpochSeconds(challenge)
     var working by remember(challenge.id) { mutableStateOf(false) }
     val expired = challenge.deadline in 1..nowEpochSeconds
     val editable = !working && !expired
@@ -307,7 +304,6 @@ private fun VpnEndpointAuthCard(
     }
 
     VpnAuthAuxDialogs(
-        endpointTag = endpoint.tag,
         dialogTitle = browserTitle,
         challenge = challenge,
         inputState = inputState,
@@ -332,27 +328,10 @@ private fun VpnEndpointAuthCard(
                     Text(stringResource(Res.string.auth_open_url))
                 }
             }
-            val openUrl = challenge.openUrl
-            if (!openUrl.isNullOrEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            runCatching { uriHandler.openUri(openUrl) }
-                                .onFailure { showError(it.message ?: it.toString()) }
-                        },
-                    ) {
-                        Text(stringResource(Res.string.auth_open_url))
-                    }
-                    OutlinedButton(onClick = { inputState.showQr = true }) {
-                        Text(stringResource(Res.string.share_qr_nfc))
-                    }
-                }
-            }
             VpnDeviceCodeRequestButton(endpoint.tag, challenge, actions, editable, showError)
             VpnAuthChallengeContent(
+                endpointTag = endpoint.tag,
+                onError = showError,
                 challenge = challenge,
                 inputState = inputState,
                 nowEpochSeconds = nowEpochSeconds,

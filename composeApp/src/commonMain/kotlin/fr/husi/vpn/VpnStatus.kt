@@ -132,6 +132,18 @@ private fun List<String>.hasEmptyOrDuplicate(ignoreCase: Boolean = false): Boole
     return false
 }
 
+data class VpnAuthUrlState(
+    val url: String,
+    val local: Boolean = false,
+    val code: String = "",
+    val deadline: Long = 0L,
+)
+
+data class VpnAuthLinksState(
+    val urls: List<VpnAuthUrlState> = emptyList(),
+    val canRequestDeviceCode: Boolean = false,
+)
+
 data class VpnAuthChallengeState(
     val id: String,
     val banner: String = "",
@@ -142,11 +154,16 @@ data class VpnAuthChallengeState(
     val username: String = "",
     val form: VpnAuthFormState? = null,
     val browser: VpnBrowserRequestState? = null,
-    val openUrl: String? = null,
-    val supportsDeviceCode: Boolean = false,
-    val deviceUserCode: String? = null,
+    val links: VpnAuthLinksState? = null,
     val localLoginRequired: Boolean = false,
 ) {
+    fun activeUrls(nowEpochSeconds: Long): List<VpnAuthUrlState> {
+        if (deadline in 1..nowEpochSeconds) return emptyList()
+        return links?.urls.orEmpty().filter {
+            it.deadline == 0L || it.deadline > nowEpochSeconds
+        }
+    }
+
     val answerable: Boolean
         get() = form != null || browser != null
 }

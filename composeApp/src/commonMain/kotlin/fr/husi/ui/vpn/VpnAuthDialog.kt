@@ -14,7 +14,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import fr.husi.compose.LocalSnackbarEmitter
 import fr.husi.compose.SnackbarEmitter
@@ -27,7 +26,6 @@ import fr.husi.resources.auth_open_url
 import fr.husi.resources.auth_submit
 import fr.husi.resources.auth_verifying
 import fr.husi.resources.later
-import fr.husi.resources.share_qr_nfc
 import fr.husi.resources.vpn_authentication
 import fr.husi.resources.vpn_authentication_protocol
 import fr.husi.ui.AuthDialogWindowSize
@@ -54,7 +52,7 @@ fun VpnAuthDialog(
     val scope = rememberCoroutineScope()
     val challenge = pending.challenge
     val inputState = rememberVpnAuthInputState(pending.endpointTag, challenge)
-    val nowEpochSeconds = rememberVpnAuthNowEpochSeconds(challenge.id, challenge.deadline)
+    val nowEpochSeconds = rememberVpnAuthNowEpochSeconds(challenge)
     var submitting by remember(challenge.id) { mutableStateOf(false) }
     var submitted by remember(challenge.id) { mutableStateOf(false) }
     val expired = challenge.deadline in 1..nowEpochSeconds
@@ -92,22 +90,11 @@ fun VpnAuthDialog(
         windowSize = AuthDialogWindowSize,
         buttons = {
             val snackbar = LocalSnackbarEmitter.current
-            val uriHandler = LocalUriHandler.current
             TextButton(stringResource(Res.string.later), onClick = onDismiss)
             if (!submitted) {
                 if (challenge.browser != null) {
                     TextButton(stringResource(Res.string.auth_open_url)) {
                         inputState.showBrowser = true
-                    }
-                }
-                val openUrl = challenge.openUrl
-                if (!openUrl.isNullOrEmpty()) {
-                    TextButton(stringResource(Res.string.auth_open_url)) {
-                        runCatching { uriHandler.openUri(openUrl) }
-                            .onFailure { snackbar.show(StringOrRes.Direct(it.message ?: it.toString())) }
-                    }
-                    TextButton(stringResource(Res.string.share_qr_nfc)) {
-                        inputState.showQr = true
                     }
                 }
                 if (challenge.answerable) {
@@ -146,6 +133,8 @@ fun VpnAuthDialog(
                         snackbar.show(StringOrRes.Direct(it))
                     }
                     VpnAuthChallengeContent(
+                        endpointTag = pending.endpointTag,
+                        onError = { snackbar.show(StringOrRes.Direct(it)) },
                         challenge = challenge,
                         inputState = inputState,
                         nowEpochSeconds = nowEpochSeconds,
@@ -154,7 +143,6 @@ fun VpnAuthDialog(
                 }
             }
             VpnAuthAuxDialogs(
-                endpointTag = pending.endpointTag,
                 dialogTitle = dialogTitle,
                 challenge = challenge,
                 inputState = inputState,

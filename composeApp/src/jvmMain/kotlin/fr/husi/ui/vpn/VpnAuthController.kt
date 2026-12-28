@@ -18,7 +18,6 @@ import fr.husi.vpn.VpnAuthChallengeState
 import fr.husi.vpn.VpnBrowserResultState
 import fr.husi.vpn.VpnEndpointState
 import fr.husi.vpn.buildVpnAuthSubmission
-import fr.husi.vpn.buildVpnDeviceCodeRequest
 import fr.husi.vpn.toEndpointStates
 import fr.husi.vpn.vpnAuthChallengeKey
 import kotlinx.coroutines.CancellationException
@@ -209,7 +208,7 @@ class VpnAuthController(
     /** @return an error message, or null on success. */
     override suspend fun requestDeviceCode(endpointTag: String, challengeId: String): String? =
         perform("request vpn device code") { target ->
-            target.client.submitVPNAuthResponse(buildVpnDeviceCodeRequest(endpointTag, challengeId))
+            target.client.requestVPNDeviceCode(endpointTag, challengeId)
         }
 
     override suspend fun cancelAuthChallenge(endpointTag: String, challengeId: String): String? =

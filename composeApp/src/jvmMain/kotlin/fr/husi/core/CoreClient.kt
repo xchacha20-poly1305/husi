@@ -55,7 +55,7 @@ import fr.husi.proto.daemon.TailscaleReauthenticateRequest
 import fr.husi.proto.daemon.TailscaleSSHClientMessage
 import fr.husi.proto.daemon.TailscaleSSHServerMessage
 import fr.husi.proto.daemon.TailscaleStatusUpdate
-import fr.husi.proto.daemon.VPNAuthChallengeCancel
+import fr.husi.proto.daemon.VPNAuthTarget
 import fr.husi.proto.daemon.VPNAuthResponseSubmission
 import fr.husi.proto.daemon.VPNStatusUpdate
 import fr.husi.proto.daemon.Version
@@ -155,6 +155,7 @@ interface CoreClient {
     val netBird: NetBirdControl? get() = null
     fun subscribeVPNStatus(): Flow<VPNStatusUpdate>
     suspend fun submitVPNAuthResponse(submission: VPNAuthResponseSubmission)
+    suspend fun requestVPNDeviceCode(endpointTag: String, challengeId: String)
     suspend fun cancelVPNAuthChallenge(endpointTag: String, challengeId: String)
     fun subscribeTailscaleStatus(): Flow<TailscaleStatusUpdate>
     fun tailscalePing(tag: String, ip: String): Flow<TailscalePingResponse>
@@ -507,10 +508,17 @@ class WireCoreClient internal constructor(
         unary({ started.SubmitVPNAuthResponse() }, submission)
     }
 
+    override suspend fun requestVPNDeviceCode(endpointTag: String, challengeId: String) {
+        unary(
+            { started.RequestVPNDeviceCode() },
+            VPNAuthTarget(endpointTag = endpointTag, challengeID = challengeId),
+        )
+    }
+
     override suspend fun cancelVPNAuthChallenge(endpointTag: String, challengeId: String) {
         unary(
             { started.CancelVPNAuthChallenge() },
-            VPNAuthChallengeCancel(endpointTag = endpointTag, challengeID = challengeId),
+            VPNAuthTarget(endpointTag = endpointTag, challengeID = challengeId),
         )
     }
 

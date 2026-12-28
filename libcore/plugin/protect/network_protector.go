@@ -36,7 +36,7 @@ func (p networkManagerProtector) controlFunc() control.Func {
 	if defaultOptions.BindInterface != "" {
 		bindFunc = control.BindToInterface(p.networkManager.InterfaceFinder(), defaultOptions.BindInterface, -1)
 	} else if p.networkManager.AutoDetectInterface() {
-		bindFunc = p.networkManager.AutoDetectInterfaceFunc()
+		bindFunc = p.networkManager.AutoDetectInterfaceFunc(nil)
 	}
 	var markFunc control.Func
 	if p.networkManager.AutoRedirectOutputMark() != 0 {

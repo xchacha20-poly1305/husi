@@ -4,6 +4,8 @@ import fr.husi.proto.daemon.VPNAuthChallenge
 import fr.husi.proto.daemon.VPNAuthForm
 import fr.husi.proto.daemon.VPNAuthFormChoice
 import fr.husi.proto.daemon.VPNAuthFormField
+import fr.husi.proto.daemon.VPNAuthLinks
+import fr.husi.proto.daemon.VPNAuthURL
 import fr.husi.proto.daemon.VPNBrowserCallback
 import fr.husi.proto.daemon.VPNBrowserCookie
 import fr.husi.proto.daemon.VPNBrowserHeader
@@ -19,9 +21,49 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class VpnStatusTest {
+    @Test
+    @Suppress("DEPRECATION")
+    fun `legacy openURL is used only without structured links`() {
+        val legacy = VPNAuthChallenge(openURL = "https://legacy")
+        assertEquals(listOf(VpnAuthUrlState("https://legacy")), legacy.toState().links?.urls)
+        assertEquals(VpnAuthLinksState(), legacy.copy(links = VPNAuthLinks()).toState().links)
+    }
 
     @Test
-    fun `form and browser challenges are answerable while openUrl and message are not`() {
+    fun `NetBird keeps both links locally and only the device code remotely`() {
+        val local = VPNAuthURL(url = "http://localhost/login", local = true)
+        val device = VPNAuthURL(url = "https://login", code = "ABCD", deadline = 123)
+        val links = VPNAuthLinks(urls = listOf(local, VPNAuthURL(), device))
+        val challenge = VPNAuthChallenge(id = "login", links = links)
+        val endpoint = VPNEndpointStatus(endpointType = VPN_ENDPOINT_TYPE_NETBIRD, authChallenge = challenge)
+        val expected = VpnAuthUrlState(device.url, code = "ABCD", deadline = 123)
+        assertEquals(
+            listOf(VpnAuthUrlState(local.url, local = true), expected),
+            endpoint.toState().authChallenge?.links?.urls,
+        )
+        val remote = assertNotNull(endpoint.toState(isRemote = true).authChallenge)
+        assertEquals(listOf(expected), remote.links?.urls)
+        assertFalse(remote.localLoginRequired)
+    }
+
+    @Test
+    fun `remote local login depends on available alternatives and challenge type`() {
+        fun remote(challenge: VPNAuthChallenge, type: String = VPN_ENDPOINT_TYPE_NETBIRD) =
+            assertNotNull(VPNEndpointStatus(endpointType = type, authChallenge = challenge)
+                .toState(isRemote = true).authChallenge)
+
+        val local = VPNAuthLinks(urls = listOf(VPNAuthURL(url = "http://localhost", local = true)))
+        assertTrue(remote(VPNAuthChallenge(links = local), VPN_ENDPOINT_TYPE_OPENVPN).localLoginRequired)
+        assertTrue(remote(VPNAuthChallenge(links = VPNAuthLinks())).localLoginRequired)
+        assertFalse(remote(VPNAuthChallenge(form = VPNAuthForm())).localLoginRequired)
+        assertFalse(remote(VPNAuthChallenge(browser = VPNBrowserRequest())).localLoginRequired)
+        val request = remote(VPNAuthChallenge(links = local.copy(canRequestDeviceCode = true)))
+        assertEquals(VpnAuthLinksState(canRequestDeviceCode = true), request.links)
+        assertFalse(request.localLoginRequired)
+    }
+
+    @Test
+    fun `form and browser challenges are answerable while links and message are not`() {
         assertTrue(VpnAuthChallengeState(id = "c", form = VpnAuthFormState(emptyList())).answerable)
         assertTrue(
             VpnAuthChallengeState(
@@ -29,7 +71,7 @@ class VpnStatusTest {
                 browser = VpnBrowserRequestState("https://vpn.example", mode = VpnBrowserMode.Invalid),
             ).answerable,
         )
-        assertFalse(VpnAuthChallengeState(id = "c", openUrl = "https://vpn.example/auth").answerable)
+        assertFalse(VpnAuthChallengeState(id = "c", links = VpnAuthLinksState()).answerable)
         assertFalse(VpnAuthChallengeState(id = "c", message = "Waiting").answerable)
     }
 
@@ -75,7 +117,7 @@ class VpnStatusTest {
     }
 
     @Test
-    fun `VPNStatusUpdate maps form browser openUrl and tunnel fields accurately`() {
+    fun `VPNStatusUpdate maps form browser links and tunnel fields accurately`() {
         val update = VPNStatusUpdate(
             endpoints = listOf(
                 VPNEndpointStatus(
@@ -150,7 +192,7 @@ class VpnStatusTest {
                     state = VPN_ENDPOINT_STATE_AUTH_PENDING,
                     authChallenge = VPNAuthChallenge(
                         id = "c3",
-                        openURL = "https://ovpn.example/auth",
+                        links = VPNAuthLinks(urls = listOf(VPNAuthURL(url = "https://ovpn.example/auth"))),
                     ),
                 ),
             ),
@@ -199,7 +241,7 @@ class VpnStatusTest {
         assertEquals("cache:sso-oc", browser.storageId)
         assertEquals(VpnBrowserMode.Callback(listOf("http://127.0.0.1:")), browser.validatedMode)
 
-        assertEquals("https://ovpn.example/auth", states[3].authChallenge?.openUrl)
+        assertEquals("https://ovpn.example/auth", states[3].authChallenge?.links?.urls?.single()?.url)
     }
 
     @Test

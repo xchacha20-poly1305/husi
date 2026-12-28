@@ -121,6 +121,7 @@ var boxList = []any{
 	option.OpenVPNPullFilterOptions{},
 	option.TailscaleSSHServerOptions{},
 	option.DERPServerOptions{},
+	option.NetBirdPostureCertificateOptions{},
 	option.IKEv2ClientEAPTLSOptions{},
 	option.SSTPClientEAPTLSOptions{},
 	// option.V2RayTransportOptions{},

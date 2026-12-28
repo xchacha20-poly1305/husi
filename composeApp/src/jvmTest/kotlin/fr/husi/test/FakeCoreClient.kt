@@ -92,6 +92,11 @@ open class FakeCoreClient : CoreClient {
         submitVPNThrowable?.let { throw it }
     }
 
+    override suspend fun requestVPNDeviceCode(endpointTag: String, challengeId: String) {
+        lastVPNDeviceCodeRequest = endpointTag to challengeId
+        requestVPNDeviceCodeThrowable?.let { throw it }
+    }
+
     override suspend fun cancelVPNAuthChallenge(endpointTag: String, challengeId: String) {
         lastVPNCancel = endpointTag to challengeId
         cancelVPNThrowable?.let { throw it }
@@ -200,6 +205,8 @@ open class FakeCoreClient : CoreClient {
     }
 
     var lastVPNSubmission: VPNAuthResponseSubmission? = null
+    var lastVPNDeviceCodeRequest: Pair<String, String>? = null
+    var requestVPNDeviceCodeThrowable: Throwable? = null
     var lastVPNCancel: Pair<String, String>? = null
     var submitVPNThrowable: Throwable? = null
     var cancelVPNThrowable: Throwable? = null

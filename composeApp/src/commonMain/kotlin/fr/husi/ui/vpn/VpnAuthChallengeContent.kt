@@ -2,7 +2,9 @@ package fr.husi.ui.vpn
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
@@ -16,13 +18,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import fr.husi.compose.QRCodeDialog
 import fr.husi.compose.material3.Text
 import fr.husi.resources.Res
 import fr.husi.resources.auth_device_code
+import fr.husi.resources.auth_open_url
 import fr.husi.resources.auth_request_device_code
 import fr.husi.resources.netbird_local_login_required
+import fr.husi.resources.share_qr_nfc
+import fr.husi.resources.tailscale_this_device
 import fr.husi.resources.username
 import fr.husi.vpn.VpnAuthChallengeState
 import fr.husi.vpn.VpnBrowserMode
@@ -42,7 +48,7 @@ internal class VpnAuthInputState(
 ) {
     var finalUrl by mutableStateOf(initialFinalUrl)
     var showBrowser by mutableStateOf(false)
-    var showQr by mutableStateOf(false)
+    var qrUrl by mutableStateOf<String?>(null)
 
     fun buildBrowserResult(challenge: VpnAuthChallengeState): VpnBrowserResultState? =
         challenge.browser?.buildResult(finalUrl, cookies.toMap(), headers.toMap())
@@ -80,14 +86,13 @@ internal fun rememberVpnAuthInputState(
 
 @Composable
 internal fun rememberVpnAuthNowEpochSeconds(
-    challengeId: String,
-    deadline: Long,
+    challenge: VpnAuthChallengeState,
 ): Long {
-    var nowEpochSeconds by remember(challengeId, deadline) {
+    var nowEpochSeconds by remember(challenge) {
         mutableLongStateOf(Clock.System.now().epochSeconds)
     }
-    if (deadline > 0L) {
-        LaunchedEffect(challengeId, deadline) {
+    if (challenge.deadline > 0L || challenge.links?.urls?.any { it.deadline > 0L } == true) {
+        LaunchedEffect(challenge) {
             nowEpochSeconds = Clock.System.now().epochSeconds
             while (true) {
                 delay(1000.milliseconds)
@@ -100,6 +105,8 @@ internal fun rememberVpnAuthNowEpochSeconds(
 
 @Composable
 internal fun VpnAuthChallengeContent(
+    endpointTag: String,
+    onError: (String) -> Unit,
     challenge: VpnAuthChallengeState,
     inputState: VpnAuthInputState,
     nowEpochSeconds: Long,
@@ -129,16 +136,47 @@ internal fun VpnAuthChallengeContent(
         if (challenge.message.isNotEmpty()) {
             Text(challenge.message, style = MaterialTheme.typography.bodyMedium)
         }
-        challenge.deviceUserCode?.let {
-            androidx.compose.foundation.text.selection.SelectionContainer {
-                Text(stringResource(Res.string.auth_device_code, it))
-            }
-        }
-        if (challenge.localLoginRequired && challenge.message.isBlank()) {
+        if (challenge.localLoginRequired) {
             Text(stringResource(Res.string.netbird_local_login_required))
         }
-        challenge.openUrl?.takeIf { it.isNotEmpty() }?.let { url ->
-            Text(url, style = MaterialTheme.typography.bodyMedium)
+        val uriHandler = LocalUriHandler.current
+        val urls = challenge.activeUrls(nowEpochSeconds)
+        for (link in urls) {
+            if (link.local) {
+                Text(stringResource(Res.string.tailscale_this_device), style = MaterialTheme.typography.labelLarge)
+            }
+            Text(link.url, style = MaterialTheme.typography.bodyMedium)
+            if (link.code.isNotEmpty()) {
+                SelectionContainer {
+                    Text(stringResource(Res.string.auth_device_code, link.code))
+                }
+            }
+            formatVpnRemaining(link.deadline, nowEpochSeconds)?.let {
+                Text(it, style = MaterialTheme.typography.labelLarge)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    enabled = enabled,
+                    onClick = {
+                        runCatching { uriHandler.openUri(link.url) }
+                            .onFailure { onError(it.message ?: it.toString()) }
+                    },
+                ) {
+                    Text(stringResource(Res.string.auth_open_url))
+                }
+                OutlinedButton(enabled = enabled, onClick = { inputState.qrUrl = link.url }) {
+                    Text(stringResource(Res.string.share_qr_nfc))
+                }
+            }
+        }
+        val qrUrl = inputState.qrUrl
+        if (qrUrl != null && urls.any { it.url == qrUrl }) {
+            QRCodeDialog(
+                url = qrUrl,
+                name = endpointTag,
+                onDismiss = { inputState.qrUrl = null },
+                showSnackbar = onError,
+            )
         }
         formatVpnRemaining(challenge.deadline, nowEpochSeconds)?.let { remaining ->
             val expired = challenge.deadline in 1..nowEpochSeconds
@@ -170,7 +208,6 @@ internal fun VpnAuthChallengeContent(
 
 @Composable
 internal fun VpnAuthAuxDialogs(
-    endpointTag: String,
     dialogTitle: String,
     challenge: VpnAuthChallengeState,
     inputState: VpnAuthInputState,
@@ -194,15 +231,6 @@ internal fun VpnAuthAuxDialogs(
             },
         )
     }
-    val openUrl = challenge.openUrl
-    if (inputState.showQr && !openUrl.isNullOrEmpty()) {
-        QRCodeDialog(
-            url = openUrl,
-            name = endpointTag,
-            onDismiss = { inputState.showQr = false },
-            showSnackbar = onError,
-        )
-    }
 }
 
 @Composable
@@ -213,7 +241,7 @@ internal fun VpnDeviceCodeRequestButton(
     enabled: Boolean,
     onError: (String) -> Unit,
 ) {
-    if (!challenge.supportsDeviceCode || challenge.deviceUserCode != null) return
+    if (challenge.links?.canRequestDeviceCode != true) return
     val scope = rememberCoroutineScope()
     var requesting by remember(endpointTag, challenge.id) { mutableStateOf(false) }
     OutlinedButton(
