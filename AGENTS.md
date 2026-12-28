@@ -154,7 +154,7 @@ Each UI instance needs its own host directory. The single-instance lock holder u
 
 ### Android signing
 
-A `FossRelease` build with no keystore calls `exitProcess(0)` in `setupAppCommon` — that is intentional, not a bug.
+A release build with no signing credentials produces an unsigned APK. Incomplete or invalid signing configuration fails the build.
 
 ### Cross-compiling husi-core
 

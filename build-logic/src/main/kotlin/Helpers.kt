@@ -3,10 +3,10 @@
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
-import org.gradle.api.JavaVersion
 import org.gradle.api.DefaultTask
-import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.JavaVersion
 import org.gradle.api.Project
+import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Exec
@@ -28,31 +28,9 @@ private val Project.android: CommonExtension
 private val Project.androidApp: ApplicationExtension
     get() = extensions.getByType<ApplicationExtension>()
 
-fun Project.requireFlavor(): String {
-    if (gradle.startParameter.taskNames.isNotEmpty()) {
-        val taskName = gradle.startParameter.taskNames[0]
-        when {
-            taskName.contains("assemble") -> {
-                return taskName.substringAfter("assemble")
-            }
-
-            taskName.contains("install") -> {
-                return taskName.substringAfter("install")
-            }
-
-            taskName.contains("bundle") -> {
-                return taskName.substringAfter("bundle")
-            }
-        }
-    }
-
-    return ""
+private fun parseProperties(content: String): Properties = Properties().apply {
+    load(content.byteInputStream())
 }
-
-private fun parseProperties(content: String): Properties =
-    Properties().also { properties ->
-        properties.load(content.byteInputStream())
-    }
 
 fun Project.requireMetadata(key: String): Provider<String> =
     providers.fileContents(rootProject.layout.projectDirectory.file("husi.properties")).asText.map { content ->
@@ -168,61 +146,46 @@ fun Project.setupKotlinCommon() {
 fun Project.setupAppCommon() {
     setupKotlinCommon()
 
-    val keystorePwd = requireLocalProperty("KEYSTORE_PASS").orNull?.ifBlank { null }
-        ?: providers.environmentVariable("KEYSTORE_PASS").orNull
-    val alias = requireLocalProperty("ALIAS_NAME").orNull?.ifBlank { null }
-        ?: providers.environmentVariable("ALIAS_NAME").orNull
-    val pwd = requireLocalProperty("ALIAS_PASS").orNull?.ifBlank { null }
-        ?: providers.environmentVariable("ALIAS_PASS").orNull
+    val keystorePassword = requireLocalProperty("KEYSTORE_PASS").orNull?.ifBlank { null }
+        ?: providers.environmentVariable("KEYSTORE_PASS").orNull?.ifBlank { null }
+    val aliasName = requireLocalProperty("ALIAS_NAME").orNull?.ifBlank { null }
+        ?: providers.environmentVariable("ALIAS_NAME").orNull?.ifBlank { null }
+    val aliasPassword = requireLocalProperty("ALIAS_PASS").orNull?.ifBlank { null }
+        ?: providers.environmentVariable("ALIAS_PASS").orNull?.ifBlank { null }
 
     val keystoreFile = rootProject.file("release.keystore")
+    val hasSigningCredentials = keystorePassword != null || aliasName != null || aliasPassword != null
 
     androidApp.apply {
-        if (keystorePwd != null) {
-            if (alias == null || pwd == null) {
+        if (hasSigningCredentials) {
+            val missing = listOfNotNull(
+                "KEYSTORE_PASS".takeIf { keystorePassword == null },
+                "ALIAS_NAME".takeIf { aliasName == null },
+                "ALIAS_PASS".takeIf { aliasPassword == null },
+            )
+            if (missing.isNotEmpty()) {
                 error(
-                    "KEYSTORE_PASS is set but " +
-                            listOfNotNull(
-                                "ALIAS_NAME".takeIf { alias == null },
-                                "ALIAS_PASS".takeIf { pwd == null },
-                            ).joinToString(" and ") +
-                            " is missing. Set all three in local.properties or as environment variables."
+                    "Incomplete signing configuration: missing ${missing.joinToString(", ")}. " +
+                        "Set KEYSTORE_PASS, ALIAS_NAME, and ALIAS_PASS in local.properties or as environment variables.",
                 )
             }
             if (!keystoreFile.isFile) {
                 error(
                     "Signing keystore not found at ${keystoreFile.absolutePath}. " +
-                            "Replace it with your own release.keystore, see docs/build.md."
+                        "Replace it with your own release.keystore, see docs/build.md.",
                 )
             }
             signingConfigs {
                 create("release") {
                     storeFile = keystoreFile
-                    storePassword = keystorePwd
-                    keyAlias = alias
-                    keyPassword = pwd
+                    storePassword = keystorePassword
+                    keyAlias = aliasName
+                    keyPassword = aliasPassword
                     enableV1Signing = true
                     enableV2Signing = true
                     enableV3Signing = true
                 }
             }
-        } else if (requireFlavor().contains("FossRelease")) {
-            this@setupAppCommon.logger.error(
-                """
-                No signing keystore configured, aborting the FossRelease build.
-
-                A release build has to be signed. Provide these in local.properties
-                (or as environment variables) and put your keystore at
-                ${keystoreFile.absolutePath}:
-
-                    KEYSTORE_PASS=<keystore password>
-                    ALIAS_NAME=<key alias>
-                    ALIAS_PASS=<key password>
-
-                To build without signing, use a debug build instead: make apk_debug
-                """.trimIndent()
-            )
-            exitProcess(0)
         }
         buildTypes {
             val key = signingConfigs.findByName("release")

@@ -113,7 +113,7 @@ echo "ALIAS_PASS=" >> local.properties
 ```
 
 > [!NOTE]
-> A `FossRelease` build without a keystore intentionally calls `exitProcess(0)` in `setupAppCommon`.
+> When no signing credentials are set, `make apk` produces unsigned release APKs. Incomplete or invalid signing configuration fails the build.
 
 Download geo resource files:
 
