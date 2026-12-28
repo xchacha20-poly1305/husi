@@ -46,3 +46,5 @@
 -keep class org.bouncycastle.pqc.jcajce.provider.** { *; }
 -keep class org.bouncycastle.jsse.** { *; }
 -dontwarn javax.naming.**
+
+-keep class dev.zeptun.Zeptun { *; }

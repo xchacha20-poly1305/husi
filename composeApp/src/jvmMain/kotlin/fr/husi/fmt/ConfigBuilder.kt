@@ -119,6 +119,7 @@ import fr.husi.ktx.getObject
 import fr.husi.ktx.invariantPathString
 import fr.husi.ktx.isIpAddress
 import fr.husi.ktx.kxs
+import fr.husi.ktx.mkPort
 import fr.husi.ktx.listByLineIgnoringComments
 import fr.husi.ktx.listByLineOrComma
 import fr.husi.ktx.mergeJson
@@ -256,12 +257,15 @@ class ConfigBuildResult(
     val metadata: ConfigMetadata,
 )
 
+class ZeptunBridge(val port: Int, val password: String, val mtu: Int)
+
 class ConfigMetadata(
     val mainTag: String,
     val pluginRuntime: PluginRuntime? = null,
     val trafficProfiles: List<ProxyEntity>,
     val tagToID: Map<String, Long>,
     val trafficGraph: Map<String, TrafficNode> = emptyMap(),
+    val zeptun: ZeptunBridge? = null,
     val ruleApps: RuleApps = RuleApps(),
 )
 
@@ -288,6 +292,7 @@ data class TrafficNode(
 
 suspend fun buildConfig(
     proxy: ProxyEntity, forTest: Boolean = false, forExport: Boolean = false,
+    useZeptun: Boolean = false,
 ): ConfigBuildResult {
     val repository = resolveRepository()
 
@@ -707,6 +712,9 @@ suspend fun buildConfig(
     val disableTcpKeepAlive = DataStore.disableTcpKeepAlive.get()
     val tcpKeepAliveIdle = DataStore.tcpKeepAliveIdle.get().blankAsNull()
     val tcpKeepAliveInterval = DataStore.tcpKeepAliveInterval.get().blankAsNull()
+    val zeptun = if (useZeptun && isVPN && !forTest && !forExport) {
+        ZeptunBridge(mkPort(), java.util.UUID.randomUUID().toString(), DataStore.mtu.get())
+    } else null
     val mixedPort = DataStore.mixedPort.get()
     lateinit var mainTag: String
     lateinit var mainRef: OutboundReference
@@ -810,7 +818,22 @@ suspend fun buildConfig(
         }
 
         if (!forTest) {
-            if (isVPN) inbounds!!.add(
+            if (zeptun != null) {
+                inbounds!!.add(
+                    Inbound_HTTPMixedOptions().apply {
+                        type = SingBoxConstants.TYPE_MIXED
+                        tag = TAG_TUN
+                        listen = LOCALHOST4
+                        listen_port = zeptun.port
+                        users = mutableListOf(
+                            User().apply {
+                                username = "zeptun"
+                                password = zeptun.password
+                            },
+                        )
+                    },
+                )
+            } else if (isVPN) inbounds!!.add(
                 Inbound_TunOptions().apply {
                     type = SingBoxConstants.TYPE_TUN
                     tag = TAG_TUN
@@ -1725,8 +1748,17 @@ suspend fun buildConfig(
             dns!!.rules = mutableListOf()
         } else {
             // built-in DNS rules
-            // TUN hijack mode handles port 53 automatically;
-            // only the local DNS inbound needs an explicit hijack rule.
+            // The SOCKS bridge has no TUN-layer DNS interception.
+            if (zeptun != null) {
+                route!!.rules!!.add(
+                    0,
+                    Rule_Default().apply {
+                        inbound = listableOf(TAG_TUN)
+                        port = listableOf(53)
+                        action = SingBoxConstants.ACTION_HIJACK_DNS
+                    }.asKxsMap(),
+                )
+            }
             localDNSPort?.let {
                 route!!.rules!!.add(
                     0,
@@ -1922,6 +1954,7 @@ suspend fun buildConfig(
                 trafficProfiles = trafficProfiles.values.toList(),
                 tagToID = tagToID,
                 trafficGraph = trafficGraph,
+                zeptun = zeptun,
                 ruleApps = RuleApps(ruleAppPackageNames, ruleAppPackageNameRegexes),
             ),
         )

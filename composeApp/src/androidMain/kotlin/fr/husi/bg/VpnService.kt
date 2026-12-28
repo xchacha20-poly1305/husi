@@ -52,6 +52,7 @@ class VpnService : BaseVpnService(),
 
     var conn: ParcelFileDescriptor? = null
 
+    private var zeptunRunning = false
     private var metered = false
     private var defaultSessionName = ""
 
@@ -60,7 +61,14 @@ class VpnService : BaseVpnService(),
     override suspend fun startProcesses() {
         ServiceRegistry.vpnService = this
         defaultSessionName = resolveRepository().getString(Res.string.app_name)
-        super.startProcesses() // launch proxy instance
+        super.startProcesses()
+        data.proxy?.metadata?.zeptun?.let { bridge ->
+            check(conn == null) { "A VPN interface is already active" }
+            val fd = startVpn(bridge.mtu)
+            val result = dev.zeptun.Zeptun.start(this, fd, bridge)
+            check(result == 0) { "Zeptun startup failed ($result)" }
+            zeptunRunning = true
+        }
     }
 
     override var wakeLock: PowerManager.WakeLock? = null
@@ -72,9 +80,17 @@ class VpnService : BaseVpnService(),
     }
 
     override suspend fun killProcesses() {
+        closeVpn()
+        super.killProcesses()
+    }
+
+    private fun closeVpn() {
+        if (zeptunRunning) {
+            dev.zeptun.Zeptun.nativeStop()
+            zeptunRunning = false
+        }
         conn?.close()
         conn = null
-        super.killProcesses()
     }
 
     override fun onBind(intent: Intent) = when (intent.action) {
@@ -121,13 +137,13 @@ class VpnService : BaseVpnService(),
         }
     }
 
-    fun startVpn(): Int {
+    fun startVpn(mtu: Int = DataStore.mtu.getBlocking()): Int {
         // address & route & MTU ...... use GUI config
         val sessionName = DataStore.vpnSessionName.getBlocking().trim().blankAsNull()
             ?: defaultSessionName
         val builder = Builder().setConfigureIntent(resolveAndroidRepository().configureIntent(this))
             .setSession(sessionName)
-            .setMtu(DataStore.mtu.getBlocking())
+            .setMtu(mtu)
         val networkStrategy = DataStore.networkStrategy.getBlocking()
 
         when (networkStrategy) {
@@ -324,8 +340,7 @@ class VpnService : BaseVpnService(),
     override fun onRevoke() = stopRunner()
 
     override fun onDestroy() {
-        conn?.close()
-        conn = null
+        closeVpn()
         super<BaseService.Interface>.onDestroy()
         if (ServiceRegistry.vpnService === this) {
             ServiceRegistry.vpnService = null

@@ -1,6 +1,7 @@
 package fr.husi.bg.proto
 
 import fr.husi.bg.AbstractInstance
+import fr.husi.database.DataStore
 import fr.husi.database.ProxyEntity
 import fr.husi.fmt.ConfigBuildResult
 import fr.husi.fmt.ConfigMetadata
@@ -31,7 +32,9 @@ abstract class BoxInstance(
     }
 
     protected open suspend fun buildConfig(): ConfigBuildResult {
-        return buildConfig(profile)
+        val useZeptun = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q &&
+                DataStore.useZeptun.get()
+        return buildConfig(profile, useZeptun = useZeptun)
     }
 
     open suspend fun init() {

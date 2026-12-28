@@ -79,6 +79,8 @@ import fr.husi.resources.route_opt_bypass_lan
 import fr.husi.resources.show_group_in_notification
 import fr.husi.resources.update_proxy_apps_when_install
 import fr.husi.resources.visibility_off
+import fr.husi.resources.use_zeptun
+import fr.husi.resources.use_zeptun_summary
 import fr.husi.resources.vpn_session_name
 import fr.husi.resources.vpn_session_name_summary
 import fr.husi.tasker.TaskerActivity
@@ -132,6 +134,22 @@ internal actual fun rememberApplyNightMode(): (Int) -> Unit {
 }
 
 internal actual fun PreferenceGroupScope.platformGeneralOptions(needReload: () -> Unit) {
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+        item(DataStore.useZeptun.key, PreferenceType.SWITCH) {
+            val enabled by DataStore.useZeptun.collectAsStateWithLifecycle()
+            SwitchPreference(
+                value = enabled,
+                onValueChange = {
+                    DataStore.useZeptun.setBlocking(it)
+                    needReload()
+                },
+                title = { Text(stringResource(Res.string.use_zeptun)) },
+                summary = { Text(stringResource(Res.string.use_zeptun_summary)) },
+                icon = { MaskedIcon(Res.drawable.label, IconMaskColors.IconLightBlue) },
+            )
+        }
+    }
+
     item(DataStore.vpnSessionName.key, PreferenceType.TEXT_FIELD) {
         val value by DataStore.vpnSessionName.collectAsStateWithLifecycle()
         TextFieldPreference(

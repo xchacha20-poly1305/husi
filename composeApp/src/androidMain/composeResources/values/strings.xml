@@ -1,6 +1,8 @@
 <resources>
     <string name="auto_connect">Auto Connect</string>
     <string name="auto_connect_summary">Enable proxy on startup/app update if it was running before</string>
+    <string name="use_zeptun">Use Zeptun for VPN (experimental)</string>
+    <string name="use_zeptun_summary">Android 10+ · Generated VPN profiles only. App-based routing and traffic attribution may be inaccurate. ICMP is dropped. Turn off to use the built-in TUN stack.</string>
     <string name="vpn_session_name">VPN session name</string>
     <string name="vpn_session_name_summary">Leave empty to use app name</string>
     <string name="service_vpn_request">VPN Permission Request</string>

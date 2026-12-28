@@ -169,6 +169,7 @@ object DataStore : ApplicationPreferences(
     val disableTcpKeepAlive = configurationStore.boolean(Key.DISABLE_TCP_KEEP_ALIVE) { PlatformInfo.isAndroid }
     val tcpKeepAliveIdle = configurationStore.string(Key.TCP_KEEP_ALIVE_IDLE) { "5m" }
     val tcpKeepAliveInterval = configurationStore.string(Key.TCP_KEEP_ALIVE_INTERVAL_0) { "75s" }
+    val useZeptun = configurationStore.boolean(Key.USE_ZEPTUN) { false }
     val mtu = configurationStore.int(Key.MTU) { 9000 }
     val vpnSessionName = configurationStore.string(Key.VPN_SESSION_NAME) { "" }
     val tunInterfaceName = configurationStore.string(Key.TUN_INTERFACE_NAME) { "" }

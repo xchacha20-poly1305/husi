@@ -28,6 +28,7 @@ COMMA = ,
 build: libcore_android assets apk
 
 libcore_android:
+	bash buildScript/lib/zeptun.sh
 	./run lib core --android
 
 # The husi-core binary of each target into libcore/build/<os>_<arch>/.

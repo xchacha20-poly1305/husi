@@ -96,6 +96,9 @@ jobs:
           submodules: recursive
       - uses: ./.github/actions/load-build-versions
       - uses: ./.github/actions/setup-ndk
+      - uses: ./.github/actions/setup-zig
+        with:
+          cache-name: zeptun-android
       - uses: ./.github/actions/setup-jbr
       - uses: ./.github/actions/setup-kotlinc
       - uses: ./.github/actions/gradle-cache

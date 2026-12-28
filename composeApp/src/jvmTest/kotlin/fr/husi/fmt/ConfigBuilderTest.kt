@@ -1835,6 +1835,31 @@ class ConfigBuilderTest : HusiKoinTest() {
     }
 
     @Test
+    fun `Zeptun replaces only the generated VPN inbound and intercepts DNS`() = runBlocking {
+        DataStore.serviceMode.set(Key.MODE_VPN)
+        val group = ProxyGroup(name = "group").applyDefaultValues()
+        group.id = SagerDatabase.groupDao.createGroup(group)
+        val proxy = createSocksProxy(group.id, 1, "main", "1.1.1.1", 1080)
+        assertEquals("tun", parseTunInbound(buildConfig(proxy))["type"]!!.jsonPrimitive.content)
+        val result = buildConfig(proxy, useZeptun = true)
+        val bridge = checkNotNull(result.metadata.zeptun)
+        val inbound = parseTunInbound(result)
+        assertEquals("mixed", inbound["type"]!!.jsonPrimitive.content)
+        assertEquals("127.0.0.1", inbound["listen"]!!.jsonPrimitive.content)
+        assertEquals(bridge.port.toString(), inbound["listen_port"]!!.jsonPrimitive.content)
+        val user = inbound["users"]!!.jsonArray.single().jsonObject
+        assertEquals(bridge.password, user["password"]!!.jsonPrimitive.content)
+        val route = Json.parseToJsonElement(result.configJson).jsonObject["route"]!!.jsonObject
+        assertTrue(route["rules"]!!.jsonArray.any {
+            val rule = it.jsonObject
+            rule["action"]?.jsonPrimitive?.content == "hijack-dns" &&
+                    rule["inbound"].toString().contains(TAG_TUN) &&
+                    rule["port"].toString() in setOf("53", "[53]")
+        })
+        assertEquals(null, buildConfig(proxy, forTest = true, useZeptun = true).metadata.zeptun)
+    }
+
+    @Test
     fun `buildConfig should follow tun auto redirect setting on desktop`() = runBlocking {
         DataStore.serviceMode.set(Key.MODE_VPN)
 

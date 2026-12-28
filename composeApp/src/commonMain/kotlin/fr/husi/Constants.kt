@@ -126,6 +126,7 @@ object Key {
     const val LOG_LEVEL = "logLevel"
     const val LOG_MAX_LINE = "logMaxLine"
     const val LOG_TERMINAL_MODE = "logTerminalMode"
+    const val USE_ZEPTUN = "useZeptun"
     const val MTU = "mtu"
     const val VPN_SESSION_NAME = "vpnSessionName"
     const val TUN_INTERFACE_NAME = "tunInterfaceName"
