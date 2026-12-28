@@ -11,7 +11,10 @@ import io.github.vinceglb.filekit.parent
 import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import java.util.zip.ZipFile
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import okio.buffer
+import okio.openZip
 import kotlin.coroutines.cancellation.CancellationException
 
 object AppScanner {
@@ -119,25 +122,21 @@ object AppScanner {
                 }
             }
             currentCoroutineContext().ensureActive()
-            ZipFile(applicationInfo.publicSourceDir).use {
-                for (packageEntry in it.entries()) {
-                    if (packageEntry.name.startsWith("firebase-")) return false
-                }
-                for (packageEntry in it.entries()) {
+            FileSystem.SYSTEM.openZip(applicationInfo.publicSourceDir.toPath()).use { apk ->
+                val entries = apk.list("/".toPath())
+                if (entries.any { it.name.startsWith("firebase-") }) return false
+                for (entry in entries) {
                     currentCoroutineContext().ensureActive()
-                    if (!(packageEntry.name.startsWith("classes") && packageEntry.name.endsWith(
-                            ".dex",
-                        ))
-                    ) {
-                        continue
-                    }
-                    if (packageEntry.size > 15000000) {
+                    if (!entry.name.startsWith("classes") || !entry.name.endsWith(".dex")) continue
+                    val size = apk.metadata(entry).size ?: continue
+                    if (size > 15_000_000) {
                         Logs.d("Confirm $packageName due to large dex file")
                         return true
                     }
-                    val input = it.getInputStream(packageEntry).buffered()
                     val dexFile = try {
-                        DexBackedDexFile.fromInputStream(null, input)
+                        apk.source(entry).buffer().use {
+                            DexBackedDexFile.fromInputStream(null, it.inputStream().buffered())
+                        }
                     } catch (e: Exception) {
                         Logs.e("Error reading dex file", e)
                         return false

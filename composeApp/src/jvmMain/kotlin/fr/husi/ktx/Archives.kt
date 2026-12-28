@@ -2,17 +2,28 @@ package fr.husi.ktx
 
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.createDirectories
+import io.github.vinceglb.filekit.exceptions.FileKitException
 import io.github.vinceglb.filekit.resolve
-import java.io.BufferedInputStream
+import okio.BufferedSource
+import okio.ByteString.Companion.encodeUtf8
+import okio.ByteString.Companion.toByteString
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
+import okio.Path.Companion.toPath
+import okio.buffer
+import okio.gzip
+import okio.openZip
+import okio.sink
+import okio.source
 import java.io.EOFException
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.util.zip.GZIPInputStream
-import java.util.zip.ZipInputStream
 
-private val GZIP_MAGIC = byteArrayOf(0x1f, 0x8b.toByte())
-private val ZIP_MAGIC = byteArrayOf('P'.code.toByte(), 'K'.code.toByte())
+private val GZIP_MAGIC = byteArrayOf(0x1f, 0x8b.toByte()).toByteString()
+private val ZIP_MAGIC = "PK".encodeUtf8()
+private val ZIP_ROOT = "/".toPath()
 
 /**
  * Unpacks a tar.gz or zip [archive] into [destination], dropping the directory part of every
@@ -20,33 +31,62 @@ private val ZIP_MAGIC = byteArrayOf('P'.code.toByte(), 'K'.code.toByte())
  * file of that name.
  */
 fun unpackArchive(archive: PlatformFile, destination: PlatformFile) {
-    archive.inputStream().use {
-        unpackArchive(it, destination)
+    archive.asOkioSource().buffer().use {
+        it.unpackArchive(destination, archive)
     }
 }
 
 /** Stream form of [unpackArchive]; the format is told by its magic bytes. */
 fun unpackArchive(input: InputStream, destination: PlatformFile) {
-    val buffered = BufferedInputStream(input)
-    buffered.mark(GZIP_MAGIC.size)
-    val magic = ByteArray(GZIP_MAGIC.size).let {
-        it.copyOf(buffered.readUpTo(it))
-    }
-    buffered.reset()
+    input.source().buffer().unpackArchive(destination, null)
+}
+
+private fun BufferedSource.unpackArchive(destination: PlatformFile, archive: PlatformFile?) {
     destination.createDirectories()
     when {
-        magic.contentEquals(GZIP_MAGIC) -> untarFlattened(GZIPInputStream(buffered), destination)
-        magic.contentEquals(ZIP_MAGIC) -> unzipFlattened(ZipInputStream(buffered), destination)
+        rangeEquals(0, GZIP_MAGIC) -> gzip().buffer().use {
+            untarFlattened(it.inputStream(), destination)
+        }
+
+        rangeEquals(0, ZIP_MAGIC) -> forEachZipFile(archive) { path, entry ->
+            val name = flattenedName(path) ?: return@forEachZipFile
+            destination.resolve(name).asOkioSink().use {
+                entry.readAll(it)
+            }
+        }
+
         else -> throw IOException("not a tar.gz or zip archive")
     }
 }
 
-private fun unzipFlattened(input: ZipInputStream, destination: PlatformFile) {
-    while (true) {
-        val entry = input.nextEntry ?: break
-        if (entry.isDirectory) continue
-        val name = flattenedName(entry.name) ?: continue
-        destination.resolve(name).outputStream().use { input.copyTo(it) }
+internal inline fun BufferedSource.forEachZipFile(
+    archive: PlatformFile?,
+    action: (String, BufferedSource) -> Unit,
+) {
+    // Android content URIs and bundled streams lack a path for Okio's random access.
+    val localFile = try {
+        archive?.toJavaFile()
+    } catch (_: FileKitException) {
+        null
+    }
+    val file = localFile ?: File.createTempFile("husi-", ".zip")
+    try {
+        if (localFile == null) {
+            file.sink().use {
+                readAll(it)
+            }
+        }
+        val zip = FileSystem.SYSTEM.openZip(file.toOkioPath())
+        for (path in zip.listRecursively(ZIP_ROOT)) {
+            if (!zip.metadata(path).isRegularFile) continue
+            zip.read(path) {
+                action(path.relativeTo(ZIP_ROOT).toString(), this)
+            }
+        }
+    } finally {
+        if (localFile == null) {
+            file.delete()
+        }
     }
 }
 
@@ -64,7 +104,7 @@ private fun untarFlattened(input: InputStream, destination: PlatformFile) {
 
 /** Base name of an archive path, or null when it names no file of its own. */
 private fun flattenedName(path: String): String? {
-    val name = path.trimEnd('/').substringAfterLast('/')
+    val name = path.trimEnd('/').substringAfterLast('/').substringAfterLast('\\')
     return name.takeUnless { it.isEmpty() || it == "." || it == ".." }
 }
 

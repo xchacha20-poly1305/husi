@@ -18,8 +18,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import okio.FileSystem
+import okio.Path.Companion.toPath
+import okio.buffer
+import okio.openZip
 import org.koin.core.context.GlobalContext
-import java.util.zip.ZipFile
 
 @Immutable
 internal data class VPNScannerUiState(
@@ -143,21 +146,18 @@ internal class VPNScannerScreenViewModel(
     }
 
     private fun getVPNAppType(packageInfo: PackageInfo): String? {
-        ZipFile(packageInfo.applicationInfo!!.publicSourceDir).use { packageFile ->
+        FileSystem.SYSTEM.openZip(packageInfo.applicationInfo!!.publicSourceDir.toPath()).use { apk ->
             var type: String? = null
-            for (packageEntry in packageFile.entries()) {
-                if (
-                    !(packageEntry.name.startsWith("classes")
-                        && packageEntry.name.endsWith(".dex"))
-                ) {
+            for (entry in apk.list("/".toPath())) {
+                if (!entry.name.startsWith("classes") || !entry.name.endsWith(".dex")) continue
+                val size = apk.metadata(entry).size ?: continue
+                if (size > 15_000_000) {
                     continue
                 }
-                if (packageEntry.size > 15000000) {
-                    continue
-                }
-                val input = packageFile.getInputStream(packageEntry).buffered()
                 val dexFile = try {
-                    DexBackedDexFile.fromInputStream(null, input)
+                    apk.source(entry).buffer().use {
+                        DexBackedDexFile.fromInputStream(null, it.inputStream().buffered())
+                    }
                 } catch (e: Exception) {
                     Logs.e("Read dex file", e)
                     continue

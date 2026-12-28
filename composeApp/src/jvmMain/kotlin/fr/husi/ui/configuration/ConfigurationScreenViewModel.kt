@@ -23,6 +23,8 @@ import fr.husi.fmt.buildConfig
 import fr.husi.group.RawUpdater
 import fr.husi.ktx.Logs
 import fr.husi.ktx.SubscriptionFoundException
+import fr.husi.ktx.asOkioSource
+import fr.husi.ktx.forEachZipFile
 import fr.husi.ktx.isIpAddress
 import fr.husi.ktx.readableMessage
 import fr.husi.ktx.removeFirstMatched
@@ -59,10 +61,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okio.buffer
 import java.net.InetAddress
 import java.net.UnknownHostException
 import java.util.concurrent.ConcurrentHashMap
-import java.util.zip.ZipInputStream
 
 @Immutable
 sealed interface KeyAction {
@@ -681,22 +683,17 @@ class ConfigurationScreenViewModel(
         runOnIoDispatcher {
             try {
                 val fileName = file.name
-                val bytes = file.readBytes()
                 val proxies = mutableListOf<AbstractBean>()
                 if (fileName.endsWith(".zip")) {
-                    ZipInputStream(bytes.inputStream()).use { zip ->
-                        while (true) {
-                            val entry = zip.nextEntry ?: break
-                            if (entry.isDirectory) continue
-                            val fileText = zip.bufferedReader().readText()
-                            RawUpdater.parseRaw(fileText, entry.name)?.let { beans ->
+                    file.asOkioSource().buffer().use { source ->
+                        source.forEachZipFile(file) { name, entry ->
+                            RawUpdater.parseRaw(entry.readUtf8(), name)?.let { beans ->
                                 proxies.addAll(beans)
                             }
-                            zip.closeEntry()
                         }
                     }
                 } else {
-                    val fileText = bytes.decodeToString()
+                    val fileText = file.readBytes().decodeToString()
                     RawUpdater.parseRaw(fileText, fileName)?.let { beans ->
                         proxies.addAll(beans)
                     }

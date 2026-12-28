@@ -2,12 +2,14 @@ package fr.husi.ktx
 
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.name
+import okio.Buffer
+import okio.GzipSink
+import okio.buffer
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.util.zip.GZIPOutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -59,14 +61,14 @@ class ArchivesKtTest {
 
     @Test
     fun `zip entries land flat in the destination`() {
-        val buffer = ByteArrayOutputStream()
-        ZipOutputStream(buffer).use { zip ->
-            zip.putNextEntry(ZipEntry("sing-box/"))
-            zip.putNextEntry(ZipEntry("sing-box/geoip-us.srs"))
+        val archive = Buffer()
+        JarOutputStream(archive.outputStream()).use { zip ->
+            zip.putNextEntry(JarEntry("sing-box/"))
+            zip.putNextEntry(JarEntry("sing-box/geoip-us.srs"))
             zip.write("us".encodeToByteArray())
         }
 
-        unpack(buffer.toByteArray())
+        unpack(archive.readByteArray())
 
         assertEquals(mapOf("geoip-us.srs" to "us"), unpackedFiles())
     }
@@ -84,11 +86,11 @@ class ArchivesKtTest {
     }
 
     private fun tarGz(build: TarBuilder.() -> Unit): ByteArray {
-        val buffer = ByteArrayOutputStream()
-        GZIPOutputStream(buffer).use { gzip ->
+        val buffer = Buffer()
+        GzipSink(buffer).buffer().use { gzip ->
             gzip.write(TarBuilder().apply(build).finish())
         }
-        return buffer.toByteArray()
+        return buffer.readByteArray()
     }
 
     /** Writes just the ustar fields the reader looks at. */
