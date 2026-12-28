@@ -12,6 +12,7 @@ internal data class IKEv2UiState(
     override val customConfig: String = "",
     override val customOutbound: String = "",
     val name: String = "",
+    val congestionControl: String = "",
     val address: String = "127.0.0.1",
     val port: Int = IKEv2Bean.DEFAULT_PORT,
     val localId: String = "",
@@ -49,6 +50,7 @@ internal class IKEv2SettingsViewModel : ProfileEditorViewModel<IKEv2Bean>() {
                 customConfig = customConfigJson,
                 customOutbound = customOutboundJson,
                 name = name,
+                congestionControl = congestionControl,
                 address = serverAddress,
                 port = serverPort,
                 localId = localId,
@@ -79,6 +81,7 @@ internal class IKEv2SettingsViewModel : ProfileEditorViewModel<IKEv2Bean>() {
         customConfigJson = it.customConfig
         customOutboundJson = it.customOutbound
         name = it.name
+        congestionControl = it.congestionControl
         serverAddress = it.address
         serverPort = it.port
         localId = it.localId
@@ -109,6 +112,10 @@ internal class IKEv2SettingsViewModel : ProfileEditorViewModel<IKEv2Bean>() {
 
     override fun setCustomOutbound(outbound: String) {
         uiState.update { it.copy(customOutbound = outbound) }
+    }
+
+    fun setCongestionControl(value: String) {
+        uiState.update { it.copy(congestionControl = value) }
     }
 
     fun setName(value: String) {

@@ -12,6 +12,7 @@ internal data class NetBirdUiState(
     override val customConfig: String = "",
     override val customOutbound: String = "",
     val name: String = "",
+    val congestionControl: String = "",
     val managementUrl: String = "",
     val setupKey: String = "",
     val hostname: String = "",
@@ -31,6 +32,7 @@ internal class NetBirdSettingsViewModel : ProfileEditorViewModel<NetBirdBean>() 
             customConfig = customConfigJson,
             customOutbound = customOutboundJson,
             name = name,
+            congestionControl = congestionControl,
             managementUrl = managementUrl,
             setupKey = setupKey,
             hostname = hostname,
@@ -44,6 +46,7 @@ internal class NetBirdSettingsViewModel : ProfileEditorViewModel<NetBirdBean>() 
         customConfigJson = state.customConfig
         customOutboundJson = state.customOutbound
         name = state.name
+        congestionControl = state.congestionControl
         managementUrl = state.managementUrl.trim()
         setupKey = state.setupKey.trim()
         hostname = state.hostname.trim()

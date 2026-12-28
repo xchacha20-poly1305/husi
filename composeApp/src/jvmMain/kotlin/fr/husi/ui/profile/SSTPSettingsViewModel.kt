@@ -13,6 +13,7 @@ internal data class SSTPUiState(
     override val customConfig: String = "",
     override val customOutbound: String = "",
     val name: String = "",
+    val congestionControl: String = "",
     val address: String = "127.0.0.1",
     val port: Int = SSTPBean.DEFAULT_PORT,
     val host: String = "",
@@ -69,6 +70,7 @@ internal class SSTPSettingsViewModel : ProfileEditorViewModel<SSTPBean>() {
                 customConfig = customConfigJson,
                 customOutbound = customOutboundJson,
                 name = name,
+                congestionControl = congestionControl,
                 address = serverAddress,
                 port = serverPort,
                 host = host,
@@ -108,6 +110,7 @@ internal class SSTPSettingsViewModel : ProfileEditorViewModel<SSTPBean>() {
         customConfigJson = it.customConfig
         customOutboundJson = it.customOutbound
         name = it.name
+        congestionControl = it.congestionControl
         serverAddress = it.address
         serverPort = it.port
         host = it.host
@@ -156,6 +159,10 @@ internal class SSTPSettingsViewModel : ProfileEditorViewModel<SSTPBean>() {
 
     override fun setCustomOutbound(outbound: String) {
         uiState.update { it.copy(customOutbound = outbound) }
+    }
+
+    fun setCongestionControl(value: String) {
+        uiState.update { it.copy(congestionControl = value) }
     }
 
     fun setName(name: String) {

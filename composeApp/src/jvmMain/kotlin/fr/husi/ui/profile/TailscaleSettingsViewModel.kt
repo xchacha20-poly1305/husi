@@ -13,6 +13,7 @@ internal data class TailscaleUiState(
     override val customConfig: String = "",
     override val customOutbound: String = "",
     val name: String = "",
+    val congestionControl: String = "",
     val stateDirectory: String = "",
     val authKey: String = "",
     val controlURL: String = "",
@@ -43,6 +44,7 @@ internal class TailscaleSettingsViewModel : ProfileEditorViewModel<TailscaleBean
                 customConfig = customConfigJson,
                 customOutbound = customOutboundJson,
                 name = name,
+                congestionControl = congestionControl,
                 stateDirectory = stateDirectory,
                 authKey = authKey,
                 controlURL = controlURL,
@@ -68,6 +70,7 @@ internal class TailscaleSettingsViewModel : ProfileEditorViewModel<TailscaleBean
         customConfigJson = state.customConfig
         customOutboundJson = state.customOutbound
         name = state.name
+        congestionControl = state.congestionControl
         stateDirectory = state.stateDirectory
         authKey = state.authKey
         controlURL = state.controlURL
@@ -91,6 +94,10 @@ internal class TailscaleSettingsViewModel : ProfileEditorViewModel<TailscaleBean
 
     override fun setCustomOutbound(outbound: String) {
         uiState.update { it.copy(customOutbound = outbound) }
+    }
+
+    fun setCongestionControl(value: String) {
+        uiState.update { it.copy(congestionControl = value) }
     }
 
     fun setName(name: String) {

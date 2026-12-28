@@ -85,6 +85,7 @@ private fun String.toOpenConnectFormEntry(): OpenConnectFormEntry? {
 fun buildSingBoxEndpointOpenConnectBean(bean: OpenConnectBean): SingBoxOptions.Endpoint_OpenConnectOptions {
     return SingBoxOptions.Endpoint_OpenConnectOptions().apply {
         type = SingBoxConstants.TYPE_OPENCONNECT
+        congestion_control = bean.congestionControl.blankAsNull()
         server = bean.server
         flavor = bean.flavor.blankAsNull()
         username = bean.username.blankAsNull()
@@ -127,6 +128,7 @@ fun buildSingBoxEndpointOpenConnectBean(bean: OpenConnectBean): SingBoxOptions.E
 
 fun parseOpenConnectEndpoint(json: JSONMap): OpenConnectBean = OpenConnectBean().apply {
     name = json["tag"]?.toString().orEmpty()
+    congestionControl = json["congestion_control"]?.toString().orEmpty()
     server = json["server"]?.toString().orEmpty()
     flavor = json["flavor"]?.toString().orEmpty()
     username = json["username"]?.toString().orEmpty()

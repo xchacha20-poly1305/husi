@@ -36,6 +36,7 @@ data class OpenConnectFormEntry(
 @KxsSerializable
 class OpenConnectBean : AbstractBean() {
 
+    var congestionControl: String = ""
     var server: String = "https://127.0.0.1"
     var flavor: String = ""
     var username: String = ""
@@ -60,7 +61,7 @@ class OpenConnectBean : AbstractBean() {
     var formEntries: List<OpenConnectFormEntry> = emptyList()
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(2)
+        output.writeInt(3)
         super.serialize(output)
         output.writeString(server)
         output.writeString(flavor)
@@ -89,6 +90,9 @@ class OpenConnectBean : AbstractBean() {
         output.writeBoolean(tlsInsecure)
         output.writeString(tlsServerName)
         output.writeString(tlsPeerFingerprint)
+
+        // version 3
+        output.writeString(congestionControl)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -122,6 +126,9 @@ class OpenConnectBean : AbstractBean() {
             tlsInsecure = input.readBoolean()
             tlsServerName = input.readString().orEmpty()
             tlsPeerFingerprint = input.readString().orEmpty()
+        }
+        if (version >= 3) {
+            congestionControl = input.readString()
         }
     }
 

@@ -88,6 +88,7 @@ fun genReserved(anyStr: String): String {
 fun buildSingBoxEndpointWireGuardBean(bean: WireGuardBean): SingBoxOptions.Endpoint_WireGuardOptions {
     return SingBoxOptions.Endpoint_WireGuardOptions().apply {
         type = SingBoxConstants.TYPE_WIREGUARD
+        congestion_control = bean.congestionControl.blankAsNull()
         peers = bean.peers.map { peer ->
             SingBoxOptions.WireGuardPeer().apply {
                 tag = peer.tag.trim().blankAsNull()
@@ -144,6 +145,7 @@ fun parseWireGuardEndpoint(json: JSONMap): WireGuardBean? {
 
     val bean = WireGuardBean()
     bean.name = json["tag"].toString()
+    bean.congestionControl = json["congestion_control"]?.toString().orEmpty()
     bean.mtu = json["mtu"]?.toString()?.toIntOrNull() ?: 0
     bean.localAddress = listable<String>(json["address"])?.joinToString("\n").orEmpty()
     bean.listenPort = json["listen_port"]?.toString()?.toIntOrNull() ?: 0

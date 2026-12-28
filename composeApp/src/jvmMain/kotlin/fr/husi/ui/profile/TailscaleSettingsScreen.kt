@@ -186,6 +186,10 @@ private fun LazyListScope.tailscaleSettings(
                 },
             )
         }
+        endpointCongestionControlPreference(
+            value = uiState.congestionControl,
+            onValueChange = viewModel::setCongestionControl,
+        )
         item("listen_port", PreferenceType.TEXT_FIELD) {
             TextFieldPreference(
                 value = uiState.listenPort,

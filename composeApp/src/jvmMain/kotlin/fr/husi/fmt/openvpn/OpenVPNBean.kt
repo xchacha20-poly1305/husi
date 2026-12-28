@@ -9,6 +9,7 @@ import fr.husi.io.BinaryOutput
 @KxsSerializable
 class OpenVPNBean : AbstractBean() {
 
+    var congestionControl: String = ""
     var network: String = "udp"
     var username: String = ""
     var password: String = ""
@@ -31,7 +32,7 @@ class OpenVPNBean : AbstractBean() {
     var mtu: Int = 1500
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(1)
+        output.writeInt(2)
         super.serialize(output)
         output.writeString(network)
         output.writeString(username)
@@ -55,6 +56,9 @@ class OpenVPNBean : AbstractBean() {
 
         // version 1
         output.writeString(cipher)
+
+        // version 2
+        output.writeString(congestionControl)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -82,6 +86,9 @@ class OpenVPNBean : AbstractBean() {
 
         if (version >= 1) {
             cipher = input.readString().orEmpty()
+        }
+        if (version >= 2) {
+            congestionControl = input.readString()
         }
     }
 

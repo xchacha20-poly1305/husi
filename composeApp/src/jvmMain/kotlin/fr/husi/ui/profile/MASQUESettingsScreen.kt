@@ -304,6 +304,10 @@ private fun LazyListScope.masqueSettings(
                 },
             )
         }
+        endpointCongestionControlPreference(
+            value = uiState.congestionControl,
+            onValueChange = viewModel::setCongestionControl,
+        )
         item("mtu", PreferenceType.TEXT_FIELD) {
             TextFieldPreference(
                 value = uiState.mtu,

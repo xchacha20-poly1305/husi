@@ -12,6 +12,7 @@ import fr.husi.ktx.getObject
 fun buildSingBoxEndpointIKEv2Bean(bean: IKEv2Bean): SingBoxOptions.Endpoint_IKEv2ClientOptions {
     return SingBoxOptions.Endpoint_IKEv2ClientOptions().apply {
         type = SingBoxConstants.TYPE_IKEV2_CLIENT
+        congestion_control = bean.congestionControl.blankAsNull()
         server = bean.serverAddress
         server_port = bean.serverPort.takeIf { it > 0 }
         local_id = bean.localId.blankAsNull()
@@ -62,6 +63,7 @@ fun buildSingBoxEndpointIKEv2Bean(bean: IKEv2Bean): SingBoxOptions.Endpoint_IKEv
 
 fun parseIKEv2Endpoint(json: JSONMap): IKEv2Bean = IKEv2Bean().apply {
     name = json["tag"]?.toString().orEmpty()
+    congestionControl = json["congestion_control"]?.toString().orEmpty()
     serverAddress = json["server"]?.toString().orEmpty()
     serverPort = json.getIntOrNull("server_port") ?: IKEv2Bean.DEFAULT_PORT
     localId = json["local_id"]?.toString().orEmpty()

@@ -14,6 +14,7 @@ fun buildSingBoxEndpointTailscaleBean(
 ): SingBoxOptions.Endpoint_TailscaleOptions {
     return SingBoxOptions.Endpoint_TailscaleOptions().apply {
         type = SingBoxConstants.TYPE_TAILSCALE
+        congestion_control = bean.congestionControl.blankAsNull()
         state_directory = bean.stateDirectory.blankAsNull()
         auth_key = bean.authKey.blankAsNull()
         control_url = bean.controlURL.blankAsNull()

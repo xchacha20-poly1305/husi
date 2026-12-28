@@ -15,6 +15,7 @@ internal data class MASQUEUiState(
     override val customConfig: String = "",
     override val customOutbound: String = "",
     val name: String = "",
+    val congestionControl: String = "",
     val address: String = "127.0.0.1",
     val port: Int = 443,
     val username: String = "",
@@ -70,6 +71,7 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
                 customConfig = customConfigJson,
                 customOutbound = customOutboundJson,
                 name = name,
+                congestionControl = congestionControl,
                 address = serverAddress,
                 port = serverPort,
                 username = username,
@@ -108,6 +110,7 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
         customConfigJson = state.customConfig
         customOutboundJson = state.customOutbound
         name = state.name
+        congestionControl = state.congestionControl
         serverAddress = state.address
         serverPort = state.port
         username = state.username
@@ -145,6 +148,10 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
 
     override fun setCustomOutbound(outbound: String) {
         uiState.update { it.copy(customOutbound = outbound) }
+    }
+
+    fun setCongestionControl(value: String) {
+        uiState.update { it.copy(congestionControl = value) }
     }
 
     fun setName(name: String) {

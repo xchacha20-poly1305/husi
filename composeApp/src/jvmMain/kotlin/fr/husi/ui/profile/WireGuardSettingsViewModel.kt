@@ -31,6 +31,7 @@ internal data class WireGuardUiState(
     override val customConfig: String = "",
     override val customOutbound: String = "",
     val name: String = "",
+    val congestionControl: String = "",
     val localAddress: String = "",
     val privateKey: String = "",
     val mtu: Int = 1420,
@@ -62,6 +63,7 @@ internal class WireGuardSettingsViewModel : ProfileEditorViewModel<WireGuardBean
                 customConfig = customConfigJson,
                 customOutbound = customOutboundJson,
                 name = name,
+                congestionControl = congestionControl,
                 localAddress = localAddress,
                 privateKey = privateKey,
                 mtu = mtu,
@@ -77,6 +79,7 @@ internal class WireGuardSettingsViewModel : ProfileEditorViewModel<WireGuardBean
         customConfigJson = state.customConfig
         customOutboundJson = state.customOutbound
         name = state.name
+        congestionControl = state.congestionControl
         localAddress = state.localAddress
         privateKey = state.privateKey
         mtu = state.mtu
@@ -130,6 +133,10 @@ internal class WireGuardSettingsViewModel : ProfileEditorViewModel<WireGuardBean
 
     override fun setCustomOutbound(outbound: String) {
         uiState.update { it.copy(customOutbound = outbound) }
+    }
+
+    fun setCongestionControl(value: String) {
+        uiState.update { it.copy(congestionControl = value) }
     }
 
     fun setName(name: String) {

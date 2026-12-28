@@ -80,6 +80,7 @@ class SSTPBean : AbstractBean() {
 
     override val defaultPort get() = DEFAULT_PORT
 
+    var congestionControl: String = ""
     var host: String = ""
     var mtu: Int = 0
     var authMethods: String = ""
@@ -142,7 +143,7 @@ class SSTPBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(0)
+        output.writeInt(1)
         super.serialize(output)
         output.writeString(host)
         output.writeInt(mtu)
@@ -173,10 +174,10 @@ class SSTPBean : AbstractBean() {
         output.writeString(echQueryServerName)
         output.writeString(clientCert)
         output.writeString(clientKey)
+        output.writeString(congestionControl)
     }
 
     override fun deserialize(input: BinaryInput) {
-        @Suppress("UNUSED_VARIABLE", "unused")
         val version = input.readInt()
         super.deserialize(input)
         host = input.readString()
@@ -208,6 +209,9 @@ class SSTPBean : AbstractBean() {
         echQueryServerName = input.readString()
         clientCert = input.readString()
         clientKey = input.readString()
+        if (version >= 1) {
+            congestionControl = input.readString()
+        }
     }
 
     override fun clone(): SSTPBean {

@@ -12,6 +12,7 @@ internal data class OpenVPNUiState(
     override val customConfig: String = "",
     override val customOutbound: String = "",
     val name: String = "",
+    val congestionControl: String = "",
     val address: String = "127.0.0.1",
     val port: Int = 1194,
     val network: String = "udp",
@@ -47,6 +48,7 @@ internal class OpenVPNSettingsViewModel : ProfileEditorViewModel<OpenVPNBean>() 
                 customConfig = customConfigJson,
                 customOutbound = customOutboundJson,
                 name = name,
+                congestionControl = congestionControl,
                 address = serverAddress,
                 port = serverPort,
                 network = network,
@@ -77,6 +79,7 @@ internal class OpenVPNSettingsViewModel : ProfileEditorViewModel<OpenVPNBean>() 
         customConfigJson = it.customConfig
         customOutboundJson = it.customOutbound
         name = it.name
+        congestionControl = it.congestionControl
         serverAddress = it.address
         serverPort = it.port
         network = it.network
@@ -107,6 +110,10 @@ internal class OpenVPNSettingsViewModel : ProfileEditorViewModel<OpenVPNBean>() 
 
     override fun setCustomOutbound(outbound: String) {
         uiState.update { it.copy(customOutbound = outbound) }
+    }
+
+    fun setCongestionControl(value: String) {
+        uiState.update { it.copy(congestionControl = value) }
     }
 
     fun setName(value: String) {

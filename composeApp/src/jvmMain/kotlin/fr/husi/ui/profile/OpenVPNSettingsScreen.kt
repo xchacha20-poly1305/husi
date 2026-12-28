@@ -289,6 +289,10 @@ private fun LazyListScope.openVPNSettings(
                 valueToText = { AnnotatedString(it.ifBlank { stringResource(Res.string.auto) }) },
             )
         }
+        endpointCongestionControlPreference(
+            value = state.congestionControl,
+            onValueChange = viewModel::setCongestionControl,
+        )
         item("mtu", PreferenceType.TEXT_FIELD) {
             TextFieldPreference(
                 value = state.mtu,

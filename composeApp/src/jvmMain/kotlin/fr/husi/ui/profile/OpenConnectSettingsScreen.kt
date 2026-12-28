@@ -213,6 +213,10 @@ private fun LazyListScope.openConnectSettings(
                 icon = { MaskedIcon(Res.drawable.language, IconMaskColors.IconWarmGray) },
             )
         }
+        endpointCongestionControlPreference(
+            value = state.congestionControl,
+            onValueChange = viewModel::setCongestionControl,
+        )
         item("local_hostname", PreferenceType.TEXT_FIELD) {
             TextFieldPreference(
                 value = state.localHostname,

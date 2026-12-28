@@ -177,6 +177,10 @@ private fun LazyListScope.ikev2Settings(
                 icon = { MaskedIcon(Res.drawable.domain, IconMaskColors.IconCyan) },
             )
         }
+        endpointCongestionControlPreference(
+            value = state.congestionControl,
+            onValueChange = viewModel::setCongestionControl,
+        )
         item("mtu", PreferenceType.TEXT_FIELD) {
             TextFieldPreference(
                 value = state.mtu,

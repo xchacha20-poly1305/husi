@@ -10,10 +10,20 @@ import fr.husi.ktx.toJsonElementKxs
 import fr.husi.ktx.toJsonMapKxs
 import fr.husi.ktx.toJsonStringKxs
 
-private val profileFields = setOf("type", "tag", "management_url", "setup_key", "hostname", "state_directory", "exit_node")
+private val profileFields = setOf(
+    "type",
+    "tag",
+    "management_url",
+    "setup_key",
+    "hostname",
+    "state_directory",
+    "exit_node",
+    "congestion_control",
+)
 
 fun parseNetBirdEndpoint(json: JSONMap): NetBirdBean = NetBirdBean().apply {
     name = (json["tag"] as? String).orEmpty()
+    congestionControl = (json["congestion_control"] as? String).orEmpty()
     managementUrl = (json["management_url"] as? String).orEmpty()
     setupKey = (json["setup_key"] as? String).orEmpty()
     hostname = (json["hostname"] as? String).orEmpty()
@@ -28,6 +38,7 @@ fun parseNetBirdEndpoint(json: JSONMap): NetBirdBean = NetBirdBean().apply {
 fun buildNetBirdEndpoint(bean: NetBirdBean, profileId: Long? = null): JSONMap {
     return SingBoxOptions.Endpoint_NetBirdOptions().apply {
         type = TYPE_NETBIRD
+        congestion_control = bean.congestionControl.blankAsNull()
         management_url = bean.managementUrl.blankAsNull()
         setup_key = bean.setupKey.blankAsNull()
         hostname = bean.hostname.blankAsNull()

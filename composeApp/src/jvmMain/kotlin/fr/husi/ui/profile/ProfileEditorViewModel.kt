@@ -200,6 +200,13 @@ internal val congestionControls
         "new_reno",
     )
 
+internal val endpointCongestionControlsWithEmpty = listOf(
+    "",
+    "bbr",
+    "cubic",
+    "reno",
+)
+
 internal val congestionControlsWithEmpty: List<String>
     get() {
         val congestionControls = congestionControls

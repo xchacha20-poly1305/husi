@@ -17,6 +17,7 @@ fun buildSingBoxEndpointSSTPBean(bean: SSTPBean): SingBoxOptions.Endpoint_SSTPCl
     val methods = bean.parsedAuthMethods()
     return SingBoxOptions.Endpoint_SSTPClientOptions().apply {
         type = SingBoxConstants.TYPE_SSTP_CLIENT
+        congestion_control = bean.congestionControl.blankAsNull()
         server = bean.serverAddress
         server_port = bean.serverPort.takeIf { it > 0 }
         host = bean.host.blankAsNull()
@@ -85,6 +86,7 @@ fun buildSingBoxEndpointSSTPBean(bean: SSTPBean): SingBoxOptions.Endpoint_SSTPCl
 fun parseSSTPEndpoint(json: JSONMap): SSTPBean = SSTPBean().apply {
     parseBoxOutbound(json) { key, value ->
         when (key) {
+            "congestion_control" -> congestionControl = value.toString()
             "host" -> host = value.toString()
             "mtu" -> value.toString().toIntOrNull()?.let { mtu = it }
             "auth_methods" -> authMethods = listable<String>(value)?.joinToString(",").orEmpty()

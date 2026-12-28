@@ -23,6 +23,7 @@ class TailscaleBean : AbstractBean() {
         }
     }
 
+    var congestionControl: String = ""
     var stateDirectory: String = ""
     var authKey: String = ""
     var controlURL: String = ""
@@ -43,7 +44,7 @@ class TailscaleBean : AbstractBean() {
     var taildropDirectory: String = ""
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(0)
+        output.writeInt(1)
         super.serialize(output)
         output.writeString(stateDirectory)
         output.writeString(authKey)
@@ -60,10 +61,11 @@ class TailscaleBean : AbstractBean() {
         output.writeBoolean(sshServer)
         output.writeString(taildropDirectory)
         output.writeBoolean(advertiseFakeDNSRoutes)
+        output.writeString(congestionControl)
     }
 
     override fun deserialize(input: BinaryInput) {
-        val _ = input.readInt()
+        val version = input.readInt()
         super.deserialize(input)
         stateDirectory = input.readString()
         authKey = input.readString()
@@ -80,6 +82,9 @@ class TailscaleBean : AbstractBean() {
         sshServer = input.readBoolean()
         taildropDirectory = input.readString()
         advertiseFakeDNSRoutes = input.readBoolean()
+        if (version >= 1) {
+            congestionControl = input.readString()
+        }
     }
 
     override fun displayName(): String {

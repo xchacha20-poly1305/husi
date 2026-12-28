@@ -5247,6 +5247,9 @@ object SingBoxOptions {
         var peers: MutableList<WireGuardPeer>? = null
 
         @JvmField
+        var congestion_control: String? = null
+
+        @JvmField
         var udp_timeout: String? = null
 
         @JvmField
@@ -5410,6 +5413,9 @@ object SingBoxOptions {
 
         @JvmField
         var name: String? = null
+
+        @JvmField
+        var congestion_control: String? = null
 
         @JvmField
         var udp_timeout: String? = null
@@ -5623,6 +5629,9 @@ object SingBoxOptions {
 
         @JvmField
         var mtu: Int? = null
+
+        @JvmField
+        var congestion_control: String? = null
 
         @JvmField
         var udp_mapping: Int? = null
@@ -5877,6 +5886,9 @@ object SingBoxOptions {
         var mtu: Int? = null
 
         @JvmField
+        var congestion_control: String? = null
+
+        @JvmField
         var udp_mapping: Int? = null
 
         @JvmField
@@ -6072,6 +6084,9 @@ object SingBoxOptions {
         var system_interface_mtu: Int? = null
 
         @JvmField
+        var congestion_control: String? = null
+
+        @JvmField
         var udp_timeout: UDPTimeoutCompat? = null
 
         @JvmField
@@ -6164,6 +6179,9 @@ object SingBoxOptions {
 
         @JvmField
         var mtu: Int? = null
+
+        @JvmField
+        var congestion_control: String? = null
 
         @JvmField
         var udp_mapping: Int? = null
@@ -6305,6 +6323,9 @@ object SingBoxOptions {
 
         @JvmField
         var mtu: Int? = null
+
+        @JvmField
+        var congestion_control: String? = null
 
         @JvmField
         var udp_mapping: Int? = null
@@ -6477,6 +6498,9 @@ object SingBoxOptions {
 
         @JvmField
         var mtu: Int? = null
+
+        @JvmField
+        var congestion_control: String? = null
 
         @JvmField
         var udp_mapping: Int? = null

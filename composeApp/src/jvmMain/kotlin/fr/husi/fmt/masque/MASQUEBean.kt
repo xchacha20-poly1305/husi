@@ -30,6 +30,7 @@ class MASQUEBean : AbstractBean() {
         }
     }
 
+    var congestionControl: String = ""
     var username: String = ""
     var password: String = ""
     var path: String = ""
@@ -82,7 +83,7 @@ class MASQUEBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(3)
+        output.writeInt(4)
 
         // version 0
         super.serialize(output)
@@ -117,6 +118,9 @@ class MASQUEBean : AbstractBean() {
 
         // version 3
         output.writeString(connectionRotationInterval)
+
+        // version 4
+        output.writeString(congestionControl)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -161,6 +165,9 @@ class MASQUEBean : AbstractBean() {
         if (version >= 3) {
             connectionRotationInterval = input.readString()
         }
+        if (version >= 4) {
+            congestionControl = input.readString()
+        }
     }
 
     override fun clone(): MASQUEBean {
@@ -175,6 +182,7 @@ class MASQUEBean : AbstractBean() {
         other.connectionRotationInterval = connectionRotationInterval
         other.warp = warp
         other.mtu = mtu
+        other.congestionControl = congestionControl
         other.allowInsecure = allowInsecure
         other.disableSNI = disableSNI
         other.utlsFingerprint = utlsFingerprint

@@ -241,6 +241,7 @@ private fun parseOpenVPNNetwork(value: String): String {
 fun buildSingBoxEndpointOpenVPNBean(bean: OpenVPNBean): SingBoxOptions.Endpoint_OpenVPNClientOptions {
     return SingBoxOptions.Endpoint_OpenVPNClientOptions().apply {
         type = SingBoxConstants.TYPE_OPENVPN_CLIENT
+        congestion_control = bean.congestionControl.blankAsNull()
         server = bean.serverAddress
         server_port = bean.serverPort
         network = bean.network
@@ -282,6 +283,7 @@ fun buildSingBoxEndpointOpenVPNBean(bean: OpenVPNBean): SingBoxOptions.Endpoint_
 
 fun parseOpenVPNEndpoint(json: JSONMap): OpenVPNBean = OpenVPNBean().apply {
     name = json["tag"]?.toString().orEmpty()
+    congestionControl = json["congestion_control"]?.toString().orEmpty()
     serverAddress = json["server"]?.toString().orEmpty()
     json["server_port"]?.toString()?.toIntOrNull()?.let { serverPort = it }
     network = json["network"]?.toString().orEmpty()

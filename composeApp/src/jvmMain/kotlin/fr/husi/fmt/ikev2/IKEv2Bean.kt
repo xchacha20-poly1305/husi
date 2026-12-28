@@ -41,6 +41,7 @@ class IKEv2Bean : AbstractBean() {
 
     override val defaultPort get() = DEFAULT_PORT
 
+    var congestionControl: String = ""
     var localId: String = ""
     var remoteId: String = ""
     var authType: Int = AUTH_PSK
@@ -73,7 +74,7 @@ class IKEv2Bean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(0)
+        output.writeInt(1)
         super.serialize(output)
         output.writeString(localId)
         output.writeString(remoteId)
@@ -95,10 +96,10 @@ class IKEv2Bean : AbstractBean() {
         output.writeInt(tcpFallbackPort)
         output.writeInt(mtu)
         output.writeString(postQuantum)
+        output.writeString(congestionControl)
     }
 
     override fun deserialize(input: BinaryInput) {
-        @Suppress("UNUSED_VARIABLE", "unused")
         val version = input.readInt()
         super.deserialize(input)
         localId = input.readString()
@@ -121,6 +122,9 @@ class IKEv2Bean : AbstractBean() {
         tcpFallbackPort = input.readInt()
         mtu = input.readInt()
         postQuantum = input.readString()
+        if (version >= 1) {
+            congestionControl = input.readString()
+        }
     }
 
     override fun clone(): IKEv2Bean {

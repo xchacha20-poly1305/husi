@@ -44,6 +44,7 @@ class WireGuardBean : AbstractBean() {
         }
     }
 
+    var congestionControl: String = ""
     var localAddress: String = ""
     var privateKey: String = ""
     var mtu: Int = DEFAULT_MTU
@@ -86,7 +87,7 @@ class WireGuardBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(4)
+        output.writeInt(5)
         super.serialize(output)
         output.writeString(localAddress)
         output.writeString(privateKey)
@@ -102,6 +103,7 @@ class WireGuardBean : AbstractBean() {
             output.writeInt(peer.persistentKeepaliveInterval)
             output.writeString(peer.tag)
         }
+        output.writeString(congestionControl)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -153,6 +155,9 @@ class WireGuardBean : AbstractBean() {
                     persistentKeepaliveInterval = legacyKeepalive,
                 ),
             )
+        }
+        if (version >= 5) {
+            congestionControl = input.readString()
         }
     }
 

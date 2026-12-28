@@ -69,6 +69,12 @@ fun NetBirdSettingsScreen(
                     viewModel.update { it.copy(stateDirectory = value) }
                 }
             }
+            endpointCongestionControlPreference(
+                value = model.congestionControl,
+                onValueChange = { value ->
+                    viewModel.update { it.copy(congestionControl = value) }
+                },
+            )
             item("exit_node", PreferenceType.TEXT_FIELD) {
                 NetBirdTextField(Res.string.tailscale_exit_node, Res.drawable.domain, model.exitNode) { value ->
                     viewModel.update { it.copy(exitNode = value) }

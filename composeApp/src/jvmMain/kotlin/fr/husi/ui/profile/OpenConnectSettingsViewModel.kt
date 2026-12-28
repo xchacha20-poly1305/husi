@@ -13,6 +13,7 @@ internal data class OpenConnectUiState(
     override val customConfig: String = "",
     override val customOutbound: String = "",
     val name: String = "",
+    val congestionControl: String = "",
     val server: String = "https://127.0.0.1",
     val flavor: String = "",
     val username: String = "",
@@ -47,6 +48,7 @@ internal class OpenConnectSettingsViewModel : ProfileEditorViewModel<OpenConnect
                 customConfig = customConfigJson,
                 customOutbound = customOutboundJson,
                 name = name,
+                congestionControl = congestionControl,
                 server = server,
                 flavor = flavor,
                 username = username,
@@ -75,6 +77,7 @@ internal class OpenConnectSettingsViewModel : ProfileEditorViewModel<OpenConnect
         customConfigJson = it.customConfig
         customOutboundJson = it.customOutbound
         name = it.name
+        congestionControl = it.congestionControl
         server = it.server
         flavor = it.flavor
         username = it.username
@@ -103,6 +106,10 @@ internal class OpenConnectSettingsViewModel : ProfileEditorViewModel<OpenConnect
 
     override fun setCustomOutbound(outbound: String) {
         uiState.update { it.copy(customOutbound = outbound) }
+    }
+
+    fun setCongestionControl(value: String) {
+        uiState.update { it.copy(congestionControl = value) }
     }
 
     fun setName(value: String) {

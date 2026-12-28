@@ -31,6 +31,7 @@ private const val HEADER_PQ_ENABLED_FALSE = "false"
 fun buildSingBoxEndpointMASQUEBean(bean: MASQUEBean): SingBoxOptions.Endpoint_MASQUEClientOptions {
     return SingBoxOptions.Endpoint_MASQUEClientOptions().apply {
         type = SingBoxConstants.TYPE_MASQUE_CLIENT
+        congestion_control = bean.congestionControl.blankAsNull()
         server = bean.serverAddress
         server_port = bean.serverPort
         username = bean.username.blankAsNull()
@@ -101,6 +102,7 @@ fun parseMASQUEEndpoint(json: JSONMap): MASQUEBean = MASQUEBean().apply {
     var parsedHeaders: MutableMap<String, MutableList<String>>? = null
     parseBoxOutbound(json) { key, value ->
         when (key) {
+            "congestion_control" -> congestionControl = value.toString()
             "username" -> username = value.toString()
             "password" -> password = value.toString()
             "protocol" -> if (value.toString() == MASQUE_WARP_PROTOCOL) {

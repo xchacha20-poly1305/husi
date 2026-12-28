@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 class NetBirdBean : AbstractBean() {
+    var congestionControl: String = ""
     var managementUrl: String = ""
     var setupKey: String = ""
     var hostname: String = ""
@@ -15,23 +16,27 @@ class NetBirdBean : AbstractBean() {
     var exitNode: String = ""
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(0)
+        output.writeInt(1)
         super.serialize(output)
         output.writeString(managementUrl)
         output.writeString(setupKey)
         output.writeString(hostname)
         output.writeString(stateDirectory)
         output.writeString(exitNode)
+        output.writeString(congestionControl)
     }
 
     override fun deserialize(input: BinaryInput) {
-        val _ = input.readInt()
+        val version = input.readInt()
         super.deserialize(input)
         managementUrl = input.readString()
         setupKey = input.readString()
         hostname = input.readString()
         stateDirectory = input.readString()
         exitNode = input.readString()
+        if (version >= 1) {
+            congestionControl = input.readString()
+        }
     }
 
     override fun displayName(): String = name.ifBlank {
