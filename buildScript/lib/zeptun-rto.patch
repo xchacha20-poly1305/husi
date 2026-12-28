@@ -1,0 +1,84 @@
+From f5385ad709fea0d3e7e8d98c3b490b3c3a608b35
+Author: yfarrokhi
+Subject: tcp: advance snd_nxt after timeout retransmission to avoid duplicate sends
+https://github.com/Noisemux/zeptun/pull/13
+
+
+diff --git a/src/stack/tcp.zig b/src/stack/tcp.zig
+index b55b0db..e03d908 100644
+--- a/src/stack/tcp.zig
++++ b/src/stack/tcp.zig
+@@ -856,10 +856,15 @@ pub fn Tcp(comptime W: type) type {
+                         var flags: u8 = ACK;
+                         if (c.fin_sent and g.len == c.tx_bytes and seqLe(c.snd_max, c.snd_una +% g.len +% 1)) flags |= FIN;
+                         t.sendSegment(w, c, c.snd_una, flags, parts[0..g.n], g.len, false);
++                        // An RTO rewinds snd_nxt. Account for the retransmit before
++                        // normal output can send the same sequence range again.
++                        const end = c.snd_una +% g.len +% @as(u32, @intFromBool(flags & FIN != 0));
++                        if (seqLt(c.snd_nxt, end)) c.snd_nxt = end;
+                         w.counters.inc(.tcp_retransmits);
+                     }
+                 } else if (c.fin_sent) {
+                     t.sendSegment(w, c, c.snd_una, FIN | ACK, &.{}, 0, false);
++                    c.snd_nxt = c.snd_max;
+                     w.counters.inc(.tcp_retransmits);
+                 }
+                 c.rtt_timing = false;
+diff --git a/src/tests/tcp_sim.zig b/src/tests/tcp_sim.zig
+index 9bff73c..a2a9eeb 100644
+--- a/src/tests/tcp_sim.zig
++++ b/src/tests/tcp_sim.zig
+@@ -1244,3 +1244,53 @@ test "tcp simulation seeded scenarios" {
+         };
+     }
+ }
++
++test "tcp RTO sends the oldest data once per flush" {
++    try expectSingleTimeoutSend(false);
++}
++
++test "tcp RTO sends a standalone FIN once per flush" {
++    try expectSingleTimeoutSend(true);
++}
++
++fn expectSingleTimeoutSend(fin_only: bool) !void {
++    if (!sys.is_linux) return error.SkipZigTest;
++    var prng = std.Random.DefaultPrng.init(42);
++    const sim = try Sim.create(std.testing.allocator, .{ .prng = &prng });
++    defer sim.destroy();
++    sim.to_engine = .{};
++    sim.to_client = .{ .delay_ms = 1 };
++    sim.client.total = if (fin_only) 0 else 64 * 1024;
++    const w = sim.w;
++    for (0..1000) |_| {
++        try sim.step(1);
++        var it = w.tcp.conns.iterator();
++        const c = w.tcp.conns.value(it.next() orelse continue);
++        if (c.snd_wnd == 0 or !c.rto_timer.active) continue;
++        if (fin_only) {
++            if (!c.fin_sent or c.tx_bytes != 0) continue;
++        } else if (c.state != .established or c.tx_bytes == 0) continue;
++        if (!seqLt(c.snd_una, c.snd_max)) continue;
++
++        // Hold back ACKs and expire the timer before the next output pass.
++        const start = sim.to_client.queue.items.len;
++        const oldest = c.snd_una;
++        w.wheel.cancel(&c.rto_timer);
++        SimWorker.onTimer(w, &c.rto_timer);
++        w.tcp.flush(w);
++        if (sim.failure) |err| return err;
++        var copies: usize = 0;
++        for (sim.to_client.queue.items[start..]) |packet| {
++            const p = try parse.parse(packet.data);
++            if (p.l4.tcp.seq != oldest) continue;
++            if (if (fin_only) p.l4.tcp.flags.fin else p.payload_len > 0) copies += 1;
++        }
++        try std.testing.expectEqual(@as(usize, 1), copies);
++        try std.testing.expect(seqGt(c.snd_nxt, oldest));
++        try std.testing.expect(!c.rtt_timing);
++        try sim.checkInvariants();
++        try sim.runReliable(.{ .prng = &prng });
++        return;
++    }
++    return error.NoOutstandingData;
++}

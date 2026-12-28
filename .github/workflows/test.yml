@@ -111,7 +111,7 @@ jobs:
       - uses: ./.github/actions/go-android-cache
       # androidMain compiles against the aar, so Android lint cannot run without it.
       - name: Build Android libcore
-        run: make libcore_android
+        run: ZEPTUN_TEST=1 make libcore_android
       - name: Lint Kotlin, string resources, and Android
         run: |
           make lint_kotlin
