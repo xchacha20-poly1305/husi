@@ -32,10 +32,7 @@ internal data class VMessUiState(
     override val certPublicKeySha256: String = "",
     override val allowInsecure: Boolean = false,
     override val disableSNI: Boolean = false,
-    override val tlsFragment: String = "",
-    override val tlsFragmentFallbackDelay: String = "",
-    override val tlsSpoof: String = "",
-    override val tlsSpoofMethod: String = "",
+    override val tlsCamouflage: TlsCamouflageState = TlsCamouflageState(),
     override val utlsFingerprint: String = "",
     override val realityPublicKey: String = "",
     override val realityShortID: String = "",
@@ -93,10 +90,13 @@ internal class VMessSettingsViewModel : StandardV2RaySettingsViewModel<VMessBean
                 certPublicKeySha256 = certPublicKeySha256,
                 allowInsecure = allowInsecure,
                 disableSNI = disableSNI,
-                tlsFragment = fragment,
-                tlsFragmentFallbackDelay = fragmentFallbackDelay,
-                tlsSpoof = tlsSpoof,
-                tlsSpoofMethod = tlsSpoofMethod,
+                tlsCamouflage = TlsCamouflageState(
+                    fragment = fragment,
+                    fragmentFallbackDelay = fragmentFallbackDelay,
+                    spoof = tlsSpoof,
+                    spoofMethod = tlsSpoofMethod,
+                    spoofTTL = tlsSpoofTTL,
+                ),
                 utlsFingerprint = utlsFingerprint,
                 realityPublicKey = realityPublicKey,
                 realityShortID = realityShortID,
@@ -148,10 +148,11 @@ internal class VMessSettingsViewModel : StandardV2RaySettingsViewModel<VMessBean
         certPublicKeySha256 = state.certPublicKeySha256
         allowInsecure = state.allowInsecure
         disableSNI = state.disableSNI
-        fragment = state.tlsFragment
-        fragmentFallbackDelay = state.tlsFragmentFallbackDelay
-        tlsSpoof = state.tlsSpoof
-        tlsSpoofMethod = state.tlsSpoofMethod
+        fragment = state.tlsCamouflage.fragment
+        fragmentFallbackDelay = state.tlsCamouflage.fragmentFallbackDelay
+        tlsSpoof = state.tlsCamouflage.spoof
+        tlsSpoofMethod = state.tlsCamouflage.spoofMethod
+        tlsSpoofTTL = state.tlsCamouflage.spoofTTL
         utlsFingerprint = state.utlsFingerprint
         realityPublicKey = state.realityPublicKey
         realityShortID = state.realityShortID
@@ -258,20 +259,10 @@ internal class VMessSettingsViewModel : StandardV2RaySettingsViewModel<VMessBean
         uiState.update { it.copy(disableSNI = disable) }
     }
 
-    override fun setTlsFragment(method: String) {
-        uiState.update { it.copy(tlsFragment = method) }
-    }
-
-    override fun setTlsFragmentFallbackDelay(delay: String) {
-        uiState.update { it.copy(tlsFragmentFallbackDelay = delay) }
-    }
-
-    override fun setTlsSpoof(value: String) {
-        uiState.update { it.copy(tlsSpoof = value) }
-    }
-
-    override fun setTlsSpoofMethod(value: String) {
-        uiState.update { it.copy(tlsSpoofMethod = value) }
+    override fun updateTlsCamouflage(transform: (TlsCamouflageState) -> TlsCamouflageState) {
+        uiState.update {
+            it.copy(tlsCamouflage = transform(it.tlsCamouflage))
+        }
     }
 
     override fun setUtlsFingerprint(fingerprint: String) {

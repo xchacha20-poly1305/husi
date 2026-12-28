@@ -26,10 +26,7 @@ internal sealed interface StandardV2RayUiState : ProfileEditorUiState {
     val certPublicKeySha256: String
     val allowInsecure: Boolean
     val disableSNI: Boolean
-    val tlsFragment: String
-    val tlsFragmentFallbackDelay: String
-    val tlsSpoof: String
-    val tlsSpoofMethod: String
+    val tlsCamouflage: TlsCamouflageState
     val utlsFingerprint: String
     val realityPublicKey: String
     val realityShortID: String
@@ -49,7 +46,7 @@ internal sealed interface StandardV2RayUiState : ProfileEditorUiState {
 
 @Stable
 internal abstract class StandardV2RaySettingsViewModel<T : StandardV2RayBean> :
-    ProfileEditorViewModel<T>() {
+    ProfileEditorViewModel<T>(), TlsCamouflageEditor {
 
     abstract fun setName(name: String)
     abstract fun setAddress(address: String)
@@ -69,10 +66,6 @@ internal abstract class StandardV2RaySettingsViewModel<T : StandardV2RayBean> :
     abstract fun setCertPublicKeySha256(sha256: String)
     abstract fun setAllowInsecure(allow: Boolean)
     abstract fun setDisableSNI(disable: Boolean)
-    abstract fun setTlsFragment(method: String)
-    abstract fun setTlsFragmentFallbackDelay(delay: String)
-    abstract fun setTlsSpoof(value: String)
-    abstract fun setTlsSpoofMethod(value: String)
     abstract fun setUtlsFingerprint(fingerprint: String)
     abstract fun setRealityPublicKey(publicKey: String)
     abstract fun setRealityShortID(shortID: String)

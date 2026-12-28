@@ -1,5 +1,7 @@
 package fr.husi.ui
 
+import fr.husi.ui.profile.TlsCamouflageEditor
+import fr.husi.ui.profile.TlsCamouflageState
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
@@ -44,10 +46,7 @@ data class RouteSettingsUiState(
 
     val overrideAddress: String = "",
     val overridePort: Int = 0,
-    val tlsFragment: String = "",
-    val tlsFragmentFallbackDelay: String = "",
-    val tlsSpoof: String = "",
-    val tlsSpoofMethod: String = "",
+    val tlsCamouflage: TlsCamouflageState = TlsCamouflageState(),
 
     val resolveRouteOnly: Boolean = false,
     val resolveStrategy: String = "",
@@ -97,7 +96,7 @@ data class RouteSettingsUiState(
 internal class RouteSettingsViewModel(
     routeId: Long,
     state: RouteSettingsUiState?,
-) : ViewModel() {
+) : ViewModel(), TlsCamouflageEditor {
 
     val uiState: StateFlow<RouteSettingsUiState>
         field = MutableStateFlow(RouteSettingsUiState())
@@ -171,10 +170,13 @@ internal class RouteSettingsViewModel(
 
                 overrideAddress = entity.overrideAddress,
                 overridePort = entity.overridePort,
-                tlsFragment = entity.tlsFragment,
-                tlsFragmentFallbackDelay = entity.tlsFragmentFallbackDelay,
-                tlsSpoof = entity.tlsSpoof,
-                tlsSpoofMethod = entity.tlsSpoofMethod,
+                tlsCamouflage = TlsCamouflageState(
+                    fragment = entity.tlsFragment,
+                    fragmentFallbackDelay = entity.tlsFragmentFallbackDelay,
+                    spoof = entity.tlsSpoof,
+                    spoofMethod = entity.tlsSpoofMethod,
+                    spoofTTL = entity.tlsSpoofTTL,
+                ),
 
                 resolveRouteOnly = entity.resolveRouteOnly,
                 resolveStrategy = entity.resolveStrategy,
@@ -222,10 +224,11 @@ internal class RouteSettingsViewModel(
 
         overrideAddress = state.overrideAddress
         overridePort = state.overridePort
-        tlsFragment = state.tlsFragment
-        tlsFragmentFallbackDelay = state.tlsFragmentFallbackDelay
-        tlsSpoof = state.tlsSpoof
-        tlsSpoofMethod = state.tlsSpoofMethod
+        tlsFragment = state.tlsCamouflage.fragment
+        tlsFragmentFallbackDelay = state.tlsCamouflage.fragmentFallbackDelay
+        tlsSpoof = state.tlsCamouflage.spoof
+        tlsSpoofMethod = state.tlsCamouflage.spoofMethod
+        tlsSpoofTTL = state.tlsCamouflage.spoofTTL
 
         resolveRouteOnly = state.resolveRouteOnly
         resolveStrategy = state.resolveStrategy
@@ -388,27 +391,9 @@ internal class RouteSettingsViewModel(
         }
     }
 
-    fun setTlsFragment(tlsFragment: String) {
-        viewModelScope.launch {
-            uiState.update { it.copy(tlsFragment = tlsFragment) }
-        }
-    }
-
-    fun setTlsFragmentFallbackDelay(tlsFragmentFallbackDelay: String) {
-        viewModelScope.launch {
-            uiState.update { it.copy(tlsFragmentFallbackDelay = tlsFragmentFallbackDelay) }
-        }
-    }
-
-    fun setTlsSpoof(tlsSpoof: String) {
-        viewModelScope.launch {
-            uiState.update { it.copy(tlsSpoof = tlsSpoof) }
-        }
-    }
-
-    fun setTlsSpoofMethod(tlsSpoofMethod: String) {
-        viewModelScope.launch {
-            uiState.update { it.copy(tlsSpoofMethod = tlsSpoofMethod) }
+    override fun updateTlsCamouflage(transform: (TlsCamouflageState) -> TlsCamouflageState) {
+        uiState.update {
+            it.copy(tlsCamouflage = transform(it.tlsCamouflage))
         }
     }
 

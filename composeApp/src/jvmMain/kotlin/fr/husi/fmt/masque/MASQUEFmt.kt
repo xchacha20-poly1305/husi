@@ -2,6 +2,8 @@
 
 package fr.husi.fmt.masque
 
+import fr.husi.fmt.applyTlsSpoof
+import fr.husi.fmt.readTlsSpoof
 import fr.husi.fmt.HttpVersion
 import fr.husi.fmt.buildHeader
 import fr.husi.fmt.listable
@@ -80,10 +82,7 @@ fun buildSingBoxEndpointMASQUEBean(bean: MASQUEBean): SingBoxOptions.Endpoint_MA
                 if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                     fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
                 }
-                bean.tlsSpoof.blankAsNull()?.let {
-                    spoof = it
-                    spoof_method = bean.tlsSpoofMethod.blankAsNull()
-                }
+                applyTlsSpoof(bean)
                 if (bean.ech) {
                     ech = SingBoxOptions.OutboundECHOptions().apply {
                         enabled = true
@@ -145,8 +144,7 @@ fun parseMASQUEEndpoint(json: JSONMap): MASQUEBean = MASQUEBean().apply {
                 utlsFingerprint = tls.utls?.fingerprint.orEmpty()
                 tlsFragment = tls.fragment?.method.orEmpty()
                 tlsFragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
-                tlsSpoof = tls.spoof.orEmpty()
-                tlsSpoofMethod = tls.spoof_method.orEmpty()
+                readTlsSpoof(tls)
                 tls.ech?.let {
                     ech = it.enabled == true
                     it.config?.joinToString("\n")?.let { config ->

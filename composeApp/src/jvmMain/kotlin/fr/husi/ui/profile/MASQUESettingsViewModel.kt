@@ -36,10 +36,7 @@ internal data class MASQUEUiState(
     val utlsFingerprint: String = "",
     val allowInsecure: Boolean = false,
     val disableSNI: Boolean = false,
-    val tlsFragment: String = "",
-    val tlsFragmentFallbackDelay: String = "",
-    val tlsSpoof: String = "",
-    val tlsSpoofMethod: String = "",
+    val tlsCamouflage: TlsCamouflageState = TlsCamouflageState(),
     val ech: Boolean = false,
     val echConfig: String = "",
     val echQueryServerName: String = "",
@@ -59,7 +56,7 @@ internal data class MASQUEUiState(
 }
 
 @Stable
-internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
+internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>(), TlsCamouflageEditor {
     override fun createBean() = MASQUEBean().applyDefaultValues()
 
     override val uiState: StateFlow<MASQUEUiState>
@@ -92,10 +89,13 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
                 utlsFingerprint = utlsFingerprint,
                 allowInsecure = allowInsecure,
                 disableSNI = disableSNI,
-                tlsFragment = tlsFragment,
-                tlsFragmentFallbackDelay = tlsFragmentFallbackDelay,
-                tlsSpoof = tlsSpoof,
-                tlsSpoofMethod = tlsSpoofMethod,
+                tlsCamouflage = TlsCamouflageState(
+                    fragment = tlsFragment,
+                    fragmentFallbackDelay = tlsFragmentFallbackDelay,
+                    spoof = tlsSpoof,
+                    spoofMethod = tlsSpoofMethod,
+                    spoofTTL = tlsSpoofTTL,
+                ),
                 ech = ech,
                 echConfig = echConfig,
                 echQueryServerName = echQueryServerName,
@@ -131,10 +131,11 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
         utlsFingerprint = state.utlsFingerprint
         allowInsecure = state.allowInsecure
         disableSNI = state.disableSNI
-        tlsFragment = state.tlsFragment
-        tlsFragmentFallbackDelay = state.tlsFragmentFallbackDelay
-        tlsSpoof = state.tlsSpoof
-        tlsSpoofMethod = state.tlsSpoofMethod
+        tlsFragment = state.tlsCamouflage.fragment
+        tlsFragmentFallbackDelay = state.tlsCamouflage.fragmentFallbackDelay
+        tlsSpoof = state.tlsCamouflage.spoof
+        tlsSpoofMethod = state.tlsCamouflage.spoofMethod
+        tlsSpoofTTL = state.tlsCamouflage.spoofTTL
         ech = state.ech
         echConfig = state.echConfig
         echQueryServerName = state.echQueryServerName
@@ -238,20 +239,10 @@ internal class MASQUESettingsViewModel : ProfileEditorViewModel<MASQUEBean>() {
         uiState.update { it.copy(disableSNI = disable) }
     }
 
-    fun setTlsFragment(method: String) {
-        uiState.update { it.copy(tlsFragment = method) }
-    }
-
-    fun setTlsFragmentFallbackDelay(delay: String) {
-        uiState.update { it.copy(tlsFragmentFallbackDelay = delay) }
-    }
-
-    fun setTlsSpoof(value: String) {
-        uiState.update { it.copy(tlsSpoof = value) }
-    }
-
-    fun setTlsSpoofMethod(value: String) {
-        uiState.update { it.copy(tlsSpoofMethod = value) }
+    override fun updateTlsCamouflage(transform: (TlsCamouflageState) -> TlsCamouflageState) {
+        uiState.update {
+            it.copy(tlsCamouflage = transform(it.tlsCamouflage))
+        }
     }
 
     fun setEch(enabled: Boolean) {

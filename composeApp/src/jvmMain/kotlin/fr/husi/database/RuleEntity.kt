@@ -57,6 +57,7 @@ data class RuleEntity(
     @ColumnInfo(defaultValue = "") var tlsFragmentFallbackDelay: String = "",
     @ColumnInfo(defaultValue = "") var tlsSpoof: String = "",
     @ColumnInfo(defaultValue = "") var tlsSpoofMethod: String = "",
+    @ColumnInfo(defaultValue = "0") var tlsSpoofTTL: Int = 0,
 
     // action: resolve
     @ColumnInfo(defaultValue = "0") var resolveRouteOnly: Boolean = false,

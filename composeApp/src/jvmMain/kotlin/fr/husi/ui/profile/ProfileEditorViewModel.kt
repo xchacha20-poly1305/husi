@@ -246,4 +246,5 @@ val tlsSpoofMethod = listOf(
     SingBoxConstants.TLS_SPOOF_WRONG_ACK,
     SingBoxConstants.TLS_SPOOF_WRONG_MD5,
     SingBoxConstants.TLS_SPOOF_WRONG_TIMESTAMP,
+    SingBoxConstants.TLS_SPOOF_WRONG_TTL,
 )

@@ -1,6 +1,7 @@
 package fr.husi.fmt.sstp
 
 import fr.husi.fmt.AbstractBean
+import fr.husi.fmt.TlsSpoofBean
 import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.ValidateResult
 import fr.husi.io.BinaryInput
@@ -11,7 +12,7 @@ import fr.husi.resources.warn_insecure
 import kotlinx.serialization.Serializable as KxsSerializable
 
 @KxsSerializable
-class SSTPBean : AbstractBean() {
+class SSTPBean : AbstractBean(), TlsSpoofBean {
 
     companion object {
         const val DEFAULT_PORT = 443
@@ -103,8 +104,9 @@ class SSTPBean : AbstractBean() {
     var disableSNI: Boolean = false
     var tlsFragment: String = ""
     var tlsFragmentFallbackDelay: String = "500ms"
-    var tlsSpoof: String = ""
-    var tlsSpoofMethod: String = ""
+    override var tlsSpoof: String = ""
+    override var tlsSpoofMethod: String = ""
+    override var tlsSpoofTTL: Int = 0
     var ech: Boolean = false
     var echConfig: String = ""
     var echQueryServerName: String = ""
@@ -143,7 +145,7 @@ class SSTPBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(1)
+        output.writeInt(2)
         super.serialize(output)
         output.writeString(host)
         output.writeInt(mtu)
@@ -175,6 +177,7 @@ class SSTPBean : AbstractBean() {
         output.writeString(clientCert)
         output.writeString(clientKey)
         output.writeString(congestionControl)
+        output.writeInt(tlsSpoofTTL)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -211,6 +214,9 @@ class SSTPBean : AbstractBean() {
         clientKey = input.readString()
         if (version >= 1) {
             congestionControl = input.readString()
+        }
+        if (version >= 2) {
+            tlsSpoofTTL = input.readInt()
         }
     }
 

@@ -2,6 +2,7 @@ package fr.husi.fmt.anytls
 
 import kotlinx.serialization.Serializable as KxsSerializable
 import fr.husi.fmt.AbstractBean
+import fr.husi.fmt.TlsSpoofBean
 import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.ValidateResult
 import fr.husi.fmt.migrateLegacyTlsFragment
@@ -11,7 +12,7 @@ import fr.husi.resources.Res
 import fr.husi.resources.warn_insecure
 
 @KxsSerializable
-class AnyTLSBean : AbstractBean() {
+class AnyTLSBean : AbstractBean(), TlsSpoofBean {
 
     companion object {
         @JvmField
@@ -47,8 +48,9 @@ class AnyTLSBean : AbstractBean() {
     var echQueryServerName: String = ""
     var clientCert: String = ""
     var clientKey: String = ""
-    var tlsSpoof: String = ""
-    var tlsSpoofMethod: String = ""
+    override var tlsSpoof: String = ""
+    override var tlsSpoofMethod: String = ""
+    override var tlsSpoofTTL: Int = 0
 
     override fun initializeDefaultValues() {
         super.initializeDefaultValues()
@@ -66,7 +68,7 @@ class AnyTLSBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(11)
+        output.writeInt(12)
 
         // version 0
         super.serialize(output)
@@ -113,6 +115,7 @@ class AnyTLSBean : AbstractBean() {
 
         // version 10
         output.writeString(certificateSha256)
+        output.writeInt(tlsSpoofTTL)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -176,6 +179,9 @@ class AnyTLSBean : AbstractBean() {
         if (version >= 10) {
             certificateSha256 = input.readString()
         }
+        if (version >= 12) {
+            tlsSpoofTTL = input.readInt()
+        }
     }
 
     override fun clone(): AnyTLSBean {
@@ -191,6 +197,7 @@ class AnyTLSBean : AbstractBean() {
         other.echConfig = echConfig
         other.tlsFragment = tlsFragment
         other.tlsFragmentFallbackDelay = tlsFragmentFallbackDelay
+        other.tlsSpoofTTL = tlsSpoofTTL
         other.idleSessionCheckInterval = idleSessionCheckInterval
         other.idleSessionTimeout = idleSessionTimeout
         other.minIdleSession = minIdleSession

@@ -36,10 +36,9 @@ internal data class SSTPUiState(
     val utlsFingerprint: String = "",
     val allowInsecure: Boolean = false,
     val disableSNI: Boolean = false,
-    val tlsFragment: String = "",
-    val tlsFragmentFallbackDelay: String = "500ms",
-    val tlsSpoof: String = "",
-    val tlsSpoofMethod: String = "",
+    val tlsCamouflage: TlsCamouflageState = TlsCamouflageState(
+        fragmentFallbackDelay = "500ms",
+    ),
     val ech: Boolean = false,
     val echConfig: String = "",
     val echQueryServerName: String = "",
@@ -56,7 +55,7 @@ internal data class SSTPUiState(
 }
 
 @Stable
-internal class SSTPSettingsViewModel : ProfileEditorViewModel<SSTPBean>() {
+internal class SSTPSettingsViewModel : ProfileEditorViewModel<SSTPBean>(), TlsCamouflageEditor {
 
     override fun createBean() = SSTPBean().applyDefaultValues()
 
@@ -93,10 +92,13 @@ internal class SSTPSettingsViewModel : ProfileEditorViewModel<SSTPBean>() {
                 utlsFingerprint = utlsFingerprint,
                 allowInsecure = allowInsecure,
                 disableSNI = disableSNI,
-                tlsFragment = tlsFragment,
-                tlsFragmentFallbackDelay = tlsFragmentFallbackDelay,
-                tlsSpoof = tlsSpoof,
-                tlsSpoofMethod = tlsSpoofMethod,
+                tlsCamouflage = TlsCamouflageState(
+                    fragment = tlsFragment,
+                    fragmentFallbackDelay = tlsFragmentFallbackDelay,
+                    spoof = tlsSpoof,
+                    spoofMethod = tlsSpoofMethod,
+                    spoofTTL = tlsSpoofTTL,
+                ),
                 ech = ech,
                 echConfig = echConfig,
                 echQueryServerName = echQueryServerName,
@@ -133,10 +135,11 @@ internal class SSTPSettingsViewModel : ProfileEditorViewModel<SSTPBean>() {
         utlsFingerprint = it.utlsFingerprint
         allowInsecure = it.allowInsecure
         disableSNI = it.disableSNI
-        tlsFragment = it.tlsFragment
-        tlsFragmentFallbackDelay = it.tlsFragmentFallbackDelay
-        tlsSpoof = it.tlsSpoof
-        tlsSpoofMethod = it.tlsSpoofMethod
+        tlsFragment = it.tlsCamouflage.fragment
+        tlsFragmentFallbackDelay = it.tlsCamouflage.fragmentFallbackDelay
+        tlsSpoof = it.tlsCamouflage.spoof
+        tlsSpoofMethod = it.tlsCamouflage.spoofMethod
+        tlsSpoofTTL = it.tlsCamouflage.spoofTTL
         ech = it.ech
         echConfig = it.echConfig
         echQueryServerName = it.echQueryServerName
@@ -257,20 +260,10 @@ internal class SSTPSettingsViewModel : ProfileEditorViewModel<SSTPBean>() {
         uiState.update { it.copy(disableSNI = disable) }
     }
 
-    fun setTlsFragment(method: String) {
-        uiState.update { it.copy(tlsFragment = method) }
-    }
-
-    fun setTlsFragmentFallbackDelay(delay: String) {
-        uiState.update { it.copy(tlsFragmentFallbackDelay = delay) }
-    }
-
-    fun setTlsSpoof(value: String) {
-        uiState.update { it.copy(tlsSpoof = value) }
-    }
-
-    fun setTlsSpoofMethod(value: String) {
-        uiState.update { it.copy(tlsSpoofMethod = value) }
+    override fun updateTlsCamouflage(transform: (TlsCamouflageState) -> TlsCamouflageState) {
+        uiState.update {
+            it.copy(tlsCamouflage = transform(it.tlsCamouflage))
+        }
     }
 
     fun setEch(enabled: Boolean) {

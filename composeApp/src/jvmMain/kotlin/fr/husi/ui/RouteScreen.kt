@@ -584,6 +584,9 @@ private fun RuleEntity.summary(): String {
     }
     if (tlsSpoof.isNotBlank()) summary += "tlsSpoof: $tlsSpoof"
     if (tlsSpoofMethod.isNotBlank()) summary += "tlsSpoofMethod: $tlsSpoofMethod"
+    if (tlsSpoofTTL > 0) {
+        summary += "tlsSpoofTTL: $tlsSpoofTTL"
+    }
 
     if (resolveRouteOnly) summary += "resolveRouteOnly"
     if (resolveStrategy.isNotBlank()) summary += "resolveStrategy: $resolveStrategy"

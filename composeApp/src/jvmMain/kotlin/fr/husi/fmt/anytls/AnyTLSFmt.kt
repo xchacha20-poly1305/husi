@@ -1,5 +1,7 @@
 package fr.husi.fmt.anytls
 
+import fr.husi.fmt.applyTlsSpoof
+import fr.husi.fmt.readTlsSpoof
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.fmt.parseBoxTLS
 import fr.husi.fmt.singbox.SingBoxConstants
@@ -76,10 +78,7 @@ fun buildSingBoxOutboundAnyTLSBean(bean: AnyTLSBean): SingBoxOptions.Outbound_An
             if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                 fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
             }
-            bean.tlsSpoof.blankAsNull()?.let {
-                spoof = it
-                spoof_method = bean.tlsSpoofMethod.blankAsNull()
-            }
+            applyTlsSpoof(bean)
             if (bean.ech) {
                 ech = SingBoxOptions.OutboundECHOptions().apply {
                     enabled = true
@@ -123,8 +122,7 @@ fun parseAnyTLSOutbound(json: JSONMap): AnyTLSBean = AnyTLSBean().apply {
                 utlsFingerprint = tls.utls?.fingerprint.orEmpty()
                 tlsFragment = tls.fragment?.method.orEmpty()
                 tlsFragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
-                tlsSpoof = tls.spoof.orEmpty()
-                tlsSpoofMethod = tls.spoof_method.orEmpty()
+                readTlsSpoof(tls)
                 tls.ech?.let {
                     ech = it.enabled == true
                     it.config?.joinToString("\n")?.let {

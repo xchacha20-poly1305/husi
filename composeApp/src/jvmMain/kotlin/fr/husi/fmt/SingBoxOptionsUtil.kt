@@ -206,6 +206,7 @@ fun Rule_Default.checkEmpty(): Boolean {
     if (override_address?.isNotEmpty() == true) return false
     if (override_port != null && override_port!! > 0) return false
     if (!tls_fragment?.method.isNullOrBlank()) return false
+    if (!tls_spoof.isNullOrBlank()) return false
 
     if (strategy != null) return false
     if (disable_cache == true) return false

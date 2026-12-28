@@ -28,7 +28,7 @@ require (
 	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1.0.20261224143104-80da2e178c54
 	github.com/sagernet/sing v0.9.7-0.20261227072720-f5a86a59f810
 	github.com/sagernet/sing-anytls v0.0.0-20261130041010-3d7db6ab4eb1
-	github.com/sagernet/sing-box v1.14.12-0.20261228023142-718b0478947e
+	github.com/sagernet/sing-box v1.14.12-0.20261228023142-364ff31cce3e
 	github.com/sagernet/sing-mux v0.3.10-0.20261223024355-29cb9368ad34
 	github.com/sagernet/sing-quic v0.7.2-0.20261227073503-344d738f208d
 	github.com/sagernet/sing-snell v0.0.0-20261222102955-6be4ed9421fb

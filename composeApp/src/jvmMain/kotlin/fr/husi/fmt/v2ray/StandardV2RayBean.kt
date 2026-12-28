@@ -1,6 +1,7 @@
 package fr.husi.fmt.v2ray
 
 import fr.husi.fmt.AbstractBean
+import fr.husi.fmt.TlsSpoofBean
 import fr.husi.fmt.ValidateResult
 import fr.husi.fmt.migrateLegacyTlsFragment
 import fr.husi.io.BinaryInput
@@ -11,7 +12,7 @@ import fr.husi.resources.warn_not_encrypted
 import kotlinx.serialization.Serializable as KxsSerializable
 
 @KxsSerializable
-abstract class StandardV2RayBean : AbstractBean() {
+abstract class StandardV2RayBean : AbstractBean(), TlsSpoofBean {
 
     companion object {
         const val PACKET_ENCODING_NONE = 0
@@ -36,8 +37,9 @@ abstract class StandardV2RayBean : AbstractBean() {
     var disableSNI: Boolean = false
     var fragment: String = ""
     var fragmentFallbackDelay: String = "500ms"
-    var tlsSpoof: String = ""
-    var tlsSpoofMethod: String = ""
+    override var tlsSpoof: String = ""
+    override var tlsSpoofMethod: String = ""
+    override var tlsSpoofTTL: Int = 0
     var certificates: String = ""
     var certificateSha256: String = ""
     var certPublicKeySha256: String = ""
@@ -63,7 +65,7 @@ abstract class StandardV2RayBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(15)
+        output.writeInt(16)
         super.serialize(output)
 
         output.writeString(uuid)
@@ -135,6 +137,7 @@ abstract class StandardV2RayBean : AbstractBean() {
         if (this is VMessBean) {
             output.writeBoolean(authenticatedLength)
         }
+        output.writeInt(tlsSpoofTTL)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -247,6 +250,9 @@ abstract class StandardV2RayBean : AbstractBean() {
             val _ = input.readInt()
             return
         }
+        if (version >= 16) {
+            tlsSpoofTTL = input.readInt()
+        }
     }
 
     override fun applyFeatureSettings(other: AbstractBean) {
@@ -259,6 +265,7 @@ abstract class StandardV2RayBean : AbstractBean() {
         other.echConfig = echConfig
         other.fragment = fragment
         other.fragmentFallbackDelay = fragmentFallbackDelay
+        other.tlsSpoofTTL = tlsSpoofTTL
     }
 
     protected fun validateTLSSettings(

@@ -2,6 +2,8 @@
 
 package fr.husi.fmt.singbox
 
+import fr.husi.platform.PlatformInfo
+
 object SingBoxConstants {
 
     const val RULE_SET_TAG_PLACEHOLDER = "{tag}"
@@ -158,8 +160,17 @@ object SingBoxConstants {
     const val TLS_SPOOF_WRONG_ACK = "wrong-ack"
     const val TLS_SPOOF_WRONG_MD5 = "wrong-md5"
     const val TLS_SPOOF_WRONG_TIMESTAMP = "wrong-timestamp"
+    const val TLS_SPOOF_WRONG_TTL = "wrong-ttl"
 
     const val CERTIFICATE_STORE_CHROME = "chrome"
     const val CERTIFICATE_STORE_MOZILLA = "mozilla"
 
+}
+
+fun isTlsSpoofWrongTTLEffective(
+    spoofMethod: String,
+    isAndroid: Boolean = PlatformInfo.isAndroid,
+): Boolean {
+    return spoofMethod == SingBoxConstants.TLS_SPOOF_WRONG_TTL ||
+        (isAndroid && spoofMethod.isBlank())
 }

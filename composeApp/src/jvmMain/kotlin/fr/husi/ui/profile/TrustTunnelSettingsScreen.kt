@@ -3,7 +3,6 @@ package fr.husi.ui.profile
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.AnnotatedString
-import fr.husi.compose.DurationTextField
 import fr.husi.compose.IconMaskColors
 import fr.husi.compose.IconMaskShapes
 import fr.husi.compose.ListPreference
@@ -18,8 +17,6 @@ import fr.husi.compose.UIntegerTextField
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
 import fr.husi.ktx.contentOrUnset
-import fr.husi.platform.PlatformInfo
-import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.resources.Res
 import fr.husi.resources.allow_insecure
 import fr.husi.resources.alpn
@@ -28,10 +25,8 @@ import fr.husi.resources.certificate_sha256
 import fr.husi.resources.certificates
 import fr.husi.resources.client_certificate
 import fr.husi.resources.client_key
-import fr.husi.resources.computer_cancel
 import fr.husi.resources.copyright
 import fr.husi.resources.directions_boat
-import fr.husi.resources.domino_mask
 import fr.husi.resources.ecg
 import fr.husi.resources.ech
 import fr.husi.resources.ech_config
@@ -57,12 +52,6 @@ import fr.husi.resources.security_settings
 import fr.husi.resources.server_address
 import fr.husi.resources.server_port
 import fr.husi.resources.sni
-import fr.husi.resources.texture
-import fr.husi.resources.timelapse
-import fr.husi.resources.tls_fragment
-import fr.husi.resources.tls_fragment_fallback_delay
-import fr.husi.resources.tls_spoof
-import fr.husi.resources.tls_spoof_method
 import fr.husi.resources.toc
 import fr.husi.resources.traffic
 import fr.husi.resources.tuic_congestion_controller
@@ -342,78 +331,19 @@ private fun LazyListScope.trustTunnelSettings(
             )
         }
     }
-    if (!PlatformInfo.isAndroid) {
-        preferenceGroup {
-            item("tls_spoof", PreferenceType.TEXT_FIELD) {
-                TextFieldPreference(
-                    value = uiState.tlsSpoof,
-                    onValueChange = { viewModel.setTlsSpoof(it) },
-                    title = { Text(stringResource(Res.string.tls_spoof)) },
-                    textToValue = { it },
-                    enabled = !uiState.quic,
-                    icon = {
-                        MaskedIcon(
-                            resource = Res.drawable.domino_mask,
-                            color = IconMaskColors.IconWarmGray,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.tlsSpoof)) },
-                    valueToText = { it },
-                )
-            }
-            item("tls_spoof_method", PreferenceType.LIST) {
-                ListPreference(
-                    value = uiState.tlsSpoofMethod,
-                    values = tlsSpoofMethod,
-                    onValueChange = { viewModel.setTlsSpoofMethod(it) },
-                    title = { Text(stringResource(Res.string.tls_spoof_method)) },
-                    enabled = !uiState.quic && uiState.tlsSpoof.isNotBlank(),
-                    icon = {
-                        MaskedIcon(
-                            resource = Res.drawable.computer_cancel,
-                            color = IconMaskColors.IconLightYellow,
-                        )
-                    },
-                    summary = { Text(contentOrUnset(uiState.tlsSpoofMethod)) },
-                    type = ListPreferenceType.DROPDOWN_MENU,
-                    valueToText = { AnnotatedString(it) },
-                )
-            }
-        }
+    preferenceGroup {
+        tlsSpoofPreferences(
+            state = uiState.tlsCamouflage,
+            editor = viewModel,
+            enabled = !uiState.quic,
+        )
     }
     preferenceGroup {
-        item("tls_fragment", PreferenceType.LIST) {
-            ListPreference(
-                value = uiState.tlsFragment,
-                values = tlsFragmentMethods,
-                onValueChange = { viewModel.setTlsFragment(it) },
-                title = { Text(stringResource(Res.string.tls_fragment)) },
-                enabled = !uiState.quic,
-                icon = {
-                    MaskedIcon(Res.drawable.texture, color = IconMaskColors.IconLightBlue)
-                },
-                summary = { Text(tlsFragmentMethodLabel(uiState.tlsFragment)) },
-                type = ListPreferenceType.DROPDOWN_MENU,
-                valueToText = { AnnotatedString(tlsFragmentMethodLabel(it)) },
-            )
-        }
-        item("tls_fragment_fallback_delay", PreferenceType.TEXT_FIELD) {
-            TextFieldPreference(
-                value = uiState.tlsFragmentFallbackDelay,
-                onValueChange = { viewModel.setTlsFragmentFallbackDelay(it) },
-                title = { Text(stringResource(Res.string.tls_fragment_fallback_delay)) },
-                textToValue = { it },
-                icon = {
-                    MaskedIcon(Res.drawable.timelapse, color = IconMaskColors.IconLightOrange)
-                },
-                enabled = uiState.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT && !uiState.quic,
-                summary = { Text(contentOrUnset(uiState.tlsFragmentFallbackDelay)) },
-                valueToText = { it },
-                textField = { state, onOk ->
-                    DurationTextField(state, onOk)
-                },
-            )
-        }
+        tlsFragmentPreferences(
+            state = uiState.tlsCamouflage,
+            editor = viewModel,
+            enabled = !uiState.quic,
+        )
     }
 
     item("category_ech", PreferenceType.CATEGORY) {

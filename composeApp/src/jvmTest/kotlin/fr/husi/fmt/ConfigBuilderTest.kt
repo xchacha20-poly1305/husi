@@ -490,6 +490,47 @@ class ConfigBuilderTest : HusiKoinTest() {
     }
 
     @Test
+    fun `route options emit TTL only for active wrong-ttl spoofing`() = runBlocking {
+        val group = ProxyGroup(name = "group").applyDefaultValues()
+        group.id = SagerDatabase.groupDao.createGroup(group)
+        val proxy = createSocksProxy(
+            groupId = group.id,
+            order = 1,
+            name = "main",
+            host = "1.1.1.1",
+            port = 1081,
+        )
+        val values = listOf(1, 255, 0, 256, -1, 42, 43)
+        for (ttl in values) {
+            ProfileManager.createRule(
+                RuleEntity(
+                    enabled = true,
+                    action = SingBoxConstants.ACTION_ROUTE_OPTIONS,
+                    domains = "full:ttl$ttl.example",
+                    tlsSpoof = if (ttl == 43) "" else "spoof.example",
+                    tlsSpoofMethod = if (ttl == 42) {
+                        SingBoxConstants.TLS_SPOOF_WRONG_SEQUENCE
+                    } else {
+                        SingBoxConstants.TLS_SPOOF_WRONG_TTL
+                    },
+                    tlsSpoofTTL = ttl,
+                ),
+            )
+        }
+        val rules = parseRouteRules(buildConfig(proxy))
+        for (ttl in values) {
+            val rule = rules.single {
+                it["domain"]?.listableItems?.singleOrNull()?.jsonPrimitive?.content == "ttl$ttl.example"
+            }
+            val expected = ttl.takeIf { it == 1 || it == 255 }
+            assertEquals(expected?.toString(), rule["tls_spoof_ttl"]?.jsonPrimitive?.content)
+            if (ttl == 43) {
+                assertEquals(null, rule["tls_spoof_method"])
+            }
+        }
+    }
+
+    @Test
     fun `buildConfig should keep rule targets on their root chain contexts`() = runBlocking {
         val group = ProxyGroup(name = "group").applyDefaultValues()
         group.id = SagerDatabase.groupDao.createGroup(group)

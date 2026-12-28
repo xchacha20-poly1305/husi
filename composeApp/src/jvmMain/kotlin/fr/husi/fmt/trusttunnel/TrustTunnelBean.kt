@@ -2,6 +2,7 @@ package fr.husi.fmt.trusttunnel
 
 import kotlinx.serialization.Serializable as KxsSerializable
 import fr.husi.fmt.AbstractBean
+import fr.husi.fmt.TlsSpoofBean
 import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.migrateDeletedCongestionControl
 import fr.husi.fmt.migrateLegacyTlsFragment
@@ -9,7 +10,7 @@ import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
 
 @KxsSerializable
-class TrustTunnelBean : AbstractBean() {
+class TrustTunnelBean : AbstractBean(), TlsSpoofBean {
     companion object {
         @JvmField
         val CREATOR = object : CREATOR<TrustTunnelBean>() {
@@ -44,11 +45,12 @@ class TrustTunnelBean : AbstractBean() {
     var echQueryServerName: String = ""
     var clientCert: String = ""
     var clientKey: String = ""
-    var tlsSpoof: String = ""
-    var tlsSpoofMethod: String = ""
+    override var tlsSpoof: String = ""
+    override var tlsSpoofMethod: String = ""
+    override var tlsSpoofTTL: Int = 0
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(3)
+        output.writeInt(4)
         super.serialize(output)
         output.writeString(username)
         output.writeString(password)
@@ -75,6 +77,7 @@ class TrustTunnelBean : AbstractBean() {
 
         // version 2
         output.writeString(certificateSha256)
+        output.writeInt(tlsSpoofTTL)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -114,6 +117,9 @@ class TrustTunnelBean : AbstractBean() {
         if (version >= 2) {
             certificateSha256 = input.readString()
         }
+        if (version >= 4) {
+            tlsSpoofTTL = input.readInt()
+        }
     }
 
     override fun clone(): TrustTunnelBean {
@@ -128,6 +134,7 @@ class TrustTunnelBean : AbstractBean() {
         other.echConfig = echConfig
         other.tlsFragment = tlsFragment
         other.tlsFragmentFallbackDelay = tlsFragmentFallbackDelay
+        other.tlsSpoofTTL = tlsSpoofTTL
         other.healthCheck = healthCheck
         other.quicCongestionControl = quicCongestionControl
     }

@@ -1000,6 +1000,9 @@ object SingBoxOptions {
         var spoof_method: String? = null
 
         @JvmField
+        var spoof_ttl: Int? = null
+
+        @JvmField
         var kernel_tx: Boolean? = null
 
         @JvmField
@@ -2115,6 +2118,9 @@ object SingBoxOptions {
         @JvmField
         var tls_spoof_method: String? = null
 
+        @JvmField
+        var tls_spoof_ttl: Int? = null
+
         // Generate note: nested type RawRouteOptionsActionOptions
         @JvmField
         var method: String? = null
@@ -2204,6 +2210,9 @@ object SingBoxOptions {
 
         @JvmField
         var tls_spoof_method: String? = null
+
+        @JvmField
+        var tls_spoof_ttl: Int? = null
 
         // Generate note: nested type RawRouteOptionsActionOptions
         @JvmField

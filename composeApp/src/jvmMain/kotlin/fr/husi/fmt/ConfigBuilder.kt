@@ -1510,8 +1510,11 @@ suspend fun buildConfig(
                             tls_fragment_fallback_delay =
                                 rule.tlsFragmentFallbackDelay.blankAsNull()
                         }
-                        tls_spoof = rule.tlsSpoof.blankAsNull()
-                        tls_spoof_method = rule.tlsSpoofMethod.blankAsNull()
+                        if (rule.tlsSpoof.isNotBlank()) {
+                            tls_spoof = rule.tlsSpoof.blankAsNull()
+                            tls_spoof_method = rule.tlsSpoofMethod.blankAsNull()
+                            tls_spoof_ttl = rule.tlsSpoofTTL.spoofTTLOrNull(rule.tlsSpoofMethod)
+                        }
                     }
 
                     SingBoxConstants.ACTION_RESOLVE -> {

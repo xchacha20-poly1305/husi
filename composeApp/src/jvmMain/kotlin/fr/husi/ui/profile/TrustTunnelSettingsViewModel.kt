@@ -27,10 +27,9 @@ internal data class TrustTunnelUiState(
     val certPublicKeySha256: String = "",
     val utlsFingerprint: String = "",
     val allowInsecure: Boolean = false,
-    val tlsFragment: String = "",
-    val tlsFragmentFallbackDelay: String = "0s",
-    val tlsSpoof: String = "",
-    val tlsSpoofMethod: String = "",
+    val tlsCamouflage: TlsCamouflageState = TlsCamouflageState(
+        fragmentFallbackDelay = "0s",
+    ),
     val ech: Boolean = false,
     val echConfig: String = "",
     val echQueryServerName: String = "",
@@ -39,7 +38,7 @@ internal data class TrustTunnelUiState(
 ) : ProfileEditorUiState
 
 @Stable
-internal class TrustTunnelSettingsViewModel : ProfileEditorViewModel<TrustTunnelBean>() {
+internal class TrustTunnelSettingsViewModel : ProfileEditorViewModel<TrustTunnelBean>(), TlsCamouflageEditor {
     override fun createBean() = TrustTunnelBean().applyDefaultValues()
 
     override val uiState: StateFlow<TrustTunnelUiState>
@@ -65,10 +64,13 @@ internal class TrustTunnelSettingsViewModel : ProfileEditorViewModel<TrustTunnel
                 certPublicKeySha256 = certPublicKeySha256,
                 utlsFingerprint = utlsFingerprint,
                 allowInsecure = allowInsecure,
-                tlsFragment = tlsFragment,
-                tlsFragmentFallbackDelay = tlsFragmentFallbackDelay,
-                tlsSpoof = tlsSpoof,
-                tlsSpoofMethod = tlsSpoofMethod,
+                tlsCamouflage = TlsCamouflageState(
+                    fragment = tlsFragment,
+                    fragmentFallbackDelay = tlsFragmentFallbackDelay,
+                    spoof = tlsSpoof,
+                    spoofMethod = tlsSpoofMethod,
+                    spoofTTL = tlsSpoofTTL,
+                ),
                 ech = ech,
                 echConfig = echConfig,
                 echQueryServerName = echQueryServerName,
@@ -98,10 +100,11 @@ internal class TrustTunnelSettingsViewModel : ProfileEditorViewModel<TrustTunnel
         certPublicKeySha256 = state.certPublicKeySha256
         utlsFingerprint = state.utlsFingerprint
         allowInsecure = state.allowInsecure
-        tlsFragment = state.tlsFragment
-        tlsFragmentFallbackDelay = state.tlsFragmentFallbackDelay
-        tlsSpoof = state.tlsSpoof
-        tlsSpoofMethod = state.tlsSpoofMethod
+        tlsFragment = state.tlsCamouflage.fragment
+        tlsFragmentFallbackDelay = state.tlsCamouflage.fragmentFallbackDelay
+        tlsSpoof = state.tlsCamouflage.spoof
+        tlsSpoofMethod = state.tlsCamouflage.spoofMethod
+        tlsSpoofTTL = state.tlsCamouflage.spoofTTL
         ech = state.ech
         echConfig = state.echConfig
         echQueryServerName = state.echQueryServerName
@@ -177,20 +180,10 @@ internal class TrustTunnelSettingsViewModel : ProfileEditorViewModel<TrustTunnel
         uiState.update { it.copy(allowInsecure = allow) }
     }
 
-    fun setTlsFragment(method: String) {
-        uiState.update { it.copy(tlsFragment = method) }
-    }
-
-    fun setTlsFragmentFallbackDelay(delay: String) {
-        uiState.update { it.copy(tlsFragmentFallbackDelay = delay) }
-    }
-
-    fun setTlsSpoof(value: String) {
-        uiState.update { it.copy(tlsSpoof = value) }
-    }
-
-    fun setTlsSpoofMethod(value: String) {
-        uiState.update { it.copy(tlsSpoofMethod = value) }
+    override fun updateTlsCamouflage(transform: (TlsCamouflageState) -> TlsCamouflageState) {
+        uiState.update {
+            it.copy(tlsCamouflage = transform(it.tlsCamouflage))
+        }
     }
 
     fun setEch(enabled: Boolean) {

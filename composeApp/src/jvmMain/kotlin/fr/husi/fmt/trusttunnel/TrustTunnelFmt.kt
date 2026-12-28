@@ -1,9 +1,14 @@
 package fr.husi.fmt.trusttunnel
 
+import fr.husi.fmt.applyTlsSpoof
+import fr.husi.fmt.readTlsSpoof
+import fr.husi.fmt.parseBoxOutbound
+import fr.husi.fmt.parseBoxTLS
 import fr.husi.fmt.singbox.SingBoxConstants
 import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.fmt.singbox.TLSFragment
 import fr.husi.fmt.singbox.toListable
+import fr.husi.ktx.JSONMap
 import fr.husi.ktx.blankAsNull
 import fr.husi.ktx.decodePemBlocks
 import fr.husi.ktx.emptyAsNull
@@ -86,10 +91,7 @@ fun buildSingBoxOutboundTrustTunnelBean(bean: TrustTunnelBean): SingBoxOptions.O
                 if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                     fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
                 }
-                bean.tlsSpoof.blankAsNull()?.let {
-                    spoof = it
-                    spoof_method = bean.tlsSpoofMethod.blankAsNull()
-                }
+                applyTlsSpoof(bean)
             }
             bean.utlsFingerprint.blankAsNull()?.let {
                 utls = SingBoxOptions.OutboundUTLSOptions().apply {
@@ -102,6 +104,41 @@ fun buildSingBoxOutboundTrustTunnelBean(bean: TrustTunnelBean): SingBoxOptions.O
                     enabled = true
                     config = bean.echConfig.blankAsNull()?.lines()?.toListable()
                     query_server_name = bean.echQueryServerName.blankAsNull()
+                }
+            }
+        }
+    }
+}
+
+@Suppress("UNCHECKED_CAST")
+fun parseTrustTunnelOutbound(json: JSONMap): TrustTunnelBean = TrustTunnelBean().apply {
+    parseBoxOutbound(json) { key, value ->
+        when (key) {
+            "username" -> username = value.toString()
+            "password" -> password = value.toString()
+            "health_check" -> healthCheck = value.toString().toBoolean()
+            "quic" -> quic = value.toString().toBoolean()
+            "quic_congestion_control" -> quicCongestionControl = value.toString()
+            "tls" -> {
+                val tlsField = value as? JSONMap ?: return@parseBoxOutbound
+                val tls = parseBoxTLS(tlsField)
+                serverName = tls.server_name.orEmpty()
+                allowInsecure = tls.insecure == true
+                alpn = tls.alpn?.joinToString(",").orEmpty()
+                certificates = tls.certificate?.joinToString("\n").orEmpty()
+                clientCert = tls.client_certificate?.joinToString("\n").orEmpty()
+                clientKey = tls.client_key?.joinToString("\n").orEmpty()
+                certificateSha256 = tls.certificate_sha256?.joinToString("\n").orEmpty()
+                certPublicKeySha256 =
+                    tls.certificate_public_key_sha256?.joinToString("\n").orEmpty()
+                utlsFingerprint = tls.utls?.fingerprint.orEmpty()
+                tlsFragment = tls.fragment?.method.orEmpty()
+                tlsFragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
+                readTlsSpoof(tls)
+                tls.ech?.let {
+                    ech = it.enabled == true
+                    echConfig = it.config?.joinToString("\n").orEmpty()
+                    echQueryServerName = it.query_server_name.orEmpty()
                 }
             }
         }

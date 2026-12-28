@@ -1,5 +1,6 @@
 package fr.husi.fmt.http
 
+import fr.husi.fmt.readTlsSpoof
 import fr.husi.fmt.HttpVersion
 import fr.husi.fmt.buildHeader
 import fr.husi.fmt.parseBoxOutbound
@@ -79,8 +80,7 @@ fun parseHttpOutbound(json: JSONMap): HttpBean = HttpBean().apply {
                 clientKey = tls.client_key?.joinToString("\n").orEmpty()
                 fragment = tls.fragment?.method.orEmpty()
                 fragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
-                tlsSpoof = tls.spoof.orEmpty()
-                tlsSpoofMethod = tls.spoof_method.orEmpty()
+                readTlsSpoof(tls)
                 tls.reality?.let {
                     realityPublicKey = it.public_key.orEmpty()
                     realityShortID = it.short_id.orEmpty()

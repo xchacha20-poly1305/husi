@@ -375,6 +375,7 @@
     <string name="tls_record_fragment">TLS 记录分片</string>
     <string name="tls_spoof">TLS 伪造 SNI</string>
     <string name="tls_spoof_method">伪造方法</string>
+    <string name="tls_spoof_ttl">伪造 TTL</string>
     <string name="prefer_ipv4">IPv4 优先</string>
     <string name="prefer_ipv6">IPv6 优先</string>
     <string name="ipv4_only">仅 IPv4</string>

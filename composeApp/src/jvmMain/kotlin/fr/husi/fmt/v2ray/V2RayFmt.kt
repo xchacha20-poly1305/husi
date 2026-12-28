@@ -2,6 +2,8 @@
 
 package fr.husi.fmt.v2ray
 
+import fr.husi.fmt.applyTlsSpoof
+import fr.husi.fmt.readTlsSpoof
 import fr.husi.fmt.HttpVersion
 import fr.husi.fmt.buildHeader
 import fr.husi.fmt.buildSingBoxMux
@@ -507,10 +509,7 @@ fun buildSingBoxOutboundTLS(bean: StandardV2RayBean): OutboundTLSOptions? {
         if (bean.fragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
             fragment_fallback_delay = bean.fragmentFallbackDelay.blankAsNull()
         }
-        bean.tlsSpoof.blankAsNull()?.let {
-            spoof = it
-            spoof_method = bean.tlsSpoofMethod.blankAsNull()
-        }
+        applyTlsSpoof(bean)
         var fingerprint = bean.utlsFingerprint
         if (bean.realityPublicKey.isNotBlank()) {
             reality = OutboundRealityOptions().apply {
@@ -710,8 +709,7 @@ fun parseStandardV2RayOutbound(json: JSONMap): StandardV2RayBean {
                 bean.utlsFingerprint = tls.utls?.fingerprint.orEmpty()
                 bean.fragment = tls.fragment?.method.orEmpty()
                 bean.fragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
-                bean.tlsSpoof = tls.spoof.orEmpty()
-                bean.tlsSpoofMethod = tls.spoof_method.orEmpty()
+                bean.readTlsSpoof(tls)
                 tls.ech?.let {
                     bean.ech = it.enabled == true
                     bean.echConfig = it.config?.joinToString("\n").orEmpty()

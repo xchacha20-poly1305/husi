@@ -61,6 +61,7 @@ import fr.husi.fmt.singbox.SingBoxConstants.TYPE_SSTP_CLIENT
 import fr.husi.fmt.singbox.SingBoxConstants.TYPE_TAILCAT
 import fr.husi.fmt.singbox.SingBoxConstants.TYPE_TROJAN
 import fr.husi.fmt.singbox.SingBoxConstants.TYPE_TUIC
+import fr.husi.fmt.singbox.SingBoxConstants.TYPE_TRUST_TUNNEL
 import fr.husi.fmt.singbox.SingBoxConstants.TYPE_VLESS
 import fr.husi.fmt.singbox.SingBoxConstants.TYPE_VMESS
 import fr.husi.fmt.singbox.SingBoxConstants.TYPE_WIREGUARD
@@ -96,6 +97,7 @@ import fr.husi.fmt.tailscale.parseTailcatOutbound
 import fr.husi.fmt.trojan.TrojanBean
 import fr.husi.fmt.trusttunnel.TrustTunnelBean
 import fr.husi.fmt.trusttunnel.buildSingBoxOutboundTrustTunnelBean
+import fr.husi.fmt.trusttunnel.parseTrustTunnelOutbound
 import fr.husi.fmt.tuic.TuicBean
 import fr.husi.fmt.tuic.buildSingBoxOutboundTuicBean
 import fr.husi.fmt.tuic.parseTuicOutbound
@@ -325,6 +327,8 @@ fun parseOutbound(json: JSONMap): AbstractBean? = when (json["type"].toString())
 
     TYPE_ANYTLS -> parseAnyTLSOutbound(json)
 
+    TYPE_TRUST_TUNNEL -> parseTrustTunnelOutbound(json)
+
     TYPE_NAIVE -> parseNaiveOutbound(json)
 
     else -> null
@@ -458,6 +462,7 @@ fun parseBoxTLS(field: JSONMap): OutboundTLSOptions = OutboundTLSOptions().apply
 
             "spoof" -> spoof = value.toString()
             "spoof_method" -> spoof_method = value.toString()
+            "spoof_ttl" -> spoof_ttl = value.toString().toIntOrNull()
 
             "utls" -> {
                 val utlsField = value as JSONMap

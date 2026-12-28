@@ -1,6 +1,7 @@
 package fr.husi.fmt.masque
 
 import fr.husi.fmt.AbstractBean
+import fr.husi.fmt.TlsSpoofBean
 import fr.husi.fmt.BeanConverters
 import fr.husi.fmt.HttpVersion
 import fr.husi.fmt.ValidateResult
@@ -13,7 +14,7 @@ import fr.husi.resources.warn_not_encrypted
 import kotlinx.serialization.Serializable as KxsSerializable
 
 @KxsSerializable
-class MASQUEBean : AbstractBean() {
+class MASQUEBean : AbstractBean(), TlsSpoofBean {
 
     companion object {
         const val DEFAULT_MTU = 1280
@@ -53,8 +54,9 @@ class MASQUEBean : AbstractBean() {
     var echQueryServerName: String = ""
     var clientCert: String = ""
     var clientKey: String = ""
-    var tlsSpoof: String = ""
-    var tlsSpoofMethod: String = ""
+    override var tlsSpoof: String = ""
+    override var tlsSpoofMethod: String = ""
+    override var tlsSpoofTTL: Int = 0
     var localAddress: String = ""
     var warp: Boolean = false
     var mtu: Int = DEFAULT_MTU
@@ -83,7 +85,7 @@ class MASQUEBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(4)
+        output.writeInt(5)
 
         // version 0
         super.serialize(output)
@@ -121,6 +123,7 @@ class MASQUEBean : AbstractBean() {
 
         // version 4
         output.writeString(congestionControl)
+        output.writeInt(tlsSpoofTTL)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -168,6 +171,9 @@ class MASQUEBean : AbstractBean() {
         if (version >= 4) {
             congestionControl = input.readString()
         }
+        if (version >= 5) {
+            tlsSpoofTTL = input.readInt()
+        }
     }
 
     override fun clone(): MASQUEBean {
@@ -190,6 +196,7 @@ class MASQUEBean : AbstractBean() {
         other.echConfig = echConfig
         other.tlsFragment = tlsFragment
         other.tlsFragmentFallbackDelay = tlsFragmentFallbackDelay
+        other.tlsSpoofTTL = tlsSpoofTTL
     }
 
     override val defaultPort get() = 443

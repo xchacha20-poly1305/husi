@@ -1,5 +1,7 @@
 package fr.husi.fmt.sstp
 
+import fr.husi.fmt.applyTlsSpoof
+import fr.husi.fmt.readTlsSpoof
 import fr.husi.fmt.listable
 import fr.husi.fmt.parseBoxOutbound
 import fr.husi.fmt.parseBoxTLS
@@ -55,10 +57,7 @@ fun buildSingBoxEndpointSSTPBean(bean: SSTPBean): SingBoxOptions.Endpoint_SSTPCl
             if (bean.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT) {
                 fragment_fallback_delay = bean.tlsFragmentFallbackDelay.blankAsNull()
             }
-            bean.tlsSpoof.blankAsNull()?.let {
-                spoof = it
-                spoof_method = bean.tlsSpoofMethod.blankAsNull()
-            }
+            applyTlsSpoof(bean)
             if (bean.ech) {
                 ech = SingBoxOptions.OutboundECHOptions().apply {
                     enabled = true
@@ -122,8 +121,7 @@ fun parseSSTPEndpoint(json: JSONMap): SSTPBean = SSTPBean().apply {
                 utlsFingerprint = tls.utls?.fingerprint.orEmpty()
                 tlsFragment = tls.fragment?.method.orEmpty()
                 tlsFragmentFallbackDelay = tls.fragment_fallback_delay.orEmpty()
-                tlsSpoof = tls.spoof.orEmpty()
-                tlsSpoofMethod = tls.spoof_method.orEmpty()
+                readTlsSpoof(tls)
                 tls.ech?.let {
                     ech = it.enabled == true
                     it.config?.joinToString("\n")?.let { config ->

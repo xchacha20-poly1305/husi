@@ -101,7 +101,6 @@ import fr.husi.resources.clash_mode
 import fr.husi.resources.clash_mode_lowercase_hint
 import fr.husi.resources.close
 import fr.husi.resources.compare_arrows
-import fr.husi.resources.computer_cancel
 import fr.husi.resources.custom_config
 import fr.husi.resources.delete
 import fr.husi.resources.delete_route_prompt
@@ -109,7 +108,6 @@ import fr.husi.resources.directions_boat
 import fr.husi.resources.dns
 import fr.husi.resources.dns_only
 import fr.husi.resources.domain
-import fr.husi.resources.domino_mask
 import fr.husi.resources.done
 import fr.husi.resources.emoji_symbols
 import fr.husi.resources.empty_route
@@ -118,7 +116,6 @@ import fr.husi.resources.fallback_outbound
 import fr.husi.resources.fiber_smart_record
 import fr.husi.resources.fingerprint
 import fr.husi.resources.home
-import fr.husi.resources.hourglass_top
 import fr.husi.resources.label
 import fr.husi.resources.layers
 import fr.husi.resources.local_airport
@@ -153,7 +150,6 @@ import fr.husi.resources.route_name
 import fr.husi.resources.route_options
 import fr.husi.resources.router
 import fr.husi.resources.rule_set_match
-import fr.husi.resources.segment
 import fr.husi.resources.select_profile
 import fr.husi.resources.settings
 import fr.husi.resources.shuffle
@@ -162,10 +158,6 @@ import fr.husi.resources.sniff_timeout
 import fr.husi.resources.tailscale_exit_node
 import fr.husi.resources.timelapse
 import fr.husi.resources.timer
-import fr.husi.resources.tls_fragment
-import fr.husi.resources.tls_fragment_fallback_delay
-import fr.husi.resources.tls_spoof
-import fr.husi.resources.tls_spoof_method
 import fr.husi.resources.unsaved_changes_prompt
 import fr.husi.resources.warning
 import fr.husi.resources.warning_amber
@@ -173,9 +165,8 @@ import fr.husi.resources.wifi
 import fr.husi.resources.wifi_find
 import fr.husi.resources.wireguard_peer
 import fr.husi.ui.jsoneditor.ConfigSchema
-import fr.husi.ui.profile.tlsFragmentMethodLabel
-import fr.husi.ui.profile.tlsFragmentMethods
-import fr.husi.ui.profile.tlsSpoofMethod
+import fr.husi.ui.profile.tlsSpoofPreferences
+import fr.husi.ui.profile.tlsFragmentPreferences
 import fr.husi.ui.profile.wireGuardPeerOptions
 import fr.husi.ui.profile.wireGuardPeerTags
 import fr.husi.ui.tools.RuleSetMatchDialog
@@ -948,78 +939,14 @@ private fun RouteSettings(
                                 },
                             )
                         }
-                        item("tls_fragment", PreferenceType.LIST) {
-                            ListPreference(
-                                value = uiState.tlsFragment,
-                                values = tlsFragmentMethods,
-                                onValueChange = { viewModel.setTlsFragment(it) },
-                                title = { Text(stringResource(Res.string.tls_fragment)) },
-                                icon = {
-                                    MaskedIcon(
-                                        Res.drawable.segment,
-                                        color = IconMaskColors.IconLightYellow,
-                                    )
-                                },
-                                summary = { Text(tlsFragmentMethodLabel(uiState.tlsFragment)) },
-                                type = ListPreferenceType.DROPDOWN_MENU,
-                                valueToText = { AnnotatedString(tlsFragmentMethodLabel(it)) },
-                            )
-                        }
-                        item("tls_fragment_fallback_delay", PreferenceType.TEXT_FIELD) {
-                            TextFieldPreference(
-                                value = uiState.tlsFragmentFallbackDelay,
-                                onValueChange = { viewModel.setTlsFragmentFallbackDelay(it) },
-                                title = { Text(stringResource(Res.string.tls_fragment_fallback_delay)) },
-                                textToValue = { it },
-                                enabled = uiState.tlsFragment == SingBoxConstants.TLS_FRAGMENT_SEGMENT,
-                                icon = {
-                                    MaskedIcon(
-                                        Res.drawable.hourglass_top,
-                                        color = IconMaskColors.IconLightBlue,
-                                    )
-                                },
-                                summary = { Text(contentOrUnset(uiState.tlsFragmentFallbackDelay)) },
-                                textField = { state, onOk ->
-                                    DurationTextField(state, onOk)
-                                },
-                            )
-                        }
-                        if (!PlatformInfo.isAndroid) {
-                            item("tls_spoof", PreferenceType.TEXT_FIELD) {
-                                TextFieldPreference(
-                                    value = uiState.tlsSpoof,
-                                    onValueChange = { viewModel.setTlsSpoof(it) },
-                                    title = { Text(stringResource(Res.string.tls_spoof)) },
-                                    textToValue = { it },
-                                    icon = {
-                                        MaskedIcon(
-                                            Res.drawable.domino_mask,
-                                            color = IconMaskColors.IconWarmGray,
-                                        )
-                                    },
-                                    summary = { Text(contentOrUnset(uiState.tlsSpoof)) },
-                                    valueToText = { it },
-                                )
-                            }
-                            item("tls_spoof_method", PreferenceType.LIST) {
-                                ListPreference(
-                                    value = uiState.tlsSpoofMethod,
-                                    values = tlsSpoofMethod,
-                                    onValueChange = { viewModel.setTlsSpoofMethod(it) },
-                                    title = { Text(stringResource(Res.string.tls_spoof_method)) },
-                                    enabled = uiState.tlsSpoof.isNotBlank(),
-                                    icon = {
-                                        MaskedIcon(
-                                            Res.drawable.computer_cancel,
-                                            color = IconMaskColors.IconCyan,
-                                        )
-                                    },
-                                    summary = { Text(contentOrUnset(uiState.tlsSpoofMethod)) },
-                                    type = ListPreferenceType.DROPDOWN_MENU,
-                                    valueToText = { AnnotatedString(it) },
-                                )
-                            }
-                        }
+                        tlsFragmentPreferences(
+                            state = uiState.tlsCamouflage,
+                            editor = viewModel,
+                        )
+                        tlsSpoofPreferences(
+                            state = uiState.tlsCamouflage,
+                            editor = viewModel,
+                        )
                     }
                 }
 
