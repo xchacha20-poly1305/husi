@@ -2,6 +2,7 @@ package fr.husi.test
 
 import fr.husi.core.CoreClient
 import fr.husi.core.ServiceEvent
+import fr.husi.ui.vpn.NetBirdControl
 import fr.husi.proto.daemon.ClashMode
 import fr.husi.proto.daemon.ClashModeStatus
 import fr.husi.proto.daemon.ConnectionEvents
@@ -86,6 +87,8 @@ open class FakeCoreClient : CoreClient {
 
     override fun subscribeClashMode(): Flow<ClashMode> = emptyFlow()
     override suspend fun setClashMode(mode: String) = Unit
+    override var netBird: NetBirdControl? = null
+
     override fun subscribeVPNStatus(): Flow<VPNStatusUpdate> = vpnStatusFlow
     override suspend fun submitVPNAuthResponse(submission: VPNAuthResponseSubmission) {
         lastVPNSubmission = submission

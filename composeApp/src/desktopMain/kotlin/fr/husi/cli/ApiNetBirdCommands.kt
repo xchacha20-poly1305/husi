@@ -7,6 +7,7 @@ import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.arguments.multiple
 import com.github.ajalt.clikt.parameters.options.default
+import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
 import fr.husi.CLI_STREAM_TIMEOUT
 import fr.husi.core.CoreClient
@@ -16,9 +17,14 @@ import fr.husi.proto.daemon.NetBirdExitNodeSelection
 import fr.husi.proto.daemon.NetBirdPeer
 import fr.husi.proto.daemon.NetBirdPingResponse
 import fr.husi.ui.vpn.NetBirdControl
+import fr.husi.vpn.VPN_ENDPOINT_STATE_SUSPENDED
+import fr.husi.vpn.VPN_ENDPOINT_TYPE_NETBIRD
+import fr.husi.vpn.VpnEndpointState
+import fr.husi.vpn.toState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -48,9 +54,10 @@ internal abstract class ApiNetBirdCommandBase(name: String) : ApiClientCommand(n
 
     protected suspend fun fetchStatus(client: CoreClient): NetBirdEndpointStatus {
         val netBird = requireNetBird(client)
-        return withTimeout(CLI_STREAM_TIMEOUT) {
+        val status = withTimeout(CLI_STREAM_TIMEOUT) {
             netBird.status(findEndpointOption()).first()
         }
+        return validateNetBirdStatus(status)
     }
 
     protected fun resolvePeer(
@@ -77,6 +84,12 @@ internal abstract class ApiNetBirdCommandBase(name: String) : ApiClientCommand(n
 internal class ApiNetBirdCommand : CliktCommand("netbird") {
     init {
         subcommands(
+            ApiVpnStatusCommand(
+                displayName = "NetBird",
+                domain = "netbird",
+                endpointType = VPN_ENDPOINT_TYPE_NETBIRD,
+                authCommand = "netbird login",
+            ),
             ApiNetBirdPeerCommand(),
             ApiNetBirdExitNodeCommand(),
             ApiNetBirdNetworkCommand(),
@@ -425,13 +438,113 @@ private class ApiNetBirdPingCommand : ApiNetBirdCommandBase("ping") {
     }
 }
 
-private class ApiNetBirdLoginCommand : ApiNetBirdCommandBase("login") {
-    override fun help(context: Context) = "Retry a failed or canceled NetBird login"
+private class ApiNetBirdLoginCommand : ApiClientCommand("login") {
+    private val endpointOption by option("-e", "--endpoint", help = NETBIRD_ENDPOINT_HELP).default("")
+    private val device by option(
+        "--device",
+        help = "Log in with a device code on another device when supported",
+    ).flag()
+
+    override fun help(context: Context) = "Start or resume NetBird login and wait for authentication"
 
     override fun run() = withClient { client ->
-        val netBird = requireNetBird(client)
-        netBird.login(findEndpointOption())
+        try {
+            withPendingAuthShutdownNotice { onChallengePendingChanged ->
+                runNetBirdLogin(
+                    client = client,
+                    endpointTag = endpointOption,
+                    device = device,
+                    apiUrl = api.url,
+                    onChallengePendingChanged = onChallengePendingChanged,
+                )
+            }
+        } catch (e: VpnCliException) {
+            throw wrapVpnAuthError("netbird login", e)
+        }
     }
+}
+
+internal suspend fun runNetBirdLogin(
+    client: CoreClient,
+    endpointTag: String,
+    device: Boolean = false,
+    apiUrl: String = "",
+    input: InteractiveConsoleInput = InteractiveConsoleInput(),
+    onChallengePendingChanged: (Boolean) -> Unit = {},
+) = coroutineScope {
+    val netBird = client.netBird ?: throw VpnCliException("NetBird control is not available")
+    var watcher = VpnStatusWatcher()
+    var collector = launch {
+        watcher.collectFrom(
+            netBird.status(endpointTag).map {
+                listOf(it.toVpnAuthStatus(endpointTag))
+            },
+        )
+    }
+    try {
+        var first = withTimeout(CLI_STREAM_TIMEOUT) {
+            watcher.awaitChange(0L)
+        }
+        first.error?.let { throw VpnCliException(it) }
+        var status = validateVpnAuthEndpoint(
+            first.endpoints.firstOrNull()
+                ?: throw VpnCliException("no netbird endpoint is configured"),
+        )
+        val resolvedTag = status.endpoint.tag
+        if (!status.netBirdRegistered && status.endpoint.authChallenge == null) {
+            collector.cancel()
+            netBird.login(resolvedTag)
+            // Read a fresh snapshot so a retry cannot report the previous login error.
+            watcher = VpnStatusWatcher()
+            collector = launch {
+                watcher.collectFrom(
+                    netBird.status(resolvedTag).map { listOf(it.toVpnAuthStatus(resolvedTag)) },
+                )
+            }
+            first = withTimeout(CLI_STREAM_TIMEOUT) {
+                watcher.awaitChange(0L)
+            }
+            first.error?.let { throw VpnCliException(it) }
+            status = validateVpnAuthEndpoint(
+                first.endpoints.firstOrNull()
+                    ?: throw VpnCliException("endpoint not found: $resolvedTag"),
+            )
+        }
+        runVpnAuthLoop(
+            client = client,
+            authCommand = "netbird login",
+            endpointType = VPN_ENDPOINT_TYPE_NETBIRD,
+            callbackPort = DEFAULT_CALLBACK_PORT,
+            watcher = watcher,
+            input = input,
+            endpointTag = status.endpoint.tag,
+            device = device,
+            apiUrl = apiUrl,
+            onChallengePendingChanged = onChallengePendingChanged,
+        )
+    } finally {
+        collector.cancel()
+    }
+}
+
+internal fun validateNetBirdStatus(status: NetBirdEndpointStatus): NetBirdEndpointStatus {
+    val endpointStatus = status.status
+    if (endpointStatus?.state == VPN_ENDPOINT_STATE_SUSPENDED) {
+        throw VpnCliException("endpoint ${endpointStatus.endpointTag} is suspended")
+    }
+    return status
+}
+
+private fun NetBirdEndpointStatus.toVpnAuthStatus(fallbackTag: String): VpnAuthEndpointStatus {
+    val endpoint = status?.toState(isRemote = false) ?: VpnEndpointState(
+        tag = fallbackTag,
+        endpointType = VPN_ENDPOINT_TYPE_NETBIRD,
+        state = "",
+    )
+    return VpnAuthEndpointStatus(
+        endpoint = endpoint,
+        netBirdRegistered = registered,
+    )
 }
 
 private class ApiNetBirdLogoutCommand : ApiNetBirdCommandBase("logout") {
@@ -502,7 +615,9 @@ internal fun formatNetBirdPong(
     peerAddress: String,
     response: NetBirdPingResponse,
 ): String {
-    val via = response.endpoint.ifEmpty { "relay ${response.relayServer}" }
+    val via = response.endpoint.ifEmpty {
+        if (response.relayServer.isEmpty()) "relay" else "relay ${response.relayServer}"
+    }
     val latency = formatPingLatency(response.latencyMs)
     return "pong from $peerName ($peerAddress) via $via in $latency"
 }
