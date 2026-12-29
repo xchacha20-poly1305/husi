@@ -18,6 +18,7 @@ import fr.husi.logLevelString
 import io.github.xchacha20_poly1305.kpuri.Url
 import io.github.xchacha20_poly1305.kpuri.buildUrl
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
@@ -262,6 +263,12 @@ fun ShadowQUICBean.buildShadowQUICConfig(
                     }
                 }
             }
+            if (subProtocol == ShadowQUICBean.SUB_PROTOCOL_SHADOW_QUIC && (fecTx != null || fecRx != null)) {
+                putJsonObject("fec") {
+                    fecTx?.let { putFecDirection("tx", it) }
+                    fecRx?.let { putFecDirection("rx", it) }
+                }
+            }
             put("username", username)
             put("password", password)
             put("server-name", pluginServerName(sni))
@@ -343,4 +350,40 @@ private fun unifyBrutalBandwidthBps(speed: Int): Long? {
     // DataStore speed follows hysteria2's "mbps" convention, while shadowquic's "100m" shorthand is
     // parsed with a 1024^2 multiplier in Rust. Emit raw decimal bps here to keep the configured unit exact.
     return speed.takeIf { it > 0 }?.toLong()?.times(BITS_PER_MEGABIT)
+}
+
+private fun JsonObjectBuilder.putFecDirection(key: String, direction: ShadowQUICFecDirection) {
+    val (initial, adaptive, mode, n, k, redundancy, flushTimeout) = direction
+    putJsonObject(key) {
+        put("enable", true)
+        if (initial) {
+            require(mode != ShadowQUICFecMode.DEFAULT) { "initial FEC requires explicit parameters" }
+            put("initial", true)
+        }
+        if (adaptive) put("adaptive", true)
+        when (mode) {
+            ShadowQUICFecMode.DEFAULT -> Unit
+            ShadowQUICFecMode.REDUNDANCY -> {
+                require(redundancy.isFinite() && redundancy > 0.0 && redundancy < 1.0) {
+                    "FEC redundancy must be between 0 and 1 (exclusive)"
+                }
+                put("redundancy", redundancy)
+                if (initial || n != 0) {
+                    require(n in 2..255) { "FEC n must be between 2 and 255" }
+                    put("n", n)
+                }
+            }
+            ShadowQUICFecMode.EXPLICIT -> {
+                require(n in 2..255) { "FEC n must be between 2 and 255" }
+                require(k in 1 until n) { "FEC k must be positive and less than n" }
+                put("n", n)
+                put("k", k)
+            }
+        }
+        if (flushTimeout.isNotBlank()) {
+            val ms = parseGoDuration(flushTimeout).inWholeMilliseconds
+            require(ms in 0L..UInt.MAX_VALUE.toLong()) { "FEC flush timeout is out of range" }
+            put("flush-timeout", ms)
+        }
+    }
 }

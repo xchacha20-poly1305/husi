@@ -38,6 +38,8 @@ class BinaryInput(private val source: BufferedSource) {
         return source.readIntLe()
     }
 
+    fun readDouble(): Double = Double.fromBits(readLong())
+
     fun readLong(): Long {
         requireReadSize(BinaryFormat.LONG_BYTES)
         return source.readLongLe()

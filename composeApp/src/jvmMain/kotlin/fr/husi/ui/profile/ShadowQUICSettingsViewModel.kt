@@ -1,13 +1,31 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.profile
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import fr.husi.fmt.shadowquic.ShadowQUICBean
+import fr.husi.fmt.shadowquic.ShadowQUICFecDirection
+import fr.husi.fmt.shadowquic.ShadowQUICFecDirection.Companion.DEFAULT_K
+import fr.husi.fmt.shadowquic.ShadowQUICFecDirection.Companion.DEFAULT_N
+import fr.husi.fmt.shadowquic.ShadowQUICFecDirection.Companion.DEFAULT_REDUNDANCY
+import fr.husi.fmt.shadowquic.ShadowQUICFecMode
 import fr.husi.fmt.shadowquic.parseSunnyQUICExtraPaths
 import fr.husi.ktx.applyDefaultValues
+import fr.husi.ktx.parseGoDuration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+
+internal enum class FecSide { TX, RX }
+
+internal fun parseFecFlushTimeout(text: String): String? {
+    if (text.isBlank()) return ""
+    val duration = runCatching { parseGoDuration(text) }.getOrNull() ?: return null
+    return text.takeIf { duration in Duration.ZERO..UInt.MAX_VALUE.toLong().milliseconds }
+}
 
 @Immutable
 internal data class ShadowQUICUiState(
@@ -32,6 +50,9 @@ internal data class ShadowQUICUiState(
     val subProtocol: Int = ShadowQUICBean.SUB_PROTOCOL_SHADOW_QUIC,
     val hopInterval: String = "",
     val hopIntervalJitter: String = "",
+
+    val fecTx: ShadowQUICFecDirection? = null,
+    val fecRx: ShadowQUICFecDirection? = null,
 
     val extraPaths: String = "",
     val maxPaths: Int = 0,
@@ -70,6 +91,9 @@ internal class ShadowQUICSettingsViewModel : ProfileEditorViewModel<ShadowQUICBe
                 hopInterval = hopInterval,
                 hopIntervalJitter = hopIntervalJitter,
 
+                fecTx = fecTx,
+                fecRx = fecRx,
+
                 extraPaths = extraPaths,
                 maxPaths = maxPaths.coerceIn(
                     0,
@@ -103,6 +127,9 @@ internal class ShadowQUICSettingsViewModel : ProfileEditorViewModel<ShadowQUICBe
         subProtocol = state.subProtocol
         hopInterval = state.hopInterval
         hopIntervalJitter = state.hopIntervalJitter
+
+        fecTx = state.fecTx
+        fecRx = state.fecRx
 
         extraPaths = state.extraPaths
         maxPaths = state.maxPaths
@@ -222,5 +249,97 @@ internal class ShadowQUICSettingsViewModel : ProfileEditorViewModel<ShadowQUICBe
 
     fun setCertificates(certificates: String) {
         uiState.update { it.copy(certificates = certificates) }
+    }
+
+    private fun updateFec(side: FecSide, transform: (ShadowQUICFecDirection?) -> ShadowQUICFecDirection?) {
+        uiState.update { state ->
+            when (side) {
+                FecSide.TX -> state.copy(fecTx = transform(state.fecTx))
+                FecSide.RX -> state.copy(fecRx = transform(state.fecRx))
+            }
+        }
+    }
+
+    private fun editFec(side: FecSide, edit: ShadowQUICFecDirection.() -> ShadowQUICFecDirection) {
+        updateFec(side) { it?.edit() }
+    }
+
+    fun setFecEnabled(side: FecSide, enabled: Boolean) {
+        updateFec(side) { current ->
+            ifOrNull(enabled) { current ?: ShadowQUICFecDirection() }
+        }
+    }
+
+    fun setFecInitial(side: FecSide, enabled: Boolean) {
+        editFec(side) {
+            when {
+                enabled && mode == ShadowQUICFecMode.DEFAULT -> copy(
+                    initial = true,
+                    mode = ShadowQUICFecMode.EXPLICIT,
+                    n = DEFAULT_N,
+                    k = DEFAULT_K,
+                )
+                enabled && mode == ShadowQUICFecMode.REDUNDANCY && n !in 2..255 ->
+                    copy(initial = true, n = DEFAULT_N)
+                else -> copy(initial = enabled)
+            }
+        }
+    }
+
+    fun setFecAdaptive(side: FecSide, enabled: Boolean) {
+        editFec(side) { copy(adaptive = enabled) }
+    }
+
+    fun setFecMode(side: FecSide, mode: ShadowQUICFecMode) {
+        editFec(side) {
+            when (mode) {
+                ShadowQUICFecMode.DEFAULT -> {
+                    require(!initial)
+                    copy(mode = mode)
+                }
+                ShadowQUICFecMode.REDUNDANCY -> copy(
+                    mode = mode,
+                    n = if (initial && n !in 2..255) DEFAULT_N else n,
+                    redundancy = redundancy.takeIf { it in 0.01..0.99 } ?: DEFAULT_REDUNDANCY,
+                )
+                ShadowQUICFecMode.EXPLICIT -> {
+                    val total = n.takeIf { it in 2..255 } ?: DEFAULT_N
+                    copy(
+                        mode = mode,
+                        n = total,
+                        k = k.takeIf { it in 1 until total } ?: minOf(DEFAULT_K, total - 1),
+                    )
+                }
+            }
+        }
+    }
+
+    fun setFecN(side: FecSide, value: Int) {
+        editFec(side) {
+            val optional = mode == ShadowQUICFecMode.REDUNDANCY && !initial
+            require(value in 2..255 || (optional && value == 0))
+            if (mode == ShadowQUICFecMode.EXPLICIT) {
+                copy(n = value, k = minOf(k, value - 1))
+            } else {
+                copy(n = value)
+            }
+        }
+    }
+
+    fun setFecK(side: FecSide, value: Int) {
+        editFec(side) {
+            require(value in 1 until n)
+            copy(k = value)
+        }
+    }
+
+    fun setFecRedundancy(side: FecSide, percent: Int) {
+        require(percent in 1..99)
+        editFec(side) { copy(redundancy = percent / 100.0) }
+    }
+
+    fun setFecFlushTimeout(side: FecSide, value: String) {
+        val timeout = requireNotNull(parseFecFlushTimeout(value))
+        editFec(side) { copy(flushTimeout = timeout) }
     }
 }

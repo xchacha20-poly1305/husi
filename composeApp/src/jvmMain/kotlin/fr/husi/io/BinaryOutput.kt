@@ -44,6 +44,8 @@ class BinaryOutput {
         buffer.writeIntLe(value)
     }
 
+    fun writeDouble(value: Double) = writeLong(value.toBits())
+
     fun writeLong(value: Long) {
         buffer.writeLongLe(value)
     }

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.fmt.shadowquic
 
 import kotlinx.serialization.Serializable as KxsSerializable
@@ -9,6 +11,62 @@ import fr.husi.io.BinaryOutput
 import fr.husi.platform.PlatformInfo
 import fr.husi.resources.Res
 import fr.husi.resources.warn_quic_0_rtt
+
+@KxsSerializable
+enum class ShadowQUICFecMode(val value: Int) {
+    DEFAULT(0),
+    REDUNDANCY(1),
+    EXPLICIT(2);
+
+    companion object {
+        fun fromValue(value: Int): ShadowQUICFecMode =
+            entries.firstOrNull { it.value == value }
+                ?: throw IllegalArgumentException("Unknown ShadowQUIC FEC mode: $value")
+    }
+}
+
+@KxsSerializable
+data class ShadowQUICFecDirection(
+    val initial: Boolean = false,
+    val adaptive: Boolean = false,
+    val mode: ShadowQUICFecMode = ShadowQUICFecMode.DEFAULT,
+    val n: Int = 0,
+    val k: Int = DEFAULT_K,
+    val redundancy: Double = DEFAULT_REDUNDANCY,
+    val flushTimeout: String = "",
+) {
+    companion object {
+        const val DEFAULT_N = 255
+        const val DEFAULT_K = 233
+        const val DEFAULT_REDUNDANCY = 0.1
+        const val CURRENT_VERSION = 0
+
+        fun deserialize(input: BinaryInput): ShadowQUICFecDirection {
+            val version = input.readInt()
+            require(version == CURRENT_VERSION) { "Unsupported ShadowQUIC FEC version: $version" }
+            return ShadowQUICFecDirection(
+                initial = input.readBoolean(),
+                adaptive = input.readBoolean(),
+                mode = ShadowQUICFecMode.fromValue(input.readInt()),
+                n = input.readInt(),
+                k = input.readInt(),
+                redundancy = input.readDouble(),
+                flushTimeout = input.readString(),
+            )
+        }
+    }
+
+    fun serialize(output: BinaryOutput) {
+        output.writeInt(CURRENT_VERSION)
+        output.writeBoolean(initial)
+        output.writeBoolean(adaptive)
+        output.writeInt(mode.value)
+        output.writeInt(n)
+        output.writeInt(k)
+        output.writeDouble(redundancy)
+        output.writeString(flushTimeout)
+    }
+}
 
 @KxsSerializable
 class ShadowQUICBean : AbstractBean() {
@@ -47,6 +105,8 @@ class ShadowQUICBean : AbstractBean() {
     var subProtocol: Int = SUB_PROTOCOL_SHADOW_QUIC
     var hopInterval: String = ""
     var hopIntervalJitter: String = ""
+    var fecTx: ShadowQUICFecDirection? = null
+    var fecRx: ShadowQUICFecDirection? = null
 
     // Sunny QUIC
     var extraPaths: String = ""
@@ -64,7 +124,7 @@ class ShadowQUICBean : AbstractBean() {
     }
 
     override fun serialize(output: BinaryOutput) {
-        output.writeInt(5)
+        output.writeInt(6)
         super.serialize(output)
         output.writeString(password)
         output.writeString(username)
@@ -95,6 +155,12 @@ class ShadowQUICBean : AbstractBean() {
         // version 5
         output.writeString(hopInterval)
         output.writeString(hopIntervalJitter)
+
+        // version 6
+        output.writeBoolean(fecTx != null)
+        fecTx?.serialize(output)
+        output.writeBoolean(fecRx != null)
+        fecRx?.serialize(output)
     }
 
     override fun deserialize(input: BinaryInput) {
@@ -134,6 +200,11 @@ class ShadowQUICBean : AbstractBean() {
             hopInterval = input.readString()
             hopIntervalJitter = input.readString()
         }
+
+        if (version >= 6) {
+            fecTx = ifOrNull(input.readBoolean()) { ShadowQUICFecDirection.deserialize(input) }
+            fecRx = ifOrNull(input.readBoolean()) { ShadowQUICFecDirection.deserialize(input) }
+        }
     }
 
     override fun applyFeatureSettings(other: AbstractBean) {
@@ -150,6 +221,8 @@ class ShadowQUICBean : AbstractBean() {
         other.subProtocol = subProtocol
         other.hopInterval = hopInterval
         other.hopIntervalJitter = hopIntervalJitter
+        other.fecTx = fecTx
+        other.fecRx = fecRx
         other.extraPaths = extraPaths
         other.maxPaths = maxPaths
         other.certificates = certificates

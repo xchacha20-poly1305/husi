@@ -5,6 +5,8 @@ import fr.husi.database.ProxyEntity
 import fr.husi.database.preference.reset
 import fr.husi.database.preference.setBlocking
 import fr.husi.fmt.BeanConverters
+import fr.husi.io.BinaryInput
+import fr.husi.io.BinaryOutput
 import fr.husi.ktx.getObject
 import fr.husi.ktx.toJsonMapKxs
 import fr.husi.test.HusiKoinTest
@@ -13,6 +15,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okio.Buffer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -349,4 +352,140 @@ class ShadowQUICFmtTest : HusiKoinTest() {
         assertEquals(1, findInvalidSunnyQUICExtraPathLine("example.com:70000"))
     }
 
+    private fun ShadowQUICBean.outbound() =
+        Json.parseToJsonElement(buildShadowQUICConfig(shouldProtect = false, logLevel = 0))
+            .jsonObject.getValue("outbound").jsonObject
+
+    @Test
+    fun `FEC is omitted when disabled or using SunnyQUIC and never changes share links`() {
+        val bean = parseShadowQUIC("sq://user:pass@example.com?sni=cdn.com")
+        assertFalse("fec" in bean.outbound())
+        val uri = bean.toUri()
+        bean.fecTx = ShadowQUICFecDirection()
+        bean.fecRx = ShadowQUICFecDirection(adaptive = true)
+        assertEquals(uri, bean.toUri())
+        bean.subProtocol = ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC
+        assertFalse("fec" in bean.outbound())
+    }
+
+    @Test
+    fun `FEC emits only the enabled direction and active parameters`() {
+        val bean = ShadowQUICBean()
+        bean.fecTx = ShadowQUICFecDirection(n = 15)
+        assertEquals(Json.parseToJsonElement("""{"tx":{"enable":true}}"""), bean.outbound()["fec"])
+
+        bean.fecTx = null
+        bean.fecRx = ShadowQUICFecDirection(
+            mode = ShadowQUICFecMode.REDUNDANCY,
+            adaptive = true,
+            redundancy = 0.4,
+            flushTimeout = "0ms",
+        )
+        assertEquals(
+            Json.parseToJsonElement(
+                """{"rx":{"enable":true,"adaptive":true,"redundancy":0.4,"flush-timeout":0}}""",
+            ),
+            bean.outbound()["fec"],
+        )
+
+        bean.fecTx = ShadowQUICFecDirection(
+            mode = ShadowQUICFecMode.EXPLICIT,
+            initial = true,
+            n = 20,
+            k = 15,
+            flushTimeout = "15ms",
+        )
+        bean.fecRx = bean.fecRx!!.copy(initial = true, n = 255, flushTimeout = "4294967295ms")
+        assertEquals(
+            Json.parseToJsonElement(
+                """
+                {
+                    "tx":{"enable":true,"initial":true,"n":20,"k":15,"flush-timeout":15},
+                    "rx":{"enable":true,"initial":true,"adaptive":true,"n":255,
+                          "redundancy":0.4,"flush-timeout":4294967295}
+                }
+                """,
+            ),
+            bean.outbound()["fec"],
+        )
+    }
+
+    @Test
+    fun `FEC rejects invalid dimensions redundancy and timeouts`() {
+        val defaults = ShadowQUICFecDirection()
+        val ratio = defaults.copy(mode = ShadowQUICFecMode.REDUNDANCY)
+        val explicit = defaults.copy(mode = ShadowQUICFecMode.EXPLICIT, n = 10, k = 8)
+        val invalid = listOf(
+            defaults.copy(initial = true),
+            ratio.copy(initial = true),
+            ratio.copy(n = 1),
+            ratio.copy(n = 256),
+            explicit.copy(n = 1),
+            explicit.copy(n = 256),
+            explicit.copy(k = 0),
+            explicit.copy(k = 10),
+            explicit.copy(k = 11),
+            defaults.copy(flushTimeout = "invalid"),
+            defaults.copy(flushTimeout = "-1ms"),
+            defaults.copy(flushTimeout = "4294967296ms"),
+        ) + listOf(-0.1, 0.0, 1.0, 1.1, Double.NaN, Double.POSITIVE_INFINITY).map {
+            ratio.copy(redundancy = it)
+        }
+        for (direction in invalid) {
+            assertFailsWith<IllegalArgumentException>(direction.toString()) {
+                ShadowQUICBean().apply { fecRx = direction }.outbound()
+            }
+        }
+    }
+
+    @Test
+    fun `FEC rejects unknown binary versions and modes`() {
+        assertFailsWith<IllegalArgumentException> { ShadowQUICFecMode.fromValue(99) }
+        val output = BinaryOutput()
+        output.writeInt(1)
+        assertFailsWith<IllegalArgumentException> {
+            ShadowQUICFecDirection.deserialize(BinaryInput(output.toByteArray()))
+        }
+    }
+
+    @Test
+    fun `version 6 stores only flags for disabled FEC and copies both directions`() {
+        val bean = ShadowQUICBean()
+        fun bytes() = BinaryOutput().also { bean.serialize(it) }.toByteArray()
+
+        val disabled = bytes()
+        assertEquals(6, BinaryInput(disabled).readInt())
+        assertEquals(listOf<Byte>(0, 0), disabled.takeLast(2))
+        val legacy = Buffer().write(disabled.copyOf().apply { this[0] = 5 })
+        val old = ShadowQUICBean().apply { deserialize(BinaryInput(legacy)) }
+        assertNull(old.fecTx)
+        assertNull(old.fecRx)
+        assertEquals(2L, legacy.size)
+
+        bean.fecTx = ShadowQUICFecDirection(
+            initial = true,
+            mode = ShadowQUICFecMode.EXPLICIT,
+            n = 20,
+            k = 16,
+            redundancy = 0.125,
+            flushTimeout = "15ms",
+        )
+        // Four ints, two booleans, one double and a terminated ASCII string.
+        val fixedSize = 4 * Int.SIZE_BYTES + 2 + Double.SIZE_BYTES
+        assertEquals(disabled.size + fixedSize + 4, bytes().size)
+        bean.fecRx = ShadowQUICFecDirection(
+            adaptive = true,
+            mode = ShadowQUICFecMode.REDUNDANCY,
+            redundancy = 0.37,
+            flushTimeout = "0ms",
+        )
+        assertEquals(disabled.size + 2 * fixedSize + 7, bytes().size)
+        val restored = assertNotNull(BeanConverters.shadowQUICDeserialize(BeanConverters.serialize(bean)))
+        val incoming = ShadowQUICBean()
+        bean.applyFeatureSettings(incoming)
+        for (copy in listOf(restored, incoming)) {
+            assertEquals(bean.fecTx, copy.fecTx)
+            assertEquals(bean.fecRx, copy.fecRx)
+        }
+    }
 }

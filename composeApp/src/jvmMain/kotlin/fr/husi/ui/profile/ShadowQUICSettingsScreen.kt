@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.profile
 
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +19,7 @@ import fr.husi.compose.MaskedIcon
 import fr.husi.compose.MultilineTextField
 import fr.husi.compose.PasswordPreference
 import fr.husi.compose.PreferenceCategory
+import fr.husi.compose.PreferenceGroupScope
 import fr.husi.compose.PreferenceType
 import fr.husi.compose.SliderPreference
 import fr.husi.compose.SwitchPreference
@@ -26,6 +29,8 @@ import fr.husi.compose.ValidatedTextField
 import fr.husi.compose.material3.Text
 import fr.husi.compose.preferenceGroup
 import fr.husi.fmt.shadowquic.ShadowQUICBean
+import fr.husi.fmt.shadowquic.ShadowQUICFecDirection
+import fr.husi.fmt.shadowquic.ShadowQUICFecMode
 import fr.husi.fmt.shadowquic.findInvalidSunnyQUICExtraPathLine
 import fr.husi.fmt.shadowquic.parseSunnyQUICExtraPaths
 import fr.husi.ktx.contentOrUnset
@@ -44,11 +49,13 @@ import fr.husi.resources.copyright
 import fr.husi.resources.developer_board
 import fr.husi.resources.directions_boat
 import fr.husi.resources.disabled
+import fr.husi.resources.download
 import fr.husi.resources.emoji_symbols
 import fr.husi.resources.extra_paths
 import fr.husi.resources.extra_paths_hint
 import fr.husi.resources.extra_paths_invalid
 import fr.husi.resources.extra_paths_max
+import fr.husi.resources.file_upload
 import fr.husi.resources.flight_takeoff
 import fr.husi.resources.grid_on
 import fr.husi.resources.gso
@@ -57,6 +64,7 @@ import fr.husi.resources.minimum_mtu
 import fr.husi.resources.mtu_discovery
 import fr.husi.resources.multiple_stop
 import fr.husi.resources.nat
+import fr.husi.resources.outbound_default
 import fr.husi.resources.persistent_keepalive_interval
 import fr.husi.resources.profile_config
 import fr.husi.resources.profile_name
@@ -68,6 +76,19 @@ import fr.husi.resources.search
 import fr.husi.resources.segment
 import fr.husi.resources.server_address
 import fr.husi.resources.server_port
+import fr.husi.resources.settings
+import fr.husi.resources.shadowquic_fec
+import fr.husi.resources.shadowquic_fec_adaptive
+import fr.husi.resources.shadowquic_fec_dimension_invalid
+import fr.husi.resources.shadowquic_fec_explicit
+import fr.husi.resources.shadowquic_fec_flush_timeout
+import fr.husi.resources.shadowquic_fec_initial
+import fr.husi.resources.shadowquic_fec_initial_summary
+import fr.husi.resources.shadowquic_fec_k
+import fr.husi.resources.shadowquic_fec_mode
+import fr.husi.resources.shadowquic_fec_n
+import fr.husi.resources.shadowquic_fec_redundancy
+import fr.husi.resources.shadowquic_fec_timeout_invalid
 import fr.husi.resources.shadowquic_hop_interval
 import fr.husi.resources.shadowquic_hop_interval_jitter
 import fr.husi.resources.sni
@@ -78,6 +99,7 @@ import fr.husi.resources.toc
 import fr.husi.resources.tuic_congestion_controller
 import fr.husi.resources.tuic_reduce_rtt
 import fr.husi.resources.udp_over_stream
+import fr.husi.resources.upload
 import fr.husi.resources.username
 import fr.husi.resources.wb_sunny
 import fr.husi.ui.NavRoutes
@@ -422,6 +444,18 @@ private fun LazyListScope.shadowQuicSettings(
         }
     }
 
+    if (uiState.subProtocol == ShadowQUICBean.SUB_PROTOCOL_SHADOW_QUIC) {
+        item("category_fec", PreferenceType.CATEGORY) {
+            PreferenceCategory(text = { Text(stringResource(Res.string.shadowquic_fec)) })
+        }
+        preferenceGroup {
+            fecGroup(FecSide.TX, uiState.fecTx, viewModel)
+        }
+        preferenceGroup {
+            fecGroup(FecSide.RX, uiState.fecRx, viewModel)
+        }
+    }
+
     if (uiState.subProtocol == ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC) {
         preferenceGroup {
             item("extra_paths", PreferenceType.TEXT_FIELD) {
@@ -523,4 +557,155 @@ private fun parseOptionalExtraPaths(text: String): String? {
         .map { it.trim() }
         .filter { it.isNotEmpty() }
         .joinToString("\n")
+}
+
+private fun PreferenceGroupScope.fecGroup(
+    side: FecSide,
+    direction: ShadowQUICFecDirection?,
+    viewModel: ShadowQUICSettingsViewModel,
+) {
+    val upload = side == FecSide.TX
+    val prefix = if (upload) "fec_tx" else "fec_rx"
+    item("${prefix}_enabled", PreferenceType.SWITCH) {
+        SwitchPreference(
+            value = direction != null,
+            onValueChange = { viewModel.setFecEnabled(side, it) },
+            title = { Text(stringResource(if (upload) Res.string.upload else Res.string.download)) },
+            icon = {
+                MaskedIcon(
+                    if (upload) Res.drawable.file_upload else Res.drawable.download,
+                    color = IconMaskColors.IconCyan,
+                )
+            },
+        )
+    }
+    if (direction != null) {
+        item("${prefix}_initial", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = direction.initial,
+                onValueChange = { viewModel.setFecInitial(side, it) },
+                title = { Text(stringResource(Res.string.shadowquic_fec_initial)) },
+                summary = { Text(stringResource(Res.string.shadowquic_fec_initial_summary)) },
+                icon = { MaskedIcon(Res.drawable.flight_takeoff, IconMaskColors.IconLightBlue) },
+            )
+        }
+        item("${prefix}_adaptive", PreferenceType.SWITCH) {
+            SwitchPreference(
+                value = direction.adaptive,
+                onValueChange = { viewModel.setFecAdaptive(side, it) },
+                title = { Text(stringResource(Res.string.shadowquic_fec_adaptive)) },
+                icon = { MaskedIcon(Res.drawable.compare_arrows, IconMaskColors.IconLightGreen) },
+            )
+        }
+        item("${prefix}_mode", PreferenceType.LIST) {
+            fun label(mode: ShadowQUICFecMode) = when (mode) {
+                ShadowQUICFecMode.DEFAULT -> Res.string.outbound_default
+                ShadowQUICFecMode.REDUNDANCY -> Res.string.shadowquic_fec_redundancy
+                ShadowQUICFecMode.EXPLICIT -> Res.string.shadowquic_fec_explicit
+            }
+            ListPreference(
+                value = direction.mode,
+                values = if (direction.initial) {
+                    listOf(ShadowQUICFecMode.REDUNDANCY, ShadowQUICFecMode.EXPLICIT)
+                } else {
+                    ShadowQUICFecMode.entries
+                },
+                onValueChange = { viewModel.setFecMode(side, it) },
+                title = { Text(stringResource(Res.string.shadowquic_fec_mode)) },
+                icon = { MaskedIcon(Res.drawable.settings, IconMaskColors.IconLavender) },
+                summary = { Text(stringResource(label(direction.mode))) },
+                type = ListPreferenceType.DROPDOWN_MENU,
+                valueToText = { AnnotatedString(stringResource(label(it))) },
+            )
+        }
+        if (direction.mode == ShadowQUICFecMode.REDUNDANCY) {
+            item("${prefix}_redundancy", PreferenceType.SLIDER) {
+                val percent = (direction.redundancy * 100).roundToInt()
+                val slider = rememberSliderState(value = percent.toFloat(), steps = 0, 1f..99f)
+                SliderPreference(
+                    value = percent.toFloat(),
+                    onValueChange = { viewModel.setFecRedundancy(side, it.roundToInt()) },
+                    sliderState = slider,
+                    title = { Text(stringResource(Res.string.shadowquic_fec_redundancy)) },
+                    icon = { MaskedIcon(Res.drawable.segment, IconMaskColors.IconLightGreen) },
+                    summary = { Text("$percent%") },
+                    valueText = { Text("${slider.value.roundToInt()}%") },
+                )
+            }
+        }
+        if (direction.mode != ShadowQUICFecMode.DEFAULT) {
+            item("${prefix}_n", PreferenceType.TEXT_FIELD) {
+                FecDimensionPreference(
+                    title = stringResource(Res.string.shadowquic_fec_n),
+                    value = direction.n,
+                    range = 2..255,
+                    optional = !direction.initial && direction.mode == ShadowQUICFecMode.REDUNDANCY,
+                    onValueChange = { viewModel.setFecN(side, it) },
+                )
+            }
+        }
+        if (direction.mode == ShadowQUICFecMode.EXPLICIT) {
+            item("${prefix}_k", PreferenceType.TEXT_FIELD) {
+                FecDimensionPreference(
+                    title = stringResource(Res.string.shadowquic_fec_k),
+                    value = direction.k,
+                    range = 1 until direction.n,
+                    onValueChange = { viewModel.setFecK(side, it) },
+                )
+            }
+        }
+        item("${prefix}_flush_timeout", PreferenceType.TEXT_FIELD) {
+            TextFieldPreference(
+                value = direction.flushTimeout,
+                onValueChange = { viewModel.setFecFlushTimeout(side, it) },
+                title = { Text(stringResource(Res.string.shadowquic_fec_flush_timeout)) },
+                textToValue = ::parseFecFlushTimeout,
+                icon = { MaskedIcon(Res.drawable.timer, IconMaskColors.IconLightOrange) },
+                summary = { Text(direction.flushTimeout.ifBlank { "10ms" }) },
+                textField = { state, onOk ->
+                    ValidatedTextField(state, onOk) { text ->
+                        ifOrNull(parseFecFlushTimeout(text) == null) {
+                            resolveRepository().getString(Res.string.shadowquic_fec_timeout_invalid)
+                        }
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FecDimensionPreference(
+    title: String,
+    value: Int,
+    range: IntRange,
+    optional: Boolean = false,
+    onValueChange: (Int) -> Unit,
+) {
+    fun parse(text: String): Int? {
+        if (optional && text.isBlank()) return 0
+        return text.toIntOrNull()?.takeIf { it in range }
+    }
+
+    val unset = optional && value == 0
+    TextFieldPreference(
+        value = value,
+        onValueChange = onValueChange,
+        title = { Text(title) },
+        textToValue = ::parse,
+        valueToText = { if (optional && it == 0) "" else it.toString() },
+        icon = { MaskedIcon(Res.drawable.grid_on, IconMaskColors.IconWarmGray) },
+        summary = { Text(if (unset) ShadowQUICFecDirection.DEFAULT_N.toString() else value.toString()) },
+        textField = { state, onOk ->
+            ValidatedTextField(state, onOk) { text ->
+                ifOrNull(parse(text) == null) {
+                    resolveRepository().getString(
+                        Res.string.shadowquic_fec_dimension_invalid,
+                        range.first,
+                        range.last,
+                    )
+                }
+            }
+        },
+    )
 }
