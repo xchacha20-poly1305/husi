@@ -273,7 +273,7 @@ tasks.matching { it.name == "proguardReleaseJars" }.configureEach {
     val jarsConfigFile = desktopProguardJarsConfigFile
     outputs.file(desktopProguardMappingFile)
     doLast {
-        restoreMultiReleaseClasses(jarsConfigFile.get().asFile)
+        repairDesktopProguardJars(jarsConfigFile.get().asFile)
     }
 }
 

@@ -1,4 +1,8 @@
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
 import java.io.File
+import java.net.URLClassLoader
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.jar.Attributes
@@ -32,12 +36,13 @@ private data class JarMapping(
  * Restoring them on the ProGuard outputs fixes both `runRelease` and downstream uberjar
  * packaging (`flattenReleaseJars` -> `packageReleaseUberJarForCurrentOS`).
  */
-fun restoreMultiReleaseClasses(jarsConfigFile: File) {
+fun repairDesktopProguardJars(jarsConfigFile: File) {
     require(jarsConfigFile.isFile) {
         "Expected ProGuard jars configuration at '${jarsConfigFile.path}'."
     }
 
     val mappings = parseJarMappings(jarsConfigFile)
+    repairListItemFrames(mappings.map { it.outputJar }.filter { it.isFile })
     var restoredJarCount = 0
 
     for ((inputJar, outputJar) in mappings) {
@@ -49,6 +54,26 @@ fun restoreMultiReleaseClasses(jarsConfigFile: File) {
 
     require(restoredJarCount > 0) {
         "No Multi-Release JAR entries were restored using '${jarsConfigFile.path}'."
+    }
+}
+
+// ProGuard 7.8.0 emits invalid stack maps for Material 3 1.13.0's InteractiveListItem
+// even with -keep. Recompute frames from the final bytecode before packaging.
+private fun repairListItemFrames(jars: List<File>) {
+    val entry = "androidx/compose/material3/ListItemKt.class"
+    val material = jars.single { it.name.startsWith("material3-desktop-") }
+    val urls = jars.map { it.toURI().toURL() }.toTypedArray()
+    FileSystems.newFileSystem(material.toPath()).use { archive ->
+        val path = archive.getPath(entry)
+        val reader = ClassReader(Files.readAllBytes(path))
+        val repaired = URLClassLoader(urls, ClassLoader.getPlatformClassLoader()).use { loader ->
+            val writer = object : ClassWriter(ClassWriter.COMPUTE_FRAMES) {
+                override fun getClassLoader(): ClassLoader = loader
+            }
+            reader.accept(writer, ClassReader.SKIP_FRAMES)
+            writer.toByteArray()
+        }
+        Files.write(path, repaired)
     }
 }
 
