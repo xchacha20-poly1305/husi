@@ -380,7 +380,7 @@ data class ProxyEntity(
 
     suspend fun needExternal(): Boolean {
         return when (type) {
-            TYPE_SHADOWQUIC -> true
+            TYPE_SHADOWQUIC -> DataStore.providerShadowQUIC.get() != ProtocolProvider.CORE
             TYPE_CUSTOM_PLUGIN -> true
 
             TYPE_MIERU -> !mieruBean!!.protocol.equals(MieruBean.PROTOCOL_TCP, ignoreCase = true)

@@ -1910,6 +1910,180 @@ object SingBoxOptions {
     }
 
     @KxsSerializable
+    open class ShadowQUICTLSOptions : SingBoxOption() {
+
+        // Generate note: nested type OutboundTLSOptions
+        @JvmField
+        var enabled: Boolean? = null
+
+        @JvmField
+        var engine: String? = null
+
+        @JvmField
+        var disable_sni: Boolean? = null
+
+        @JvmField
+        var server_name: String? = null
+
+        @JvmField
+        var insecure: Boolean? = null
+
+        @JvmField
+        var alpn: Listable<String>? = null
+
+        @JvmField
+        var min_version: String? = null
+
+        @JvmField
+        var max_version: String? = null
+
+        @JvmField
+        var cipher_suites: LegacyListable<String>? = null
+
+        @JvmField
+        var curve_preferences: LegacyListable<String>? = null
+
+        @JvmField
+        var certificate: Listable<String>? = null
+
+        @JvmField
+        var certificate_path: String? = null
+
+        @JvmField
+        var certificate_sha256: Listable<String>? = null
+
+        @JvmField
+        var certificate_public_key_sha256: Listable<String>? = null
+
+        @JvmField
+        var client_certificate: Listable<String>? = null
+
+        @JvmField
+        var client_certificate_path: String? = null
+
+        @JvmField
+        var client_key: Listable<String>? = null
+
+        @JvmField
+        var client_key_path: String? = null
+
+        @JvmField
+        var fragment: TLSFragment? = null
+
+        @JvmField
+        var fragment_fallback_delay: String? = null
+
+        @JvmField
+        var spoof: String? = null
+
+        @JvmField
+        var spoof_method: String? = null
+
+        @JvmField
+        var kernel_tx: Boolean? = null
+
+        @JvmField
+        var kernel_rx: Boolean? = null
+
+        @JvmField
+        var handshake_timeout: String? = null
+
+        @JvmField
+        var ech: OutboundECHOptions? = null
+
+        @JvmField
+        var utls: OutboundUTLSOptions? = null
+
+        @JvmField
+        var reality: OutboundRealityOptions? = null
+
+        @JvmField
+        var jls: User? = null
+
+    }
+
+    @KxsSerializable
+    open class ShadowQUICBrutalOptions : SingBoxOption() {
+
+        @JvmField
+        var bandwidth: Long? = null
+
+        @JvmField
+        var min_window: Long? = null
+
+        @JvmField
+        var cwnd_gain: Double? = null
+
+        @JvmField
+        var min_ack_rate: Double? = null
+
+        @JvmField
+        var min_sample_count: Long? = null
+
+        @JvmField
+        var ack_compensate: Boolean? = null
+
+    }
+
+    @KxsSerializable
+    open class ShadowQUICFECOptions : SingBoxOption() {
+
+        @JvmField
+        var tx: ShadowQUICFECDirectionOptions? = null
+
+        @JvmField
+        var rx: ShadowQUICFECDirectionOptions? = null
+
+    }
+
+    @KxsSerializable
+    open class ShadowQUICFECDirectionOptions : SingBoxOption() {
+
+        @JvmField
+        var enable: Boolean? = null
+
+        @JvmField
+        var initial: Boolean? = null
+
+        @JvmField
+        var adaptive: Boolean? = null
+
+        @JvmField
+        var n: Int? = null
+
+        @JvmField
+        var k: Int? = null
+
+        @JvmField
+        var redundancy: Double? = null
+
+        @JvmField
+        var flush_timeout: String? = null
+
+    }
+
+    @KxsSerializable
+    open class SunnyQUICExtraPathOptions : SingBoxOption() {
+
+        // Generate note: nested type ServerOptions
+        @JvmField
+        var server: String? = null
+
+        @JvmField
+        var server_port: Int? = null
+
+        @JvmField
+        var bind_interface: String? = null
+
+        @JvmField
+        var inet4_bind_address: String? = null
+
+        @JvmField
+        var inet6_bind_address: String? = null
+
+    }
+
+    @KxsSerializable
     open class Rule_Default : Rule() {
 
         // Generate note: nested type RawDefaultRule
@@ -4640,6 +4814,245 @@ object SingBoxOptions {
 
         @JvmField
         var traffic_pattern: String? = null
+
+    }
+
+    @KxsSerializable
+    open class Outbound_ShadowQUICOptions : Outbound() {
+
+        // Generate note: nested type DialerOptions
+        @JvmField
+        var detour: OutboundReference? = null
+
+        // Generate note: nested type AbstractDialerOptions
+        @JvmField
+        var bind_interface: String? = null
+
+        @JvmField
+        var inet4_bind_address: String? = null
+
+        @JvmField
+        var inet6_bind_address: String? = null
+
+        @JvmField
+        var bind_address_no_port: Boolean? = null
+
+        @JvmField
+        var protect_path: String? = null
+
+        @JvmField
+        var routing_mark: FwMark? = null
+
+        @JvmField
+        var reuse_addr: Boolean? = null
+
+        @JvmField
+        var netns: String? = null
+
+        @JvmField
+        var connect_timeout: String? = null
+
+        @JvmField
+        var tcp_fast_open: Boolean? = null
+
+        @JvmField
+        var tcp_multi_path: Boolean? = null
+
+        @JvmField
+        var disable_tcp_keep_alive: Boolean? = null
+
+        @JvmField
+        var tcp_keep_alive: String? = null
+
+        @JvmField
+        var tcp_keep_alive_interval: String? = null
+
+        @JvmField
+        var udp_fragment: Boolean? = null
+
+        @JvmField
+        var domain_resolver: DomainResolveOptions? = null
+
+        @JvmField
+        var network_strategy: String? = null
+
+        @JvmField
+        var network_type: Listable<String>? = null
+
+        @JvmField
+        var fallback_network_type: Listable<String>? = null
+
+        @JvmField
+        var fallback_delay: String? = null
+
+        @JvmField
+        var domain_strategy: String? = null
+
+        // Generate note: nested type ServerOptions
+        @JvmField
+        var server: String? = null
+
+        @JvmField
+        var server_port: Int? = null
+
+        @JvmField
+        var tls: ShadowQUICTLSOptions? = null
+
+        @JvmField
+        var congestion_control: String? = null
+
+        @JvmField
+        var brutal: ShadowQUICBrutalOptions? = null
+
+        @JvmField
+        var zero_rtt_handshake: Boolean? = null
+
+        @JvmField
+        var udp_over_stream: Boolean? = null
+
+        @JvmField
+        var initial_packet_size: Int? = null
+
+        @JvmField
+        var min_packet_size: Int? = null
+
+        @JvmField
+        var keep_alive_period: String? = null
+
+        @JvmField
+        var disable_path_mtu_discovery: Boolean? = null
+
+        @JvmField
+        var enable_mtu_black_hole_detection: Boolean? = null
+
+        @JvmField
+        var hop_interval: String? = null
+
+        @JvmField
+        var hop_interval_jitter: String? = null
+
+        @JvmField
+        var fec: ShadowQUICFECOptions? = null
+
+    }
+
+    @KxsSerializable
+    open class Outbound_SunnyQUICOptions : Outbound() {
+
+        // Generate note: nested type DialerOptions
+        @JvmField
+        var detour: OutboundReference? = null
+
+        // Generate note: nested type AbstractDialerOptions
+        @JvmField
+        var bind_interface: String? = null
+
+        @JvmField
+        var inet4_bind_address: String? = null
+
+        @JvmField
+        var inet6_bind_address: String? = null
+
+        @JvmField
+        var bind_address_no_port: Boolean? = null
+
+        @JvmField
+        var protect_path: String? = null
+
+        @JvmField
+        var routing_mark: FwMark? = null
+
+        @JvmField
+        var reuse_addr: Boolean? = null
+
+        @JvmField
+        var netns: String? = null
+
+        @JvmField
+        var connect_timeout: String? = null
+
+        @JvmField
+        var tcp_fast_open: Boolean? = null
+
+        @JvmField
+        var tcp_multi_path: Boolean? = null
+
+        @JvmField
+        var disable_tcp_keep_alive: Boolean? = null
+
+        @JvmField
+        var tcp_keep_alive: String? = null
+
+        @JvmField
+        var tcp_keep_alive_interval: String? = null
+
+        @JvmField
+        var udp_fragment: Boolean? = null
+
+        @JvmField
+        var domain_resolver: DomainResolveOptions? = null
+
+        @JvmField
+        var network_strategy: String? = null
+
+        @JvmField
+        var network_type: Listable<String>? = null
+
+        @JvmField
+        var fallback_network_type: Listable<String>? = null
+
+        @JvmField
+        var fallback_delay: String? = null
+
+        @JvmField
+        var domain_strategy: String? = null
+
+        // Generate note: nested type ServerOptions
+        @JvmField
+        var server: String? = null
+
+        @JvmField
+        var server_port: Int? = null
+
+        // Generate note: nested type OutboundTLSOptionsContainer
+        @JvmField
+        var tls: OutboundTLSOptions? = null
+
+        @JvmField
+        var username: String? = null
+
+        @JvmField
+        var password: String? = null
+
+        @JvmField
+        var extra_paths: MutableList<SunnyQUICExtraPathOptions>? = null
+
+        @JvmField
+        var max_paths: Int? = null
+
+        @JvmField
+        var congestion_control: String? = null
+
+        @JvmField
+        var brutal: ShadowQUICBrutalOptions? = null
+
+        @JvmField
+        var zero_rtt_handshake: Boolean? = null
+
+        @JvmField
+        var udp_over_stream: Boolean? = null
+
+        @JvmField
+        var initial_packet_size: Int? = null
+
+        @JvmField
+        var min_packet_size: Int? = null
+
+        @JvmField
+        var keep_alive_period: String? = null
+
+        @JvmField
+        var disable_path_mtu_discovery: Boolean? = null
 
     }
 

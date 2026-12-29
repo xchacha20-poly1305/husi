@@ -3004,6 +3004,7 @@ class ConfigBuilderTest : HusiKoinTest() {
 
     @Test
     fun `buildConfig should relay a shadowquic plugin internally in test mode`() = runBlocking {
+        DataStore.providerShadowQUIC.set(ProtocolProvider.PLUGIN)
         val group = ProxyGroup(name = "group").applyDefaultValues()
         group.id = SagerDatabase.groupDao.createGroup(group)
 
@@ -3063,6 +3064,74 @@ class ConfigBuilderTest : HusiKoinTest() {
         assertFalse("2606:4700:4700::1111" in allDomains)
         assertFalse("1.1.1.1" in allDomains)
     }
+
+    @Test
+    fun `buildConfig should switch shadowquic and sunnyquic between core and plugin via providerShadowQUIC`() =
+        runBlocking {
+            val group = ProxyGroup(name = "group").applyDefaultValues()
+            group.id = SagerDatabase.groupDao.createGroup(group)
+
+            val shadowQUIC = ProxyEntity(groupId = group.id, userOrder = 1).putBean(
+                ShadowQUICBean().apply {
+                    name = "shadowquic-core"
+                    serverAddress = "sq.example.com"
+                    serverPort = 8443
+                    username = "user"
+                    password = "pass"
+                    sni = "sni.example.com"
+                    subProtocol = ShadowQUICBean.SUB_PROTOCOL_SHADOW_QUIC
+                }.applyDefaultValues(),
+            )
+            shadowQUIC.id = SagerDatabase.proxyDao.addProxy(shadowQUIC)
+
+            val sunnyQUIC = ProxyEntity(groupId = group.id, userOrder = 2).putBean(
+                ShadowQUICBean().apply {
+                    name = "sunnyquic-core"
+                    serverAddress = "sunny.example.com"
+                    serverPort = 443
+                    username = "user"
+                    password = "pass"
+                    sni = "sni.example.com"
+                    subProtocol = ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC
+                    extraPaths = "eth0 -> extra.example.com:8443"
+                    maxPaths = 1
+                }.applyDefaultValues(),
+            )
+            sunnyQUIC.id = SagerDatabase.proxyDao.addProxy(sunnyQUIC)
+
+            DataStore.providerShadowQUIC.set(ProtocolProvider.CORE)
+
+            val shadowCoreResult = buildConfig(shadowQUIC, forTest = true)
+            assertTrue(plugins(shadowCoreResult).isEmpty())
+            val shadowOutbound = assertNotNull(parseOutbounds(shadowCoreResult)["shadowquic-core"])
+            assertEquals(SingBoxConstants.TYPE_SHADOWQUIC, shadowOutbound["type"]?.jsonPrimitive?.content)
+            assertEquals("sq.example.com", shadowOutbound["server"]?.jsonPrimitive?.content)
+            assertEquals(8443, shadowOutbound["server_port"]?.jsonPrimitive?.int)
+            val shadowJls = shadowOutbound["tls"]!!.jsonObject["jls"]!!.jsonObject
+            assertEquals("user", shadowJls["username"]?.jsonPrimitive?.content)
+            assertEquals("pass", shadowJls["password"]?.jsonPrimitive?.content)
+
+            val sunnyCoreResult = buildConfig(sunnyQUIC, forTest = true)
+            assertTrue(plugins(sunnyCoreResult).isEmpty())
+            val sunnyOutbound = assertNotNull(parseOutbounds(sunnyCoreResult)["sunnyquic-core"])
+            assertEquals(SingBoxConstants.TYPE_SUNNYQUIC, sunnyOutbound["type"]?.jsonPrimitive?.content)
+            assertEquals("sunny.example.com", sunnyOutbound["server"]?.jsonPrimitive?.content)
+            assertEquals(2, sunnyOutbound["max_paths"]?.jsonPrimitive?.int)
+            val sunnyExtra = sunnyOutbound["extra_paths"]!!.jsonArray.single().jsonObject
+            assertEquals("extra.example.com", sunnyExtra["server"]?.jsonPrimitive?.content)
+            assertEquals(8443, sunnyExtra["server_port"]?.jsonPrimitive?.int)
+            assertEquals("eth0", sunnyExtra["bind_interface"]?.jsonPrimitive?.content)
+
+            DataStore.providerShadowQUIC.set(ProtocolProvider.PLUGIN)
+
+            val shadowPluginResult = buildConfig(shadowQUIC, forTest = true)
+            assertEquals(SingBoxConstants.TYPE_PLUGIN, plugin(shadowPluginResult)["type"]?.jsonPrimitive?.content)
+            assertNotNull(shadowPluginResult.metadata.pluginRuntime)
+
+            val sunnyPluginResult = buildConfig(sunnyQUIC, forTest = true)
+            assertEquals(SingBoxConstants.TYPE_PLUGIN, plugin(sunnyPluginResult)["type"]?.jsonPrimitive?.content)
+            assertNotNull(sunnyPluginResult.metadata.pluginRuntime)
+        }
 
     @Test
     fun `buildConfig should let a first-hop juicity plugin protect its sockets under VPN`() = runBlocking {
@@ -3279,6 +3348,7 @@ class ConfigBuilderTest : HusiKoinTest() {
         DataStore.providerMieru.set(ProtocolProvider.PLUGIN)
         DataStore.providerHysteria2.set(ProtocolProvider.PLUGIN)
         DataStore.providerNaive.set(ProtocolProvider.PLUGIN)
+        DataStore.providerShadowQUIC.set(ProtocolProvider.PLUGIN)
         usePluginForJuicity()
         val group = ProxyGroup(name = "plugins").applyDefaultValues()
         group.id = SagerDatabase.groupDao.createGroup(group)

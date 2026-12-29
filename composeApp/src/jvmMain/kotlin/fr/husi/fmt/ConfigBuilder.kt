@@ -48,6 +48,7 @@ import fr.husi.fmt.openconnect.buildSingBoxEndpointOpenConnectBean
 import fr.husi.fmt.openvpn.OpenVPNBean
 import fr.husi.fmt.openvpn.buildSingBoxEndpointOpenVPNBean
 import fr.husi.fmt.shadowquic.ShadowQUICBean
+import fr.husi.fmt.shadowquic.buildSingBoxOutboundShadowQUICBean
 import fr.husi.fmt.shadowquic.parseSunnyQUICExtraPaths
 import fr.husi.fmt.shadowsocks.ShadowsocksBean
 import fr.husi.fmt.shadowsocks.buildSingBoxOutboundShadowsocksBean
@@ -1072,6 +1073,8 @@ suspend fun buildConfig(
                         is MieruBean -> buildSingBoxOutboundMieruBean(bean).asKxsMap()
 
                         is JuicityBean -> buildSingBoxOutboundJuicityBean(bean).asKxsMap()
+
+                        is ShadowQUICBean -> buildSingBoxOutboundShadowQUICBean(bean).asKxsMap()
 
                         is NaiveBean -> buildSingBoxOutboundNaiveBean(bean).asKxsMap()
 

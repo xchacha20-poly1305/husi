@@ -39,6 +39,7 @@ import fr.husi.fmt.openvpn.buildSingBoxEndpointOpenVPNBean
 import fr.husi.fmt.openvpn.parseOpenVPNEndpoint
 import fr.husi.fmt.plugin.CustomPluginBean
 import fr.husi.fmt.shadowquic.ShadowQUICBean
+import fr.husi.fmt.shadowquic.buildSingBoxOutboundShadowQUICBean
 import fr.husi.fmt.shadowsocks.ShadowsocksBean
 import fr.husi.fmt.shadowsocks.buildSingBoxOutboundShadowsocksBean
 import fr.husi.fmt.shadowsocks.parseShadowsocksOutbound
@@ -244,6 +245,9 @@ suspend fun buildSingBoxOutbound(bean: AbstractBean): String = when (bean) {
 
     is NaiveBean ->
         kxs.encodeToString(buildSingBoxOutboundNaiveBean(bean).apply { tag = bean.name })
+
+    is ShadowQUICBean ->
+        buildSingBoxOutboundShadowQUICBean(bean).apply { tag = bean.name }.toJsonStringKxs()
 
     is TrustTunnelBean ->
         kxs.encodeToString(buildSingBoxOutboundTrustTunnelBean(bean).apply { tag = bean.name })

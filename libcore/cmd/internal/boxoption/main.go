@@ -130,6 +130,11 @@ var boxList = []any{
 	option.HTTPClient{},
 	option.HTTPClientOptions{},
 	option.NetworkNamespace{},
+	pluginoption.ShadowQUICTLSOptions{},
+	pluginoption.ShadowQUICBrutalOptions{},
+	pluginoption.ShadowQUICFECOptions{},
+	pluginoption.ShadowQUICFECDirectionOptions{},
+	pluginoption.SunnyQUICExtraPathOptions{},
 
 	// MITM
 	// option.MITMOptions{},
@@ -191,6 +196,8 @@ var outboundList = []any{
 	option.AnyTLSOutboundOptions{},
 	pluginoption.JuicityOutboundOptions{},
 	pluginoption.MieruOutboundOptions{},
+	pluginoption.ShadowQUICOutboundOptions{},
+	pluginoption.SunnyQUICOutboundOptions{},
 	option.NaiveOutboundOptions{},
 	pluginoption.TrustTunnelOutboundOptions{},
 	option.SnellOutboundOptions{},

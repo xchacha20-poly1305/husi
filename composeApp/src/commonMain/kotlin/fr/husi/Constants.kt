@@ -150,6 +150,7 @@ object Key {
     const val PROVIDER_JUICITY = "providerJuicity"
     const val PROVIDER_MIERU = "providerMieru"
     const val PROVIDER_NAIVE = "providerNaive"
+    const val PROVIDER_SHADOWQUIC = "providerShadowQUIC"
     const val CUSTOM_PLUGIN_PREFIX = "customPluginPrefix"
     const val APPROVED_CUSTOM_PLUGIN_IDS = "approvedCustomPluginIds"
 

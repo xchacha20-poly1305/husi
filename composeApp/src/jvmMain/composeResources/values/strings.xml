@@ -497,6 +497,7 @@
     <string name="route_clash_mode">Clash mode: %1$s</string>
     <string name="juicity_provider">Juicity Provider</string>
     <string name="mieru_provider">Mieru Provider</string>
+    <string name="shadowquic_provider">ShadowQUIC provider</string>
     <!-- husi-lint:allow-duplicate -->
     <string name="action_format">Format</string>
     <string name="action_test_config">Test config</string>

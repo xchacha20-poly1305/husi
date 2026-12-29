@@ -25,6 +25,7 @@ import fr.husi.resources.juicity_provider
 import fr.husi.resources.mieru_provider
 import fr.husi.resources.plugin
 import fr.husi.resources.provider_naive
+import fr.husi.resources.shadowquic_provider
 import fr.husi.ui.StringOrRes
 import fr.husi.ui.stringOrRes
 import me.zhanghai.compose.preference.ListPreferenceType
@@ -165,6 +166,28 @@ internal fun PreferenceGroupScope.protocolSettingsGroup(
                 )
             },
             summary = { Text(stringOrRes(pluginProviderText(naiveProviderValue))) },
+            type = ListPreferenceType.DROPDOWN_MENU,
+            valueToText = { AnnotatedString(stringOrRes(pluginProviderText(it))) },
+        )
+    }
+
+    item(DataStore.providerShadowQUIC.key, PreferenceType.LIST) {
+        val shadowQUICProviderValue by DataStore.providerShadowQUIC.collectAsStateWithLifecycle()
+        ListPreference(
+            value = shadowQUICProviderValue,
+            onValueChange = {
+                DataStore.providerShadowQUIC.setBlocking(it)
+                needReload()
+            },
+            values = listOf(ProtocolProvider.CORE, ProtocolProvider.PLUGIN),
+            title = { Text(stringResource(Res.string.shadowquic_provider)) },
+            icon = {
+                MaskedIcon(
+                    Res.drawable.flight_takeoff,
+                    color = IconMaskColors.IconLightYellow,
+                )
+            },
+            summary = { Text(stringOrRes(pluginProviderText(shadowQUICProviderValue))) },
             type = ListPreferenceType.DROPDOWN_MENU,
             valueToText = { AnnotatedString(stringOrRes(pluginProviderText(it))) },
         )

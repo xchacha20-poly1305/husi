@@ -5,8 +5,11 @@ import fr.husi.database.ProxyEntity
 import fr.husi.database.preference.reset
 import fr.husi.database.preference.setBlocking
 import fr.husi.fmt.BeanConverters
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
 import fr.husi.io.BinaryInput
 import fr.husi.io.BinaryOutput
+import fr.husi.ktx.asKxsMap
 import fr.husi.ktx.getObject
 import fr.husi.ktx.toJsonMapKxs
 import fr.husi.test.HusiKoinTest
@@ -20,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -487,5 +491,219 @@ class ShadowQUICFmtTest : HusiKoinTest() {
             assertEquals(bean.fecTx, copy.fecTx)
             assertEquals(bean.fecRx, copy.fecRx)
         }
+    }
+
+    @Test
+    fun `buildSingBoxOutboundShadowQUICBean should emit shadowquic outbound with JLS TLS, port hopping, FEC, and QUIC options`() {
+        val bean = ShadowQUICBean().apply {
+            subProtocol = ShadowQUICBean.SUB_PROTOCOL_SHADOW_QUIC
+            serverAddress = "example.com"
+            serverPort = 8443
+            username = "jls-user"
+            password = "jls-pass"
+            sni = "sni.example.com"
+            alpn = "h3, h2"
+            congestionControl = "new-reno"
+            zeroRTT = true
+            udpOverStream = true
+            initialMTU = 1350
+            minimumMTU = 1280
+            keepAliveInterval = 15000
+            mtuDiscovery = true
+            blackholeDetection = true
+            gso = true
+            hopInterval = "30s"
+            hopIntervalJitter = "5s"
+            fecTx = ShadowQUICFecDirection(
+                initial = true,
+                mode = ShadowQUICFecMode.EXPLICIT,
+                n = 20,
+                k = 15,
+                flushTimeout = "15ms",
+            )
+            fecRx = ShadowQUICFecDirection(
+                adaptive = true,
+                mode = ShadowQUICFecMode.REDUNDANCY,
+                redundancy = 0.25,
+                flushTimeout = "0ms",
+            )
+        }
+
+        val outbound = assertIs<SingBoxOptions.Outbound_ShadowQUICOptions>(
+            buildSingBoxOutboundShadowQUICBean(bean),
+        )
+
+        assertEquals(SingBoxConstants.TYPE_SHADOWQUIC, outbound.type)
+        assertEquals("example.com", outbound.server)
+        assertEquals(8443, outbound.server_port)
+        val tls = assertNotNull(outbound.tls)
+        assertEquals(true, tls.enabled)
+        assertEquals("sni.example.com", tls.server_name)
+        assertEquals(listOf("h3", "h2"), tls.alpn?.toList())
+        assertEquals("jls-user", tls.jls?.username)
+        assertEquals("jls-pass", tls.jls?.password)
+        assertEquals("new_reno", outbound.congestion_control)
+        assertNull(outbound.brutal)
+        assertEquals(true, outbound.zero_rtt_handshake)
+        assertEquals(true, outbound.udp_over_stream)
+        assertEquals(1350, outbound.initial_packet_size)
+        assertEquals(1280, outbound.min_packet_size)
+        assertEquals("15000ms", outbound.keep_alive_period)
+        assertEquals(false, outbound.disable_path_mtu_discovery)
+        assertEquals(true, outbound.enable_mtu_black_hole_detection)
+        assertEquals("30s", outbound.hop_interval)
+        assertEquals("5s", outbound.hop_interval_jitter)
+
+        val fecTx = assertNotNull(outbound.fec?.tx)
+        assertEquals(true, fecTx.enable)
+        assertEquals(true, fecTx.initial)
+        assertNull(fecTx.adaptive)
+        assertEquals(20, fecTx.n)
+        assertEquals(15, fecTx.k)
+        assertNull(fecTx.redundancy)
+        assertEquals("15ms", fecTx.flush_timeout)
+
+        val fecRx = assertNotNull(outbound.fec?.rx)
+        assertEquals(true, fecRx.enable)
+        assertNull(fecRx.initial)
+        assertEquals(true, fecRx.adaptive)
+        assertNull(fecRx.n)
+        assertNull(fecRx.k)
+        assertEquals(0.25, fecRx.redundancy)
+        assertEquals("0ms", fecRx.flush_timeout)
+
+        val serialized = outbound.asKxsMap()
+        assertFalse("gso" in serialized)
+    }
+
+    @Test
+    fun `buildSingBoxOutboundShadowQUICBean should disable PMTUD and omit blackhole detection when mtuDiscovery is false`() {
+        val bean = ShadowQUICBean().apply {
+            subProtocol = ShadowQUICBean.SUB_PROTOCOL_SHADOW_QUIC
+            serverAddress = "example.com"
+            serverPort = 443
+            mtuDiscovery = false
+            blackholeDetection = true
+        }
+
+        val outbound = assertIs<SingBoxOptions.Outbound_ShadowQUICOptions>(
+            buildSingBoxOutboundShadowQUICBean(bean),
+        )
+
+        assertEquals(true, outbound.disable_path_mtu_discovery)
+        assertNull(outbound.enable_mtu_black_hole_detection)
+    }
+
+    @Test
+    fun `buildSingBoxOutboundShadowQUICBean should emit brutal bandwidth in decimal bps`() {
+        DataStore.uploadSpeed.setBlocking(100)
+
+        val bean = ShadowQUICBean().apply {
+            subProtocol = ShadowQUICBean.SUB_PROTOCOL_SHADOW_QUIC
+            serverAddress = "example.com"
+            serverPort = 443
+            congestionControl = ShadowQUICBean.CONGESTION_CONTROL_BRUTAL
+        }
+
+        val outbound = assertIs<SingBoxOptions.Outbound_ShadowQUICOptions>(
+            buildSingBoxOutboundShadowQUICBean(bean),
+        )
+
+        assertEquals(ShadowQUICBean.CONGESTION_CONTROL_BRUTAL, outbound.congestion_control)
+        assertEquals(100_000_000L, outbound.brutal?.bandwidth)
+    }
+
+    @Test
+    fun `buildSingBoxOutboundShadowQUICBean should emit sunnyquic outbound with certificates, extra paths, and max_paths`() {
+        DataStore.uploadSpeed.setBlocking(50)
+
+        val bean = ShadowQUICBean().apply {
+            subProtocol = ShadowQUICBean.SUB_PROTOCOL_SUNNY_QUIC
+            serverAddress = "primary.example.com"
+            serverPort = 443
+            username = "sunny-user"
+            password = "sunny-pass"
+            sni = "tls.example.com"
+            alpn = "h3"
+            certificates = "-----BEGIN CERTIFICATE-----\nTEST\n-----END CERTIFICATE-----"
+            congestionControl = ShadowQUICBean.CONGESTION_CONTROL_BRUTAL
+            zeroRTT = true
+            udpOverStream = true
+            initialMTU = 1320
+            minimumMTU = 1280
+            keepAliveInterval = 10000
+            mtuDiscovery = true
+            gso = true
+            extraPaths = listOf(
+                "1.1.1.1:8443",
+                "eth0 -> extra.example.com:8443",
+                "0.0.0.0:50001 -> [2606:4700:4700::1111]:443",
+                "[::]:50002 -> 2.2.2.2:8443",
+            ).joinToString("\n")
+            maxPaths = 0
+        }
+
+        val allPathsOutbound = assertIs<SingBoxOptions.Outbound_SunnyQUICOptions>(
+            buildSingBoxOutboundShadowQUICBean(bean),
+        )
+
+        assertEquals(SingBoxConstants.TYPE_SUNNYQUIC, allPathsOutbound.type)
+        assertEquals("primary.example.com", allPathsOutbound.server)
+        assertEquals(443, allPathsOutbound.server_port)
+        assertEquals("sunny-user", allPathsOutbound.username)
+        assertEquals("sunny-pass", allPathsOutbound.password)
+        val tls = assertNotNull(allPathsOutbound.tls)
+        assertEquals(true, tls.enabled)
+        assertEquals("tls.example.com", tls.server_name)
+        assertEquals(listOf("h3"), tls.alpn?.toList())
+        assertEquals(
+            listOf("-----BEGIN CERTIFICATE-----", "TEST", "-----END CERTIFICATE-----"),
+            tls.certificate?.toList(),
+        )
+        assertEquals(ShadowQUICBean.CONGESTION_CONTROL_BRUTAL, allPathsOutbound.congestion_control)
+        assertEquals(50_000_000L, allPathsOutbound.brutal?.bandwidth)
+        assertEquals(true, allPathsOutbound.zero_rtt_handshake)
+        assertEquals(true, allPathsOutbound.udp_over_stream)
+        assertEquals(1320, allPathsOutbound.initial_packet_size)
+        assertEquals(1280, allPathsOutbound.min_packet_size)
+        assertEquals("10000ms", allPathsOutbound.keep_alive_period)
+        assertEquals(false, allPathsOutbound.disable_path_mtu_discovery)
+        assertNull(allPathsOutbound.max_paths)
+
+        val extraPaths = assertNotNull(allPathsOutbound.extra_paths)
+        assertEquals(4, extraPaths.size)
+
+        assertEquals("1.1.1.1", extraPaths[0].server)
+        assertEquals(8443, extraPaths[0].server_port)
+        assertNull(extraPaths[0].bind_interface)
+        assertNull(extraPaths[0].inet4_bind_address)
+        assertNull(extraPaths[0].inet6_bind_address)
+
+        assertEquals("extra.example.com", extraPaths[1].server)
+        assertEquals(8443, extraPaths[1].server_port)
+        assertEquals("eth0", extraPaths[1].bind_interface)
+        assertNull(extraPaths[1].inet4_bind_address)
+        assertNull(extraPaths[1].inet6_bind_address)
+
+        assertEquals("2606:4700:4700::1111", extraPaths[2].server)
+        assertEquals(443, extraPaths[2].server_port)
+        assertNull(extraPaths[2].bind_interface)
+        assertEquals("0.0.0.0", extraPaths[2].inet4_bind_address)
+        assertNull(extraPaths[2].inet6_bind_address)
+
+        assertEquals("2.2.2.2", extraPaths[3].server)
+        assertEquals(8443, extraPaths[3].server_port)
+        assertNull(extraPaths[3].bind_interface)
+        assertNull(extraPaths[3].inet4_bind_address)
+        assertEquals("::", extraPaths[3].inet6_bind_address)
+
+        assertFalse("gso" in allPathsOutbound.asKxsMap())
+
+        bean.maxPaths = 2
+        val limitedOutbound = assertIs<SingBoxOptions.Outbound_SunnyQUICOptions>(
+            buildSingBoxOutboundShadowQUICBean(bean),
+        )
+        assertEquals(2, limitedOutbound.extra_paths?.size)
+        assertEquals(3, limitedOutbound.max_paths)
     }
 }

@@ -282,6 +282,7 @@ object DataStore : ApplicationPreferences(
     val providerJuicity = configurationStore.int(Key.PROVIDER_JUICITY) { ProtocolProvider.PLUGIN }
     val providerMieru = configurationStore.int(Key.PROVIDER_MIERU) { ProtocolProvider.CORE }
     val providerNaive = configurationStore.int(Key.PROVIDER_NAIVE) { ProtocolProvider.CORE }
+    val providerShadowQUIC = configurationStore.int(Key.PROVIDER_SHADOWQUIC) { ProtocolProvider.CORE }
 
     val profileTrafficStatistics = configurationStore.boolean(Key.PROFILE_TRAFFIC_STATISTICS) { true }
     val certProvider = configurationStore.int(Key.CERT_PROVIDER) { CertProvider.MOZILLA }

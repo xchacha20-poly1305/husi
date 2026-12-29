@@ -245,8 +245,6 @@ github.com/sagernet/netlink v0.0.0-20261125120807-b006b90aa077 h1:L1pxwVWz02wU/o
 github.com/sagernet/netlink v0.0.0-20261125120807-b006b90aa077/go.mod h1:xLnfdiJbSp8rNqYEdIW/6eDO4mVoogml14Bh2hSiFpM=
 github.com/sagernet/nftables v0.3.0-mod.4.0.20261114074246-0b310c3e010b h1:dgnXJAbP71bzUrl31YvQNO3DGqQq20tz7h8MaroD4fY=
 github.com/sagernet/nftables v0.3.0-mod.4.0.20261114074246-0b310c3e010b/go.mod h1:8kslHG4VvYNihcco+i6uxIX7qbT8A56T0y5q7U44ZaQ=
-github.com/sagernet/quic-go v0.66.0-sing-box-mod.1.0.20261224143104-80da2e178c54 h1:h1zqICKw3bc8ENch76AUKq7gpq+k9dANAvRE/6hA+m8=
-github.com/sagernet/quic-go v0.66.0-sing-box-mod.1.0.20261224143104-80da2e178c54/go.mod h1:Zo98Ai4X4V5LfA+9lieDJyoYRQlhMQBvVSWQgD2uNe4=
 github.com/sagernet/sing v0.9.7-0.20261228055619-d56611d3a94d h1:XEg9ingq8LVuwu21IBf+MrXI6wp5eNBgDgj25gB8PIc=
 github.com/sagernet/sing v0.9.7-0.20261228055619-d56611d3a94d/go.mod h1:K3Owt3xPhHugvlnlPPxZJ/exXdaJfEPOTNorGk4AXjo=
 github.com/sagernet/sing-anytls v0.0.0-20261130041010-3d7db6ab4eb1 h1:ZzcpfoMH6J7ZSqEdC98mV34gHgj3yTbDJOTyzrlm7bo=
@@ -318,8 +316,12 @@ github.com/xchacha20-poly1305/libping v0.10.5 h1:YswEIbhL0EmIFR9FetRBjHDK62nNr5p
 github.com/xchacha20-poly1305/libping v0.10.5/go.mod h1:SXTHinnDLUAnAaMSy3sg5Ts07EUil3XQNt40+uOzgu8=
 github.com/xchacha20-poly1305/protect-go v0.2.0 h1:sOb/DToy4P4oeofpUbJDKSilIPjBjEwFMs/4INbpWKc=
 github.com/xchacha20-poly1305/protect-go v0.2.0/go.mod h1:tddzCrw5CXwFuDB9ti1RlDg+sYjFPaD+4OYw2Zwn2uc=
+github.com/xchacha20-poly1305/quic-go-jls v0.66.0-sing-box-mod.1.0.20261229071427-76eff75f11be h1:bd1K1Ud3+Wo1ik62llm+BdDZtjcqB0s4RUECK04kouI=
+github.com/xchacha20-poly1305/quic-go-jls v0.66.0-sing-box-mod.1.0.20261229071427-76eff75f11be/go.mod h1:kLhxSpLBNhUxQc4aLAR4uuvLp6DMFz15QDlzE7y0hvY=
 github.com/xchacha20-poly1305/sing-mieru v0.0.0-20261226081205-94cae2467189 h1:rRT4og4SY1hSd3zTBgZIHfQG29fyZrOR3GsicQ9+3zQ=
 github.com/xchacha20-poly1305/sing-mieru v0.0.0-20261226081205-94cae2467189/go.mod h1:S7KN+XcPDupk14J1OxypsTXNBV/4WUrABdyhIM3whq4=
+github.com/xchacha20-poly1305/sing-shadowquic v0.0.0-20261229075922-a78008435547 h1:dA0PXoN1FlXh9gfSAZxkldeQQfJ8xRExW04yiRLvNF8=
+github.com/xchacha20-poly1305/sing-shadowquic v0.0.0-20261229075922-a78008435547/go.mod h1:6r1HI22oN7n+oL4BrwCb178qh9Np+DBLn9PTOKt6DuM=
 github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.3.0.20261221071530-d817664099a9 h1:0Di+AclX63+XDPab9zA1WQo3Yo3/UjctILHtk0QWt3M=
 github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.3.0.20261221071530-d817664099a9/go.mod h1:a9ftUD/Xc8iUrkLdDG1mC+dwYNrFgWRZkg5rO0NtsOM=
 github.com/xchacha20-poly1305/sing-vmess v0.2.9-0.20261223101502-d4f9489b0bf0 h1:3uu94+HR91z4ZZWdpstPyOWK+8UF5IhZBzNVxU2L2eo=

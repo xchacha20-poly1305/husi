@@ -4,9 +4,12 @@ package fr.husi.fmt.shadowquic
 
 import fr.husi.database.DataStore
 import fr.husi.database.preference.getBlocking
-import fr.husi.fmt.LOCALHOST4
-import fr.husi.fmt.protectPath
+import fr.husi.fmt.singbox.SingBoxConstants
+import fr.husi.fmt.singbox.SingBoxOptions
+import fr.husi.fmt.singbox.toListable
 import fr.husi.ktx.blankAsNull
+import fr.husi.ktx.isIPv4
+import fr.husi.ktx.isIPv6
 import fr.husi.ktx.isIpAddress
 import fr.husi.ktx.listByLineOrComma
 import fr.husi.ktx.parseGoDuration
@@ -28,6 +31,8 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 private const val BITS_PER_MEGABIT = 1_000_000L
+private const val CONGESTION_CONTROL_NEW_RENO_HYPHEN = "new-reno"
+private const val CONGESTION_CONTROL_NEW_RENO = "new_reno"
 private const val DEFAULT_SHARE_MTU = 1280
 private const val MAX_SOCKS_DOMAIN_BYTES = 255
 private const val SUNNY_QUIC_PATH_BIND_SEPARATOR = "->"
@@ -384,6 +389,163 @@ private fun JsonObjectBuilder.putFecDirection(key: String, direction: ShadowQUIC
             val ms = parseGoDuration(flushTimeout).inWholeMilliseconds
             require(ms in 0L..UInt.MAX_VALUE.toLong()) { "FEC flush timeout is out of range" }
             put("flush-timeout", ms)
+        }
+    }
+}
+
+fun buildSingBoxOutboundShadowQUICBean(bean: ShadowQUICBean): SingBoxOptions.Outbound {
+    return if (bean.subProtocol == ShadowQUICBean.SUB_PROTOCOL_SHADOW_QUIC) {
+        SingBoxOptions.Outbound_ShadowQUICOptions().apply {
+            type = SingBoxConstants.TYPE_SHADOWQUIC
+            server = bean.serverAddress
+            server_port = bean.serverPort
+            tls = SingBoxOptions.ShadowQUICTLSOptions().apply {
+                enabled = true
+                server_name = bean.sni.blankAsNull()
+                alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toListable()
+                jls = SingBoxOptions.User().apply {
+                    username = bean.username
+                    password = bean.password
+                }
+            }
+            congestion_control = bean.normalizedCoreCongestionControl()
+            brutal = bean.buildCoreBrutalOptions()
+            if (bean.zeroRTT) {
+                zero_rtt_handshake = true
+            }
+            if (bean.udpOverStream) {
+                udp_over_stream = true
+            }
+            initial_packet_size = bean.initialMTU.takeIf { it > 0 }
+            min_packet_size = bean.minimumMTU.takeIf { it > 0 }
+            keep_alive_period = bean.keepAliveInterval.takeIf { it > 0 }?.let { "${it}ms" }
+            disable_path_mtu_discovery = !bean.mtuDiscovery
+            if (bean.mtuDiscovery && bean.blackholeDetection) {
+                enable_mtu_black_hole_detection = true
+            }
+            bean.hopInterval.trim().blankAsNull()?.let { interval ->
+                hop_interval = interval
+                hop_interval_jitter = bean.hopIntervalJitter.trim().blankAsNull()
+            }
+            if (bean.fecTx != null || bean.fecRx != null) {
+                fec = SingBoxOptions.ShadowQUICFECOptions().apply {
+                    tx = bean.fecTx?.toSingBoxFecDirection()
+                    rx = bean.fecRx?.toSingBoxFecDirection()
+                }
+            }
+        }
+    } else {
+        SingBoxOptions.Outbound_SunnyQUICOptions().apply {
+            type = SingBoxConstants.TYPE_SUNNYQUIC
+            server = bean.serverAddress
+            server_port = bean.serverPort
+            tls = SingBoxOptions.OutboundTLSOptions().apply {
+                enabled = true
+                server_name = bean.sni.blankAsNull()
+                alpn = bean.alpn.blankAsNull()?.listByLineOrComma()?.toListable()
+                certificate = bean.certificates.blankAsNull()?.lines()?.toListable()
+            }
+            username = bean.username
+            password = bean.password
+            parseSunnyQUICExtraPaths(bean.extraPaths).takeIf { it.isNotEmpty() }?.let { parsedPaths ->
+                val configuredMaxExtra = bean.maxPaths.coerceIn(0, parsedPaths.size)
+                val activePaths = if (configuredMaxExtra > 0) {
+                    parsedPaths.take(configuredMaxExtra)
+                } else {
+                    parsedPaths
+                }
+                extra_paths = activePaths.mapNotNull(::toSunnyQUICExtraPathOptions)
+                    .takeIf { it.isNotEmpty() }
+                    ?.toMutableList()
+                if (configuredMaxExtra > 0) {
+                    max_paths = configuredMaxExtra + 1
+                }
+            }
+            congestion_control = bean.normalizedCoreCongestionControl()
+            brutal = bean.buildCoreBrutalOptions()
+            if (bean.zeroRTT) {
+                zero_rtt_handshake = true
+            }
+            if (bean.udpOverStream) {
+                udp_over_stream = true
+            }
+            initial_packet_size = bean.initialMTU.takeIf { it > 0 }
+            min_packet_size = bean.minimumMTU.takeIf { it > 0 }
+            keep_alive_period = bean.keepAliveInterval.takeIf { it > 0 }?.let { "${it}ms" }
+            disable_path_mtu_discovery = !bean.mtuDiscovery
+        }
+    }
+}
+
+private fun ShadowQUICBean.normalizedCoreCongestionControl(): String? {
+    val value = congestionControl.blankAsNull() ?: return null
+    return if (value == CONGESTION_CONTROL_NEW_RENO_HYPHEN) {
+        CONGESTION_CONTROL_NEW_RENO
+    } else {
+        value
+    }
+}
+
+private fun ShadowQUICBean.buildCoreBrutalOptions(): SingBoxOptions.ShadowQUICBrutalOptions? {
+    if (congestionControl != ShadowQUICBean.CONGESTION_CONTROL_BRUTAL) return null
+    val bandwidthBps = unifyBrutalBandwidthBps(DataStore.uploadSpeed.getBlocking()) ?: return null
+    return SingBoxOptions.ShadowQUICBrutalOptions().apply {
+        bandwidth = bandwidthBps
+    }
+}
+
+private fun toSunnyQUICExtraPathOptions(path: SunnyQUICExtraPath): SingBoxOptions.SunnyQUICExtraPathOptions? {
+    (val host, val portText = port) = splitAddress(path.addr) ?: return null
+    val port = portText.toPortOrNull() ?: return null
+    return SingBoxOptions.SunnyQUICExtraPathOptions().apply {
+        server = host
+        server_port = port
+        path.bindAddr?.let { bindAddr ->
+            val bindHost = splitAddress(bindAddr)?.host
+            when {
+                bindHost != null && bindHost.isIPv4() -> inet4_bind_address = bindHost
+                bindHost != null && bindHost.isIPv6() -> inet6_bind_address = bindHost
+                else -> bind_interface = bindAddr
+            }
+        }
+    }
+}
+
+private fun ShadowQUICFecDirection.toSingBoxFecDirection(): SingBoxOptions.ShadowQUICFECDirectionOptions {
+    val (initial, adaptive, mode, n, k, redundancy, flushTimeout) = this
+    return SingBoxOptions.ShadowQUICFECDirectionOptions().apply {
+        enable = true
+        if (initial) {
+            require(mode != ShadowQUICFecMode.DEFAULT) { "initial FEC requires explicit parameters" }
+            this.initial = true
+        }
+        if (adaptive) {
+            this.adaptive = true
+        }
+        when (mode) {
+            ShadowQUICFecMode.DEFAULT -> Unit
+            ShadowQUICFecMode.REDUNDANCY -> {
+                require(redundancy.isFinite() && redundancy > 0.0 && redundancy < 1.0) {
+                    "FEC redundancy must be between 0 and 1 (exclusive)"
+                }
+                this.redundancy = redundancy
+                if (initial || n != 0) {
+                    require(n in 2..255) { "FEC n must be between 2 and 255" }
+                    this.n = n
+                }
+            }
+            ShadowQUICFecMode.EXPLICIT -> {
+                require(n in 2..255) { "FEC n must be between 2 and 255" }
+                require(k in 1 until n) { "FEC k must be positive and less than n" }
+                this.n = n
+                this.k = k
+            }
+        }
+        if (flushTimeout.isNotBlank()) {
+            val trimmed = flushTimeout.trim()
+            val ms = parseGoDuration(trimmed).inWholeMilliseconds
+            require(ms in 0L..UInt.MAX_VALUE.toLong()) { "FEC flush timeout is out of range" }
+            flush_timeout = trimmed
         }
     }
 }

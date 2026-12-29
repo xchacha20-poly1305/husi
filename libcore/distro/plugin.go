@@ -14,6 +14,8 @@ import (
 func registerPluginsOutbound(registry *outbound.Registry) {
 	juicity.RegisterOutbound(registry)
 	mieru.RegisterOutbound(registry)
+	registerShadowQUICOutbound(registry)
+	registerSunnyQUICOutbound(registry)
 	vless.RegisterOutbound(registry)
 	trusttunnel.RegisterOutbound(registry)
 	balancer.RegisterOutbound(registry)

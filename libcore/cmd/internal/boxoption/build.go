@@ -230,6 +230,7 @@ const (
 	kotlinBoolean     = "Boolean"
 	kotlinInteger     = "Int"
 	kotlinLong        = "Long"
+	kotlinDouble      = "Double"
 	kotlinString      = "String"
 	kotlinJsonElement = "JsonElement"
 	kotlinList        = "MutableList<"
@@ -264,6 +265,8 @@ func className(valueType reflect.Type) string {
 			return kotlinString
 		}
 		return kotlinLong
+	case reflect.Float32, reflect.Float64:
+		return kotlinDouble
 	case reflect.String:
 		return kotlinString
 	case reflect.Slice:
