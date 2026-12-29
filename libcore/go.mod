@@ -149,7 +149,7 @@ require (
 	github.com/sagernet/nftables v0.3.0-mod.4.0.20261114074246-0b310c3e010b // indirect
 	github.com/sagernet/sing-ffi v0.1.0-beta.9 // indirect
 	github.com/sagernet/sing-ikev2 v0.0.0-20261228091829-f5e460948da9 // indirect
-	github.com/sagernet/sing-netbird v0.0.0-20261228130444-6569766d03f4 // indirect
+	github.com/sagernet/sing-netbird v0.0.0-20261229025045-42d272757dbb // indirect
 	github.com/sagernet/sing-openconnect v0.1.1-0.20261228091728-e3b3a9a14116 // indirect
 	github.com/sagernet/sing-openvpn v0.1.1-0.20261228091758-432bb65cebc1 // indirect
 	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261222105445-c2a6315dad87 // indirect
