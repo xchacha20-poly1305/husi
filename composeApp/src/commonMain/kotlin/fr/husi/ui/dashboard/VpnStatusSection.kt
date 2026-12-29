@@ -27,6 +27,7 @@ import fr.husi.resources.vpn_endpoints
 import fr.husi.vpn.VPN_ENDPOINT_STATE_AUTH_PENDING
 import fr.husi.vpn.VPN_ENDPOINT_STATE_CONNECTED
 import fr.husi.vpn.VPN_ENDPOINT_STATE_ERROR
+import fr.husi.vpn.VPN_ENDPOINT_TYPE_NETBIRD
 import fr.husi.vpn.VpnEndpointState
 import org.jetbrains.compose.resources.stringResource
 
@@ -50,7 +51,10 @@ internal fun VpnStatusSection(
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = 8.dp, top = 8.dp),
             )
-            for ([index, endpoint] in endpoints.withIndex()) {
+            val orderedEndpoints = endpoints.sortedByDescending {
+                it.endpointType == VPN_ENDPOINT_TYPE_NETBIRD
+            }
+            for ([index, endpoint] in orderedEndpoints.withIndex()) {
                 if (index > 0) {
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
                 }

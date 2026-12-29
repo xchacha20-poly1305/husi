@@ -348,6 +348,13 @@
     <string name="auth_device_code">Device code: %1$s</string>
     <string name="netbird_login">Log in</string>
     <string name="netbird_networks">Networks</string>
+    <string name="netbird_devices">Devices</string>
+    <string name="netbird_addresses">NetBird Addresses</string>
+    <string name="netbird_fqdn" translatable="false">FQDN</string>
+    <string name="netbird_idle">Idle</string>
+    <string name="netbird_relayed">Relayed connection</string>
+    <string name="netbird_relay_server">Relay server</string>
+    <string name="netbird_available">Available</string>
     <string name="netbird_ping_latency">%1$d ms</string>
     <string name="netbird_reload">Reload status</string>
     <string name="netbird_status_ended">NetBird status disconnected</string>

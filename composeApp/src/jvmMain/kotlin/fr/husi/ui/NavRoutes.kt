@@ -50,6 +50,9 @@ sealed class NavRoutes : NavKey {
                         subclass(Tailscale.Peer::class, Tailscale.Peer.serializer())
                         subclass(Tailscale.ExitNodePicker::class, Tailscale.ExitNodePicker.serializer())
                         subclass(Tailscale.TaildropInbox::class, Tailscale.TaildropInbox.serializer())
+                        subclass(NetBird.Peer::class, NetBird.Peer.serializer())
+                        subclass(NetBird.ExitNodePicker::class, NetBird.ExitNodePicker.serializer())
+                        subclass(NetBird.Networks::class, NetBird.Networks.serializer())
                         subclass(VpnEndpoint::class, VpnEndpoint.serializer())
                     }
                 }
@@ -209,6 +212,21 @@ sealed class NavRoutes : NavKey {
 
         @Serializable
         data class TaildropInbox(val endpointTag: String) : Tailscale()
+    }
+
+    @Serializable
+    sealed class NetBird : NavRoutes() {
+        @Serializable
+        data class Peer(
+            val endpointTag: String,
+            val publicKey: String,
+        ) : NetBird()
+
+        @Serializable
+        data class ExitNodePicker(val endpointTag: String) : NetBird()
+
+        @Serializable
+        data class Networks(val endpointTag: String) : NetBird()
     }
 
     @Serializable

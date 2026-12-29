@@ -18,6 +18,12 @@ class RemoteRouteTest {
         assertTrue(remoteRouteAvailable(RemoteRoute.Stun, false))
         assertFalse(remoteRouteAvailable(RemoteRoute.Stun, true))
         assertFalse(remoteRouteAvailable(RemoteRoute.Peer("tag", "peer"), true))
+        assertTrue(remoteRouteAvailable(RemoteRoute.NetBirdPeer("nb", "pk"), false))
+        assertFalse(remoteRouteAvailable(RemoteRoute.NetBirdPeer("nb", "pk"), true))
+        assertTrue(remoteRouteAvailable(RemoteRoute.NetBirdExitNode("nb"), false))
+        assertFalse(remoteRouteAvailable(RemoteRoute.NetBirdExitNode("nb"), true))
+        assertTrue(remoteRouteAvailable(RemoteRoute.NetBirdNetworks("nb"), false))
+        assertFalse(remoteRouteAvailable(RemoteRoute.NetBirdNetworks("nb"), true))
         assertTrue(remoteRouteAvailable(RemoteRoute.Settings, true))
         assertTrue(remoteRouteAvailable(RemoteRoute.Backup, true))
         assertTrue(remoteRouteAvailable(RemoteRoute.Backup, false))
@@ -37,7 +43,10 @@ class RemoteRouteTest {
             RemoteRoute.Settings, RemoteRoute.About, RemoteRoute.Libraries,
             RemoteRoute.ServerEdit(1L), RemoteRoute.Stun, RemoteRoute.NetworkQuality,
             RemoteRoute.Endpoint("tailscale"), RemoteRoute.Peer("tailscale", "peer"),
-            RemoteRoute.ExitNode("tailscale"), RemoteRoute.Inbox("tailscale"), RemoteRoute.Ssh,
+            RemoteRoute.ExitNode("tailscale"), RemoteRoute.Inbox("tailscale"),
+            RemoteRoute.VpnEndpoint("netbird"), RemoteRoute.NetBirdPeer("netbird", "pk"),
+            RemoteRoute.NetBirdExitNode("netbird"), RemoteRoute.NetBirdNetworks("netbird"),
+            RemoteRoute.Ssh,
         )
         for (route in routes) {
             assertEquals(route, json.decodeFromString(serializer, json.encodeToString(serializer, route)))

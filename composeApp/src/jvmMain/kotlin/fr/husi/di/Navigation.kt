@@ -41,6 +41,9 @@ import fr.husi.ui.tools.NetworkQualityScreen
 import fr.husi.ui.tools.NetworkScreen
 import fr.husi.ui.tools.RuleSetMatchScreen
 import fr.husi.ui.tools.StunScreen
+import fr.husi.ui.vpn.NetBirdExitNodeScreen
+import fr.husi.ui.vpn.NetBirdNetworksScreen
+import fr.husi.ui.vpn.NetBirdPeerScreen
 import fr.husi.ui.vpn.VpnEndpointScreen
 import org.koin.core.annotation.KoinExperimentalAPI
 import org.koin.core.module.dsl.scopedOf
@@ -171,6 +174,40 @@ internal val commonNavigationModule = module {
         navigation<NavRoutes.VpnEndpoint> { route ->
             val navigator = LocalNavigator.current
             VpnEndpointScreen(
+                endpointTag = route.endpointTag,
+                onBackPress = navigator::popBackStack,
+                onOpenNetBirdPeer = { publicKey ->
+                    navigator.navigateTo(NavRoutes.NetBird.Peer(route.endpointTag, publicKey))
+                },
+                onOpenNetBirdExitNode = {
+                    navigator.navigateTo(NavRoutes.NetBird.ExitNodePicker(route.endpointTag))
+                },
+                onOpenNetBirdNetworks = {
+                    navigator.navigateTo(NavRoutes.NetBird.Networks(route.endpointTag))
+                },
+            )
+        }
+
+        navigation<NavRoutes.NetBird.Peer> { route ->
+            val navigator = LocalNavigator.current
+            NetBirdPeerScreen(
+                endpointTag = route.endpointTag,
+                publicKey = route.publicKey,
+                onBackPress = navigator::popBackStack,
+            )
+        }
+
+        navigation<NavRoutes.NetBird.ExitNodePicker> { route ->
+            val navigator = LocalNavigator.current
+            NetBirdExitNodeScreen(
+                endpointTag = route.endpointTag,
+                onBackPress = navigator::popBackStack,
+            )
+        }
+
+        navigation<NavRoutes.NetBird.Networks> { route ->
+            val navigator = LocalNavigator.current
+            NetBirdNetworksScreen(
                 endpointTag = route.endpointTag,
                 onBackPress = navigator::popBackStack,
             )

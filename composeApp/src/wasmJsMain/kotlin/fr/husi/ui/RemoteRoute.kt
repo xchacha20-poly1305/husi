@@ -53,6 +53,12 @@ internal sealed interface RemoteRoute : NavKey {
 
     @Serializable data class VpnEndpoint(val tag: String) : RemoteRoute
 
+    @Serializable data class NetBirdPeer(val tag: String, val publicKey: String) : RemoteRoute
+
+    @Serializable data class NetBirdExitNode(val tag: String) : RemoteRoute
+
+    @Serializable data class NetBirdNetworks(val tag: String) : RemoteRoute
+
     @Serializable data object Ssh : RemoteRoute
 
     companion object {
@@ -84,6 +90,9 @@ internal sealed interface RemoteRoute : NavKey {
                     subclass(ExitNode::class, ExitNode.serializer())
                     subclass(Inbox::class, Inbox.serializer())
                     subclass(VpnEndpoint::class, VpnEndpoint.serializer())
+                    subclass(NetBirdPeer::class, NetBirdPeer.serializer())
+                    subclass(NetBirdExitNode::class, NetBirdExitNode.serializer())
+                    subclass(NetBirdNetworks::class, NetBirdNetworks.serializer())
                     subclass(Ssh::class, Ssh.serializer())
                 }
             }
@@ -102,6 +111,7 @@ internal fun remoteRouteAvailable(route: NavKey, clash: Boolean): Boolean = when
     RemoteRoute.Rules, RemoteRoute.Providers, RemoteRoute.Smart, RemoteRoute.Dns -> clash
     RemoteRoute.Stun, RemoteRoute.NetworkQuality, RemoteRoute.Ssh,
     is RemoteRoute.Endpoint, is RemoteRoute.Peer, is RemoteRoute.ExitNode, is RemoteRoute.Inbox,
-    is RemoteRoute.VpnEndpoint -> !clash
+    is RemoteRoute.VpnEndpoint, is RemoteRoute.NetBirdPeer, is RemoteRoute.NetBirdExitNode,
+    is RemoteRoute.NetBirdNetworks -> !clash
     else -> true
 }

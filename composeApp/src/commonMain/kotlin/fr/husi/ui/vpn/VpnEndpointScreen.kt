@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalStdlibApi::class)
+
 package fr.husi.ui.vpn
 
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +35,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import fr.husi.compose.BoxedVerticalScrollbar
 import fr.husi.compose.CapsuleTopBar
 import fr.husi.compose.LocalSnackbarEmitter
+import fr.husi.compose.ProvidePreferenceLocals
 import fr.husi.compose.SimpleIconButton
 import fr.husi.compose.fadingEdge
 import fr.husi.compose.material3.Button
@@ -92,6 +95,9 @@ fun VpnEndpointContent(
     onBackPress: () -> Unit,
     modifier: Modifier = Modifier,
     netBird: NetBirdControl? = null,
+    onOpenNetBirdPeer: (String) -> Unit = {},
+    onOpenNetBirdExitNode: () -> Unit = {},
+    onOpenNetBirdNetworks: () -> Unit = {},
 ) {
     val snackbar = LocalSnackbarEmitter.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -137,46 +143,93 @@ fun VpnEndpointContent(
             }
             return@Scaffold
         }
-        Row(modifier = Modifier.fillMaxSize().hazeSource(hazeState)) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.weight(1f).fillMaxHeight().fadingEdge(listState),
-                contentPadding = contentPadding,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item(key = "status") {
-                    VpnEndpointStatusCard(
-                        endpoint = endpoint,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    )
-                }
-                val challenge = endpoint.authChallenge?.takeIf {
-                    endpoint.state == VPN_ENDPOINT_STATE_AUTH_PENDING
-                }
-                if (challenge != null) {
-                    item(key = "auth:${challenge.id}") {
-                        VpnEndpointAuthCard(
-                            endpoint = endpoint,
-                            challenge = challenge,
-                            actions = actions,
-                            showError = { message -> snackbar.show(StringOrRes.Direct(message)) },
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        val isNetBird = endpoint.endpointType == VPN_ENDPOINT_TYPE_NETBIRD && netBird != null
+        val netBirdHolder = ifOrNull(isNetBird) {
+            key(netBird, endpoint.tag) {
+                rememberNetBirdStatusHolder(endpoint.tag, netBird)
+            }
+        }
+        val challenge = endpoint.authChallenge?.takeIf {
+            endpoint.state == VPN_ENDPOINT_STATE_AUTH_PENDING
+        }
+
+        val body: @Composable () -> Unit = {
+            Row(modifier = Modifier.fillMaxSize().hazeSource(hazeState)) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .fadingEdge(listState),
+                    contentPadding = contentPadding,
+                    verticalArrangement = if (isNetBird) {
+                        Arrangement.Top
+                    } else {
+                        Arrangement.spacedBy(12.dp)
+                    },
+                ) {
+                    if (netBirdHolder != null) {
+                        netBirdEndpointContent(
+                            initialEndpoint = endpoint,
+                            statusState = netBirdHolder.state,
+                            onReload = netBirdHolder::reload,
+                            onLogin = netBirdHolder::login,
+                            onOpenPeer = onOpenNetBirdPeer,
+                            onOpenExitNode = onOpenNetBirdExitNode,
+                            onOpenNetworks = onOpenNetBirdNetworks,
+                            authCard = challenge?.let { activeChallenge ->
+                                {
+                                    VpnEndpointAuthCard(
+                                        endpoint = endpoint,
+                                        challenge = activeChallenge,
+                                        actions = actions,
+                                        showError = { message -> snackbar.show(StringOrRes.Direct(message)) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    )
+                                }
+                            },
                         )
-                    }
-                }
-                if (endpoint.endpointType == VPN_ENDPOINT_TYPE_NETBIRD && netBird != null) {
-                    item(key = "netbird") {
-                        key(netBird, endpoint.tag) {
-                            NetBirdManagement(endpoint, netBird)
+                    } else {
+                        item(key = "status") {
+                            VpnEndpointStatusCard(
+                                endpoint = endpoint,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp),
+                            )
+                        }
+                        if (challenge != null) {
+                            item(key = "auth:${challenge.id}") {
+                                VpnEndpointAuthCard(
+                                    endpoint = endpoint,
+                                    challenge = challenge,
+                                    actions = actions,
+                                    showError = { message ->
+                                        snackbar.show(StringOrRes.Direct(message))
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                )
+                            }
                         }
                     }
                 }
+                BoxedVerticalScrollbar(
+                    modifier = Modifier
+                        .padding(contentPadding)
+                        .fillMaxHeight(),
+                    adapter = rememberScrollbarAdapter(scrollState = listState),
+                    style = HusiScrollbarDefaults.style(),
+                )
             }
-            BoxedVerticalScrollbar(
-                modifier = Modifier.padding(contentPadding).fillMaxHeight(),
-                adapter = rememberScrollbarAdapter(scrollState = listState),
-                style = HusiScrollbarDefaults.style(),
-            )
+        }
+        if (isNetBird) {
+            ProvidePreferenceLocals(content = body)
+        } else {
+            body()
         }
     }
 }

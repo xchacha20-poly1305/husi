@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.husi.remote.RemoteState
 import fr.husi.ui.LocalNavigator
+import fr.husi.ui.RemoteRoute
 import org.koin.compose.koinInject
 
 @Composable
@@ -28,6 +29,61 @@ internal fun RemoteVpnEndpointBinding(tag: String) {
         endpoint = endpoint,
         actions = remote.vpnActions,
         netBird = netBird,
+        onBackPress = { navigator.popBackStack() },
+        onOpenNetBirdPeer = { publicKey ->
+            navigator.navigateTo(RemoteRoute.NetBirdPeer(tag, publicKey))
+        },
+        onOpenNetBirdExitNode = {
+            navigator.navigateTo(RemoteRoute.NetBirdExitNode(tag))
+        },
+        onOpenNetBirdNetworks = {
+            navigator.navigateTo(RemoteRoute.NetBirdNetworks(tag))
+        },
+    )
+}
+
+@Composable
+internal fun RemoteNetBirdPeerBinding(tag: String, publicKey: String) {
+    val remote = koinInject<RemoteState>()
+    val navigator = LocalNavigator.current
+    val session = remote.nativeSession
+    val netBird = remember(session) {
+        session?.client?.service?.let(::RemoteNetBirdControl)
+    }
+    NetBirdPeerContent(
+        endpointTag = tag,
+        publicKey = publicKey,
+        control = netBird,
+        onBackPress = { navigator.popBackStack() },
+    )
+}
+
+@Composable
+internal fun RemoteNetBirdExitNodeBinding(tag: String) {
+    val remote = koinInject<RemoteState>()
+    val navigator = LocalNavigator.current
+    val session = remote.nativeSession
+    val netBird = remember(session) {
+        session?.client?.service?.let(::RemoteNetBirdControl)
+    }
+    NetBirdExitNodeContent(
+        endpointTag = tag,
+        control = netBird,
+        onBackPress = { navigator.popBackStack() },
+    )
+}
+
+@Composable
+internal fun RemoteNetBirdNetworksBinding(tag: String) {
+    val remote = koinInject<RemoteState>()
+    val navigator = LocalNavigator.current
+    val session = remote.nativeSession
+    val netBird = remember(session) {
+        session?.client?.service?.let(::RemoteNetBirdControl)
+    }
+    NetBirdNetworksContent(
+        endpointTag = tag,
+        control = netBird,
         onBackPress = { navigator.popBackStack() },
     )
 }

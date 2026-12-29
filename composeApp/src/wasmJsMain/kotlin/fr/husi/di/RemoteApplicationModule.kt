@@ -56,6 +56,9 @@ import fr.husi.ui.tools.RemoteNetworkQualityPresenter
 import fr.husi.ui.tools.RemoteQualityBinding
 import fr.husi.ui.tools.RemoteStunBinding
 import fr.husi.ui.tools.RemoteStunPresenter
+import fr.husi.ui.vpn.RemoteNetBirdExitNodeBinding
+import fr.husi.ui.vpn.RemoteNetBirdNetworksBinding
+import fr.husi.ui.vpn.RemoteNetBirdPeerBinding
 import fr.husi.ui.vpn.RemoteVpnEndpointBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -138,6 +141,9 @@ internal val remoteApplicationModule = module {
         navigation<RemoteRoute.ExitNode> { RemoteExitNodeBinding(it.tag) }
         navigation<RemoteRoute.Inbox> { RemoteInboxBinding(it.tag) }
         navigation<RemoteRoute.VpnEndpoint> { RemoteVpnEndpointBinding(it.tag) }
+        navigation<RemoteRoute.NetBirdPeer> { RemoteNetBirdPeerBinding(it.tag, it.publicKey) }
+        navigation<RemoteRoute.NetBirdExitNode> { RemoteNetBirdExitNodeBinding(it.tag) }
+        navigation<RemoteRoute.NetBirdNetworks> { RemoteNetBirdNetworksBinding(it.tag) }
         navigation<RemoteRoute.Ssh> { RemoteSshBinding() }
     }
 }

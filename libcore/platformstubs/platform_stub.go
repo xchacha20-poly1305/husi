@@ -132,7 +132,7 @@ func (p PlatformInterface) ReadSystemSSHHostKey() ([]byte, error) {
 	return nil, os.ErrInvalid
 }
 
-func (p PlatformInterface) TailscaleHostname() string {
+func (p PlatformInterface) DeviceHostname() string {
 	return ""
 }
 

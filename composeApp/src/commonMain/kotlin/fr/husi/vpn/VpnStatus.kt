@@ -5,6 +5,7 @@ const val VPN_ENDPOINT_TYPE_NETBIRD = "netbird"
 const val VPN_ENDPOINT_STATE_CONNECTING = "connecting"
 const val VPN_ENDPOINT_STATE_AUTH_PENDING = "auth-pending"
 const val VPN_ENDPOINT_STATE_CONNECTED = "connected"
+const val VPN_ENDPOINT_STATE_SUSPENDED = "suspended"
 const val VPN_ENDPOINT_STATE_ERROR = "error"
 
 const val VPN_ENDPOINT_TYPE_OPENCONNECT = "openconnect"

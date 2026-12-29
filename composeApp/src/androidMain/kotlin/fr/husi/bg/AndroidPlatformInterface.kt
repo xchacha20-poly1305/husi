@@ -161,7 +161,7 @@ class AndroidPlatformInterface : PlatformInterface {
 
     override fun localDNSTransport(): LocalDNSTransport = LocalResolver
 
-    override fun tailscaleHostname(): String {
+    override fun deviceHostname(): String {
         return defaultOr(
             "",
             {

@@ -12,7 +12,7 @@ type PlatformInterface interface {
 	StartDefaultInterfaceMonitor(listener InterfaceUpdateListener) error
 	CloseDefaultInterfaceMonitor(listener InterfaceUpdateListener) error
 	GetInterfaces() ([]NetworkInterface, error)
-	// TailscaleHostname is the device name a Tailscale endpoint registers with when its
+	// DeviceHostname is the device name a Tailscale or NetBird endpoint registers with when its
 	// hostname is unset.
-	TailscaleHostname() string
+	DeviceHostname() string
 }

@@ -329,6 +329,12 @@
     <string name="auth_device_code">设备码：%1$s</string>
     <string name="netbird_login">登录</string>
     <string name="netbird_networks">网络</string>
+    <string name="netbird_devices">设备</string>
+    <string name="netbird_addresses">NetBird 地址</string>
+    <string name="netbird_idle">空闲</string>
+    <string name="netbird_relayed">中继连接</string>
+    <string name="netbird_relay_server">中继服务器</string>
+    <string name="netbird_available">可用</string>
     <string name="netbird_ping_latency">%1$d 毫秒</string>
     <string name="netbird_reload">重新加载状态</string>
     <string name="netbird_status_ended">NetBird 状态连接已断开</string>

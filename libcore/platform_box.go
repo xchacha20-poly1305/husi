@@ -184,8 +184,8 @@ func (w *boxPlatformInterfaceWrapper) UsePlatformWIFIMonitor() bool {
 	return true
 }
 
-func (w *boxPlatformInterfaceWrapper) TailscaleHostname() string {
-	return w.iif.TailscaleHostname()
+func (w *boxPlatformInterfaceWrapper) DeviceHostname() string {
+	return w.iif.DeviceHostname()
 }
 
 // Android not using
