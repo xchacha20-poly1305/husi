@@ -36,4 +36,4 @@ KOTLINC_VERSION="2.5.0"
 GEOIP_VERSION="20261212"
 
 # renovate: datasource=github-releases depName=v2fly/domain-list-community
-GEOSITE_VERSION="20261220040742"
+GEOSITE_VERSION="20261228130419"
