@@ -12,11 +12,20 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.util.fastCoerceIn
 import fr.husi.compose.theme.LogColors
-import fr.husi.compose.theme.LocalAppDarkMode
 
 private val ansiRegex = Regex("\u001B\\[[;\\d]*m")
+
+private val basicColors = listOf(
+    Color.Gray,
+    LogColors.red,
+    LogColors.green,
+    LogColors.yellow,
+    LogColors.blue,
+    LogColors.purple,
+    LogColors.blueLight,
+    LogColors.white,
+)
 
 @Composable
 fun String.ansiEscape(highlightQuery: String? = null): AnnotatedString {
@@ -43,7 +52,7 @@ fun String.ansiEscape(highlightQuery: String? = null): AnnotatedString {
     }
 }
 
-private fun String.parseAnsi(): AnnotatedString {
+internal fun String.parseAnsi(): AnnotatedString {
     val plainText = replace(ansiRegex, "")
     val matches = ansiRegex.findAll(this).toList()
 
@@ -94,34 +103,22 @@ private fun parseAnsiCode(code: String): SpanStyle? {
     var fontStyle: FontStyle? = null
     var textDecoration: TextDecoration? = null
 
-    codes.forEach { codeStr ->
-        when (codeStr) {
+    var index = 0
+    while (index < codes.size) {
+        when (val codeStr = codes[index]) {
             "0" -> return null // Reset
             "1" -> fontWeight = FontWeight.Bold
             "3" -> fontStyle = FontStyle.Italic
             "4" -> textDecoration = TextDecoration.Underline
-            "30" -> color = Color.Gray
-            "31" -> color = LogColors.red
-            "32" -> color = LogColors.green
-            "33" -> color = LogColors.yellow
-            "34" -> color = LogColors.blue
-            "35" -> color = LogColors.purple
-            "36" -> color = LogColors.blueLight
-            "37" -> color = LogColors.white
-            else -> {
-                val codeInt = codeStr.toIntOrNull()
-                if (codeInt != null && codeInt in 38..125) {
-                    val adjustedCode = codeInt % 125
-                    val row = adjustedCode / 36
-                    val column = adjustedCode % 36
-                    color = Color(
-                        red = row * 51,
-                        green = (column / 6) * 51,
-                        blue = (column % 6) * 51,
-                    )
-                }
+            "30", "31", "32", "33", "34", "35", "36", "37" -> {
+                color = basicColors[codeStr.toInt() - 30]
+            }
+            "38" -> if (index + 2 < codes.size && codes[index + 1] == "5") {
+                codes[index + 2].toUByteOrNull()?.let { color = indexedColor(it.toInt()) }
+                index += 2
             }
         }
+        index++
     }
 
     return ifOrNull(color != null || fontWeight != null || fontStyle != null || textDecoration != null) {
@@ -131,6 +128,22 @@ private fun parseAnsiCode(code: String): SpanStyle? {
             fontStyle = fontStyle,
             textDecoration = textDecoration,
         )
+    }
+}
+
+private fun indexedColor(index: Int): Color = when (index) {
+    in 0..15 -> basicColors[index % 8]
+    in 16..231 -> {
+        val value = index - 16
+        Color(
+            red = value / 36 * 51,
+            green = value / 6 % 6 * 51,
+            blue = value % 6 * 51,
+        )
+    }
+    else -> {
+        val gray = 8 + (index - 232) * 10
+        Color(red = gray, green = gray, blue = gray)
     }
 }
 
