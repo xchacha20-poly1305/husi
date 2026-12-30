@@ -5,7 +5,7 @@
   "scripts": {
     "check": "tsc --noEmit",
     "build": "npm run check && node build.mjs",
-    "collect-licenses": "license-checker-rseidelsohn --production --excludePrivatePackages --json --limitAttributes licenses,repository --out generated/npm-licenses.json"
+    "collect-licenses": "license-checker --production --excludePrivatePackages --json --limitAttributes licenses,repository --out generated/npm-licenses.json"
   },
   "dependencies": {
     "@kyralabs/m3e-css": "1.8.0",
@@ -14,10 +14,10 @@
     "tshomo": "0.0.4"
   },
   "devDependencies": {
+    "@lizenz/checker": "1.0.0",
     "@types/node": "26.6.12",
     "@types/qrcode": "1.5.6",
     "esbuild": "0.28.2",
-    "license-checker-rseidelsohn": "5.0.1",
     "spdx-expression-parse": "5.0.0",
     "typescript": "7.1.2",
     "ws": "8.23.4"

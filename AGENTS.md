@@ -101,7 +101,7 @@ Package `libcore` is what `sing-ffi` binds (`libcore/ffi.json`). Unlike gomobile
 
 ### aboutlibraries
 
-Run `exportLibraryDefinitions`, `exportLibraryDefinitionsDesktop`, and `exportLibraryDefinitionsWasmJs` in separate Gradle invocations: `configPath` is chosen from the start-parameter task names, so exports in the same invocation would share one platform's presets. `aboutlibraries_go` scans the local module cache — run `go mod download` in `libcore` first. `make aboutlibraries_web` collects Wasm dependencies and browser RPC production dependencies with npm's `license-checker-rseidelsohn`; web CI runs it before packaging.
+Run `exportLibraryDefinitions`, `exportLibraryDefinitionsDesktop`, and `exportLibraryDefinitionsWasmJs` in separate Gradle invocations: `configPath` is chosen from the start-parameter task names, so exports in the same invocation would share one platform's presets. `aboutlibraries_go` scans the local module cache — run `go mod download` in `libcore` first. `make aboutlibraries_web` collects Wasm dependencies and browser RPC production dependencies with npm's `@lizenz/checker`; web CI runs it before packaging.
 
 ### Icon pipeline
 
