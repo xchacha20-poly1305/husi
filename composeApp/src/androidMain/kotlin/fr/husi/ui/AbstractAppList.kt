@@ -415,6 +415,7 @@ internal fun AppListScaffold(
                             SimpleIconButton(
                                 imageVector = vectorResource(Res.drawable.copy_all),
                                 contentDescription = stringResource(Res.string.action_copy),
+                                enabled = !isLoading,
                                 onClick = {
                                     val toExport = viewModel.export()
                                     scope.launch {
@@ -428,6 +429,7 @@ internal fun AppListScaffold(
                             SimpleIconButton(
                                 imageVector = vectorResource(Res.drawable.content_paste),
                                 contentDescription = stringResource(Res.string.action_import),
+                                enabled = !isLoading,
                                 onClick = {
                                     scope.launch {
                                         val text = clipboard.getClipEntry()?.clipData
@@ -443,6 +445,7 @@ internal fun AppListScaffold(
                                 SimpleIconButton(
                                     imageVector = vectorResource(Res.drawable.more_vert),
                                     contentDescription = stringResource(Res.string.more),
+                                    enabled = !isLoading,
                                     onClick = { showMoreActions = true },
                                 )
 

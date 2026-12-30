@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 @Immutable
 internal data class AppManagerUiState(
     val mode: ProxyMode = ProxyMode.DISABLED,
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
     val apps: List<ProxiedApp> = emptyList(), // sorted, full
     val filteredApps: List<ProxiedApp> = emptyList(), // sorted, filtered by search
     val scanned: List<String>? = null,
@@ -63,9 +63,6 @@ internal class AppManagerViewModel(
         uiState.update { it.copy(mode = currentProxyMode()) }
         packageManager = pm
         this.appPackageName = appPackageName
-        uiState.update {
-            it.copy(isLoading = true, apps = emptyList())
-        }
         viewModelScope.launch(singleThreadContext) {
             DataStore.packages.flow().collect { packages ->
                 proxiedUids.clear()

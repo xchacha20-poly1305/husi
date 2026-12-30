@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 
 @Immutable
 internal data class AppListUiState(
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
     val apps: List<ProxiedApp> = emptyList(), // sorted, full
     val filteredApps: List<ProxiedApp> = emptyList(), // sorted, filtered by search
     val snackbarMessage: StringOrRes? = null,
@@ -37,7 +37,6 @@ internal class AppListViewModel(
 
     private fun initialize(packages: Set<String>) {
         viewModelScope.launch(singleThreadContext) {
-            uiState.update { it.copy(isLoading = true, apps = emptyList()) }
             proxiedUids.clear()
             val cachedApps = cachedApps
             for ([packageName, packageInfo] in cachedApps) {
