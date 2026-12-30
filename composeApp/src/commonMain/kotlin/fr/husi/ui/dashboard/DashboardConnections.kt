@@ -63,6 +63,8 @@ internal fun DashboardConnectionsScreen(
     closeConnection: (uuid: String) -> Unit,
     onConnectionClick: (uuid: String) -> Unit,
 ) {
+    // The list can be empty while the browser tab resubscribes to connections.
+    val listState = rememberLazyListState()
     if (uiState.connections.isEmpty()) {
         Box(
             modifier = modifier
@@ -79,7 +81,6 @@ internal fun DashboardConnectionsScreen(
     }
 
     val itemSpacing = 12.dp
-    val listState = rememberLazyListState()
 
     Box(
         modifier = modifier.fillMaxSize(),
