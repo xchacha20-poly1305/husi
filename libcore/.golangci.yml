@@ -17,6 +17,7 @@ run:
     - "with_utls"
     - "badlinkname"
     - "tfogo_checklinkname0"
+    - "grpcnotrace"
 
 linters:
   default: none

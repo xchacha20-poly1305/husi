@@ -20,7 +20,8 @@
       "with_utls",
       "with_naive_outbound",
       "badlinkname",
-      "tfogo_checklinkname0"
+      "tfogo_checklinkname0",
+      "grpcnotrace"
     ],
     "ldflags": "-X github.com/sagernet/sing-box/constant.Version=${BOX_VERSION} -s -w -buildid= -checklinkname=0",
     "trimpath": true,

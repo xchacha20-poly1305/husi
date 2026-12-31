@@ -16,6 +16,7 @@ TAGS=(
     "with_naive_outbound"
     "badlinkname"
     "tfogo_checklinkname0"
+    "grpcnotrace"
 )
 
 IFS="," BUILD_TAGS="${TAGS[*]}"
