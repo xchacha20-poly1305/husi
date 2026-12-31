@@ -48,9 +48,10 @@ desugarJdkLibs = "2.1.5"
 kotlinGradlePlugin = "2.5.0"
 detekt = "2.0.0-alpha.8"
 haze = "2.3.0"
+asm = "9.11.1"
 
 [libraries]
-asm = { module = "org.ow2.asm:asm", version = "9.10.1" }
+asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 wire-grpc-client = { module = "com.squareup.wire:wire-grpc-client", version.ref = "wire" }
 bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 bctls = { module = "org.bouncycastle:bctls-jdk18on", version.ref = "bouncycastle" }

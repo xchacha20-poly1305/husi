@@ -11,7 +11,7 @@ tool (
 )
 
 replace (
-	github.com/sagernet/sing-vmess => github.com/xchacha20-poly1305/sing-vmess v0.2.9-0.20261223101502-d4f9489b0bf0
+	github.com/sagernet/sing-vmess => github.com/xchacha20-poly1305/sing-vmess v0.2.9-0.20261231084427-f98f835d0ad6
 
 // github.com/sagernet/sing-box => ../../sing-box
 )
@@ -26,13 +26,13 @@ require (
 	github.com/oschwald/maxminddb-golang v1.13.1
 	github.com/sagernet/cors v1.2.1
 	github.com/sagernet/quic-go v0.66.0-sing-box-mod.1.0.20261224143104-80da2e178c54
-	github.com/sagernet/sing v0.9.7-0.20261228055619-d56611d3a94d
+	github.com/sagernet/sing v0.9.7-0.20261230095702-6616830d5bce
 	github.com/sagernet/sing-anytls v0.0.0-20261130041010-3d7db6ab4eb1
-	github.com/sagernet/sing-box v1.15.0-beta.7
-	github.com/sagernet/sing-mux v0.3.10-0.20261223024355-29cb9368ad34
-	github.com/sagernet/sing-quic v0.7.2-0.20261228055929-c0505a53b223
+	github.com/sagernet/sing-box v1.15.0-beta.8
+	github.com/sagernet/sing-mux v0.3.10-0.20261230102436-9441b211b848
+	github.com/sagernet/sing-quic v0.7.2-0.20261230081702-dcf9ddea54ea
 	github.com/sagernet/sing-snell v0.0.0-20261222102955-6be4ed9421fb
-	github.com/sagernet/sing-tun v0.9.7-0.20261228091243-a487cbded42e
+	github.com/sagernet/sing-tun v0.9.7-0.20261231030758-d68d7f3ac45d
 	github.com/sagernet/sing-vmess v0.2.9-0.20261223024356-cfd88b812f47
 	github.com/spf13/cobra v1.10.2
 	github.com/stretchr/testify v1.12.1
@@ -41,8 +41,8 @@ require (
 	github.com/xchacha20-poly1305/anchor v0.9.0
 	github.com/xchacha20-poly1305/libping v0.10.5
 	github.com/xchacha20-poly1305/protect-go v0.2.0
-	github.com/xchacha20-poly1305/sing-mieru v0.0.0-20261226081205-94cae2467189
-	github.com/xchacha20-poly1305/sing-shadowquic v0.0.0-20261229075922-a78008435547
+	github.com/xchacha20-poly1305/sing-mieru v0.0.0-20261226085320-552f44172676
+	github.com/xchacha20-poly1305/sing-shadowquic v0.0.0-20261231121940-6bae74a0e6e8
 	github.com/xchacha20-poly1305/sing-trusttunnel v0.4.0-beta.3.0.20261221071530-d817664099a9
 	github.com/xchacha20-poly1305/stunuri-go v0.2.0
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb
@@ -148,18 +148,18 @@ require (
 	github.com/sagernet/gvisor v0.0.0-20260727.0-sing-box-mod.1 // indirect
 	github.com/sagernet/netlink v0.0.0-20261125120807-b006b90aa077 // indirect
 	github.com/sagernet/nftables v0.3.0-mod.4.0.20261114074246-0b310c3e010b // indirect
-	github.com/sagernet/sing-ffi v0.1.0-beta.9 // indirect
+	github.com/sagernet/sing-ffi v0.1.0-beta.10 // indirect
 	github.com/sagernet/sing-ikev2 v0.0.0-20261228091829-f5e460948da9 // indirect
 	github.com/sagernet/sing-netbird v0.0.0-20261229025045-42d272757dbb // indirect
 	github.com/sagernet/sing-openconnect v0.1.1-0.20261228091728-e3b3a9a14116 // indirect
-	github.com/sagernet/sing-openvpn v0.1.1-0.20261228091758-432bb65cebc1 // indirect
+	github.com/sagernet/sing-openvpn v0.1.1-0.20261230132037-4465ea607577 // indirect
 	github.com/sagernet/sing-shadowsocks v0.2.9-0.20261222105445-c2a6315dad87 // indirect
 	github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261222105445-5a07ac6276e6 // indirect
-	github.com/sagernet/sing-shadowtls v0.2.2-0.20261130041900-48a23e99c5db // indirect
+	github.com/sagernet/sing-shadowtls v0.2.2-0.20261230081606-84bf1aa59bd2 // indirect
 	github.com/sagernet/sing-sstp v0.0.0-20261228091910-f006d98ef71e // indirect
-	github.com/sagernet/sing-tailscale v0.0.0-20261228112447-612e413d9fa9 // indirect
+	github.com/sagernet/sing-tailscale v0.0.0-20261231022127-4f42be399a89 // indirect
 	github.com/sagernet/sing-usbip v0.0.0-20261221003954-546702904739 // indirect
-	github.com/sagernet/sing-wireguard v0.0.0-20261228091408-f65efc98dbd8 // indirect
+	github.com/sagernet/sing-wireguard v0.0.0-20261230081613-60c18057d1a0 // indirect
 	github.com/sagernet/smux v1.5.50-sing-box-mod.1 // indirect
 	github.com/sagernet/ws v0.0.0-20231204124109-acfe8907c854 // indirect
 	github.com/smallstep/pkcs7 v0.1.1 // indirect

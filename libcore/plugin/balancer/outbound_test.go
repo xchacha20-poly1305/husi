@@ -72,9 +72,9 @@ func newTestContext() (context.Context, *outbound.Manager) {
 	outbound.Register[struct{}](outboundRegistry, "param", func(_ context.Context, _ adapter.Router, _ log.ContextLogger, tag string, _ struct{}) (adapter.Outbound, error) {
 		return &stubParameterizedOutbound{stubOutbound: newStubOutbound(tag)}, nil
 	})
+	endpointRegistry := endpoint.NewRegistry()
 
-	endpointManager := endpoint.NewManager(endpoint.NewRegistry())
-	outboundManager := outbound.NewManager(outboundRegistry, endpointManager, option.OutboundReference{})
+	outboundManager := outbound.NewManager(outboundRegistry, endpointRegistry, option.OutboundReference{})
 
 	ctx := context.Background()
 	ctx = service.ContextWith[adapter.OutboundManager](ctx, outboundManager)
