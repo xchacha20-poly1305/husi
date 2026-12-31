@@ -211,7 +211,7 @@ You can preflight required tooling without producing packages:
 
 Supported formats and tool requirements:
 
-* `deb`, `rpm`, `pacman`: built with `nfpm`; requires `zig`, `git`, `nfpm`.
+* `deb`, `rpm`, `pacman`: built with `nfpm` (via `go tool` in `libcore/go.mod`); requires `zig`, `git`, `go`.
 * `tarball`: relocatable `.tar.zst` subtree holding the jar, launcher, `husi-core`, and `install.sh`; requires `tar`, `zstd`.
 * `appimage`: single self-contained file bundling a `jlink`-linked JetBrains Runtime (module list in [release/desktop/jre-modules.sh](../release/desktop/jre-modules.sh)). Requires `jlink`, `appimagetool`, and an `objcopy` for the target architecture:
 
@@ -236,17 +236,15 @@ This builds the uber jar, Zig launcher, and `husi-core`, then packages them into
 
 The app bundle icon is a checked-in static asset generated from `composeApp/src/commonMain/composeResources/drawable/ic_launcher_foreground.xml`.
 
-On macOS hosts, packaging uses `hdiutil`. On Linux hosts, it falls back to `xorrisofs` and emits an ISO9660/HFS hybrid `.dmg`. `DESKTOP_TARGET` is required on Linux hosts:
+Packaging uses `dmg-packer` (`JetBrains/go-dmg-packer`, pinned as a Go tool in `libcore/go.mod`) on both macOS and Linux hosts to produce a compressed `UDZO` `.dmg` image. `DESKTOP_TARGET` is required on Linux hosts:
 
 ```shell
-make desktop_package_macos DESKTOP_TARGET=darwin/arm64
+make desktop_package_macos DESKTOP_TARGET=darwin/arm64 DARWIN_SDK=/path/to/MacOSX.sdk
 ```
 
 Required host tools:
 
-* Common: `zig`, `git`
-* macOS host: `hdiutil`
-* Linux fallback: `xorrisofs`
+* `zig`, `git`, `go`
 
 ### Windows packaging
 
@@ -260,8 +258,8 @@ Required host tools:
 
 * `zig`
 * `git`
+* `go` (runs `nfpm` from `libcore/go.mod`)
 * `python3`
-* `nfpm` v2.49.0 or newer
 * `osslsigncode` (unless building with `WINDOWS_NO_SIGN=1`)
 
 Outputs:

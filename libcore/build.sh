@@ -143,19 +143,18 @@ apply_darwin_toolchain_env() {
             echo "Missing Darwin SDK headers under $sdk_include_root"
             exit 1
         fi
-        export SDKROOT="$DARWIN_SDKROOT"
-        export CC="zig cc -target $zig_target"
-        export CXX="zig c++ -target $zig_target"
-        # Zig links its own UBSan runtime by default; a release binary has no use for it.
-        export CGO_CFLAGS="-isysroot $SDKROOT -isystem $sdk_include_root -F$framework_root -Wno-deprecated-declarations -fno-sanitize=undefined -fno-sanitize=integer"
-        export CGO_CXXFLAGS="$CGO_CFLAGS"
-        export CGO_LDFLAGS="-isysroot $SDKROOT -L$SDKROOT/usr/lib -F$framework_root $dead_strip_dylibs"
-        if [ -n "$EXTERNAL_MACOSX_DEPLOYMENT_TARGET" ]; then
-            export MACOSX_DEPLOYMENT_TARGET="$EXTERNAL_MACOSX_DEPLOYMENT_TARGET"
-            export CGO_CFLAGS="$CGO_CFLAGS -mmacos-version-min=$MACOSX_DEPLOYMENT_TARGET"
-            export CGO_CXXFLAGS="$CGO_CFLAGS"
-            export CGO_LDFLAGS="$CGO_LDFLAGS -mmacos-version-min=$MACOSX_DEPLOYMENT_TARGET"
+        deployment_target="$EXTERNAL_MACOSX_DEPLOYMENT_TARGET"
+        if [ -z "$deployment_target" ]; then
+            deployment_target="12.0"
         fi
+        export SDKROOT="$DARWIN_SDKROOT"
+        export MACOSX_DEPLOYMENT_TARGET="$deployment_target"
+        export CC="zig cc -target ${zig_target}.${deployment_target}"
+        export CXX="zig c++ -target ${zig_target}.${deployment_target}"
+        # Zig links its own UBSan runtime by default; a release binary has no use for it.
+        export CGO_CFLAGS="-isysroot $SDKROOT -isystem $sdk_include_root -F$framework_root -mmacos-version-min=$MACOSX_DEPLOYMENT_TARGET -Wno-deprecated-declarations -fno-sanitize=undefined -fno-sanitize=integer"
+        export CGO_CXXFLAGS="$CGO_CFLAGS"
+        export CGO_LDFLAGS="-isysroot $SDKROOT -L$SDKROOT/usr/lib -F$framework_root -mmacos-version-min=$MACOSX_DEPLOYMENT_TARGET $dead_strip_dylibs"
         return
     fi
 

@@ -22,8 +22,8 @@ JAVA_VERSION="${JBR_VERSION%%.*}"
 # Renovate has no datasource for it; keep androidApp/build.gradle.kts `ndkVersion` equal.
 ANDROID_NDK_VERSION="30.0.16248370"
 ZIG_VERSION="0.17.1"
-# renovate: datasource=github-releases depName=goreleaser/nfpm
-NFPM_VERSION="2.49.2"
+# Apple Command Line Tools SDK major version for Linux->macOS cross-compilation.
+MACOS_SDK_VERSION="27"
 # renovate: datasource=github-releases depName=AppImage/appimagetool
 APPIMAGETOOL_VERSION="1.9.1"
 # renovate: datasource=github-releases depName=AppImage/type2-runtime

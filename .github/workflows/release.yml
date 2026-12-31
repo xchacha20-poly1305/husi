@@ -82,7 +82,7 @@ jobs:
     # One cell per GOOS/GOARCH so ProGuard, jlink and libcore bind run in
     # parallel instead of stacking into a single ~50 minute job. Windows thin
     # and -jbr packages share one cell (same uberjar, one package.sh run).
-    # darwin builds on macOS, where husi-core's cgo uses Xcode's toolchain and SDK.
+    # All targets cross-compile on Linux; darwin/arm64 fetches MacOSX.sdk for husi-core's cgo.
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -111,7 +111,7 @@ jobs:
             package: windows
             apt_packages: osslsigncode
           - id: darwin-arm64
-            runner: macos-26
+            runner: ubuntu-latest
             target: darwin/arm64
             package: macos
     steps:
@@ -136,7 +136,7 @@ jobs:
           cache-name: desktop-${{ matrix.id }}
           cache-hash: ${{ hashFiles('launcher/**') }}
       - name: Install system packaging tools
-        if: ${{ runner.os == 'Linux' }}
+        if: ${{ runner.os == 'Linux' && matrix.apt_packages != '' }}
         # linux-arm64: binutils-aarch64-linux-gnu so jlink can strip the
         # AppImage runtime's native libraries with that architecture's objcopy.
         run: sudo apt-get update && sudo apt-get install -y ${{ matrix.apt_packages }}
@@ -147,16 +147,15 @@ jobs:
           flatpak remote-add --user --if-not-exists flathub "$FLATPAK_RUNTIME_REPO"
           flatpak install --user --noninteractive --arch="${{ matrix.appimage_runtime }}" flathub \
             "$FLATPAK_RUNTIME//$FLATPAK_RUNTIME_VERSION" "$FLATPAK_SDK//$FLATPAK_RUNTIME_VERSION"
-      - name: Cache nfpm
-        if: ${{ matrix.package == 'linux' || matrix.package == 'windows' }}
-        id: cache-nfpm
-        uses: actions/cache@v6
+      - name: Setup macOS SDK
+        if: ${{ matrix.package == 'macos' }}
+        id: setup-macos-sdk
+        uses: owngoal-dev/xcodebuild-linux-action-arm64/actions/setup@0e217dab9b4aa8656b2f12c4d65c9d89686805cb # v1.3.0
         with:
-          path: ~/go/bin/nfpm
-          key: nfpm-${{ runner.os }}-${{ runner.arch }}-${{ env.NFPM_VERSION }}
-      - name: Install nfpm
-        if: ${{ (matrix.package == 'linux' || matrix.package == 'windows') && steps.cache-nfpm.outputs.cache-hit != 'true' }}
-        run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v${NFPM_VERSION}
+          accept-apple-sdk-license: 'true'
+          sdk-version: ${{ env.MACOS_SDK_VERSION }}
+          deployment-target: '12.0'
+          install-codesign-shim: 'false'
       - name: Install AppImage tooling
         if: ${{ matrix.package == 'linux' }}
         run: |
@@ -221,7 +220,7 @@ jobs:
               make desktop_package_windows_jbr DESKTOP_TARGET="${{ matrix.target }}" WINDOWS_NO_SIGN="$WINDOWS_NO_SIGN"
               ;;
             macos)
-              make desktop_package_macos DESKTOP_TARGET="${{ matrix.target }}"
+              make desktop_package_macos DESKTOP_TARGET="${{ matrix.target }}" DARWIN_SDK="${{ steps.setup-macos-sdk.outputs.sdk-path }}"
               ;;
             *)
               echo "Unknown matrix.package '${{ matrix.package }}'" >&2

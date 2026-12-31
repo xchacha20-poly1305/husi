@@ -325,7 +325,7 @@ require_tools_for_formats() {
     local tool
 
     if [[ -n "${ENABLED_FORMATS[deb]:-}" || -n "${ENABLED_FORMATS[rpm]:-}" || -n "${ENABLED_FORMATS[pacman]:-}" ]]; then
-        tools+=(nfpm)
+        tools+=(go)
     fi
     if [[ -n "${ENABLED_FORMATS[tarball]:-}" ]]; then
         tools+=(tar zstd)
@@ -810,7 +810,7 @@ build_with_nfpm() {
     # swallow the failure and hand nfpm a half-formed path.
     local output_path
     output_path="$OUTPUT_DIR/$(output_filename "$format" "$package_version")"
-    nfpm package --config "$config_file" --packager "$packager" --target "$output_path"
+    go tool -C "$ROOT_DIR/libcore" nfpm package --config "$config_file" --packager "$packager" --target "$output_path"
     log "Built $format: $output_path"
 }
 
@@ -1234,6 +1234,7 @@ resolve_launcher_bin "$INPUT_LAUNCHER_BIN"
 resolve_core_bin "$INPUT_CORE_BIN"
 resolve_core_library
 mkdir -p "$OUTPUT_DIR"
+OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
 
 work_dir="$(mktemp -d)"
 cleanup() {

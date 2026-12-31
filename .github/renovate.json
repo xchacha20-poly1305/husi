@@ -52,6 +52,15 @@
       ]
     },
     {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "owngoal-dev/xcodebuild-linux-action-arm64"
+      ],
+      "pinDigests": true
+    },
+    {
       "description": "setup-go reads go-version from env.GO_VERSION, which buildScript/init/version.sh owns and the custom manager tracks",
       "matchManagers": [
         "github-actions"
@@ -83,6 +92,8 @@
       ],
       "matchPackageNames": [
         "github.com/exclavenetwork/sing-juicity",
+        "github.com/goreleaser/nfpm/v2",
+        "github.com/jetbrains/go-dmg-packer",
         "github.com/sagernet/gomobile",
         "github.com/xchacha20-poly1305/TLS-scribe",
         "github.com/xchacha20-poly1305/anchor",
@@ -334,15 +345,6 @@
       "addLabels": [
         "toolchain"
       ]
-    },
-    {
-      "matchManagers": [
-        "custom.regex"
-      ],
-      "matchDepNames": [
-        "goreleaser/nfpm"
-      ],
-      "extractVersion": "^v(?<version>.+)$"
     },
     {
       "description": "Tags look like jbr-release-25.0.4.1b635.70; JAVA_VERSION follows the feature version. Regex versioning compares at most five numbers (build and revision), so the optional fourth feature component is left out: the build branch (635) and its release counter (70) are what change between JBR releases",

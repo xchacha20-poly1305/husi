@@ -266,11 +266,11 @@ resolve_nfpm() {
         return
     fi
 
-    if command -v nfpm >/dev/null 2>&1; then
+    if command -v go >/dev/null 2>&1; then
         return
     fi
 
-    error "Missing required tool: nfpm (v2.49.0 or newer)."
+    error "Missing required tool: go (needed to run nfpm via libcore/go.mod)."
     exit 2
 }
 
@@ -570,7 +570,7 @@ build_msi() {
 
     rm -f "$output_path"
     NFPM_MSI_PASSPHRASE="$SIGNING_P12_PASSWORD" \
-        nfpm package --config "$config_file" --packager msi --target "$output_path"
+        go tool -C "$ROOT_DIR/libcore" nfpm package --config "$config_file" --packager msi --target "$output_path"
     touch_path "$output_path"
     log "Built MSI installer: $output_path"
 }
@@ -691,6 +691,7 @@ resolve_launcher_bin "$INPUT_LAUNCHER_BIN"
 resolve_core_bin "$INPUT_CORE_BIN"
 resolve_core_libraries
 mkdir -p "$OUTPUT_DIR"
+OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
 
 work_dir="$(mktemp -d)"
 cleanup() {

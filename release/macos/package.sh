@@ -22,7 +22,6 @@ URL_SCHEME_ENTRIES_PLACEHOLDER="__HUSI_URL_SCHEME_ENTRIES__"
 TAG_NAME=""
 TAG_EPOCH=""
 TOUCH_TIMESTAMP=""
-IMAGE_MODIFICATION_DATE=""
 
 log() {
     echo "[package] $*"
@@ -49,9 +48,8 @@ Defaults:
   --output-dir   $OUTPUT_DIR_DEFAULT
   icon asset     $PREBUILT_ICON_DEFAULT
 
-Host backends:
-  macOS host     hdiutil
-  Linux host     xorrisofs (ISO 9660 fallback)
+DMG backend:
+  go tool -C $ROOT_DIR/libcore dmg-packer (UDZO)
 EOF
 }
 
@@ -181,7 +179,6 @@ resolve_tag_epoch() {
     fi
 
     TOUCH_TIMESTAMP="$(format_timestamp_from_epoch "$TAG_EPOCH" "+%Y%m%d%H%M.%S")"
-    IMAGE_MODIFICATION_DATE="$(format_timestamp_from_epoch "$TAG_EPOCH" "+%Y%m%d%H%M%S00")"
 }
 
 normalize_platform() {
@@ -245,41 +242,10 @@ resolve_arch() {
     esac
 }
 
-resolve_dmg_backend() {
-    case "$HOST_OS" in
-        darwin)
-            DMG_BACKEND="hdiutil"
-            DMG_COMMAND="hdiutil"
-            ;;
-        linux)
-            if command -v xorrisofs >/dev/null 2>&1; then
-                DMG_BACKEND="xorrisofs"
-                DMG_COMMAND="xorrisofs"
-            else
-                error "Linux fallback requires xorrisofs."
-                exit 2
-            fi
-            ;;
-        *)
-            error "Unsupported host OS '$HOST_OS'."
-            exit 1
-            ;;
-    esac
-}
-
 require_tools() {
-    local -a tools=(awk sed grep find cp chmod ln ls mkdir mktemp date git sort head rm touch)
+    local -a tools=(awk sed grep find cp chmod ls mkdir mktemp date git sort head rm touch go)
     local -a missing=()
     local tool
-
-    case "$DMG_BACKEND" in
-        hdiutil)
-            tools+=(hdiutil)
-            ;;
-        xorrisofs)
-            tools+=("$DMG_COMMAND")
-            ;;
-    esac
 
     for tool in "${tools[@]}"; do
         if ! command -v "$tool" >/dev/null 2>&1; then
@@ -472,65 +438,20 @@ prepare_app_bundle() {
     touch_path_tree "$bundle_root"
 }
 
-build_dmg_with_hdiutil() {
-    local dmg_root="$1"
-    local output_path="$2"
-
-    hdiutil create \
-        -quiet \
-        -format UDZO \
-        -imagekey zlib-level=9 \
-        -volname "$APP_NAME $VERSION_NAME" \
-        -srcfolder "$dmg_root" \
-        "$output_path"
-}
-
-build_dmg_with_xorrisofs() {
-    local dmg_root="$1"
-    local output_path="$2"
-
-    "$DMG_COMMAND" \
-        -quiet \
-        -o "$output_path" \
-        -V "$APP_NAME $VERSION_NAME" \
-        -D \
-        -r \
-        --modification-date="$IMAGE_MODIFICATION_DATE" \
-        "$dmg_root"
-}
-
 build_dmg() {
     local app_bundle="$1"
-    local work_dir="$2"
-    local dmg_root="$work_dir/dmg-root"
     local output_path="$OUTPUT_DIR/${PACKAGE_NAME}-${VERSION_NAME}-${TARGET_ARCH}.dmg"
 
-    rm -rf "$dmg_root"
-    mkdir -p "$dmg_root"
-    cp -R "$app_bundle" "$dmg_root/"
-    ln -s /Applications "$dmg_root/Applications"
-    touch_path_tree "$dmg_root"
-
     rm -f "$output_path"
-    case "$DMG_BACKEND" in
-        hdiutil)
-            build_dmg_with_hdiutil "$dmg_root" "$output_path"
-            ;;
-        xorrisofs)
-            build_dmg_with_xorrisofs "$dmg_root" "$output_path"
-            ;;
-        *)
-            error "Unsupported dmg backend '$DMG_BACKEND'."
-            exit 1
-            ;;
-    esac
+    go tool -C "$ROOT_DIR/libcore" dmg-packer \
+        -app "$app_bundle" \
+        -out "$output_path" \
+        -name "$APP_NAME $VERSION_NAME" \
+        -mode udzo \
+        -time "$TAG_EPOCH"
 
     touch -t "$TOUCH_TIMESTAMP" "$output_path"
-    if [[ "$DMG_BACKEND" == "hdiutil" ]]; then
-        log "Built dmg: $output_path"
-    else
-        log "Built dmg (ISO 9660) via $DMG_COMMAND: $output_path"
-    fi
+    log "Built dmg: $output_path"
 }
 
 TARGET=""
@@ -542,8 +463,6 @@ INPUT_CORE_BIN=""
 OUTPUT_DIR="$OUTPUT_DIR_DEFAULT"
 CHECK_TOOLS=0
 HOST_OS=""
-DMG_BACKEND=""
-DMG_COMMAND=""
 ICON_ICNS=""
 
 while [[ $# -gt 0 ]]; do
@@ -593,13 +512,12 @@ load_metadata
 resolve_host_os
 resolve_target
 resolve_arch
-resolve_dmg_backend
 resolve_tag_epoch
 require_tools
 resolve_icon_asset
 
 if [[ "$CHECK_TOOLS" -eq 1 ]]; then
-    log "All required tools are available for target: darwin/$TARGET_ARCH (backend: $DMG_COMMAND)"
+    log "All required tools are available for target: darwin/$TARGET_ARCH (backend: dmg-packer)"
     exit 0
 fi
 
@@ -607,6 +525,7 @@ resolve_input_jar "$INPUT_JAR"
 resolve_launcher_bin "$INPUT_LAUNCHER_BIN"
 resolve_core_bin "$INPUT_CORE_BIN"
 mkdir -p "$OUTPUT_DIR"
+OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
 
 work_dir="$(mktemp -d)"
 cleanup() {
@@ -616,6 +535,6 @@ trap cleanup EXIT
 
 app_bundle="$work_dir/$APP_NAME.app"
 prepare_app_bundle "$app_bundle"
-build_dmg "$app_bundle" "$work_dir"
+build_dmg "$app_bundle"
 
 log "Done. Output directory: $OUTPUT_DIR"
