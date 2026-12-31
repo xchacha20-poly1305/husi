@@ -217,7 +217,7 @@ fun AboutScreenContent(
                                         )
                                     },
                                     title = stringResource(Res.string.build_environment),
-                                    description = buildEnvironment,
+                                    description = buildEnvironment.replace(",", ", "),
                                     onClick = { putToClipboard(buildEnvironment) },
                                 )
                             }
