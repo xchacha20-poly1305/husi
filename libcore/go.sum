@@ -118,8 +118,8 @@ github.com/emirpasic/gods v1.18.1/go.mod h1:8tpGGwCnJ5H4r6BWwaV6OrWmMoPhUl5jm/FM
 github.com/envoyproxy/go-control-plane v0.9.0/go.mod h1:YTl/9mNaCwkRvm6d1a2C3ymFceY/DCBVvsKhRF0iEA4=
 github.com/envoyproxy/go-control-plane v0.9.4/go.mod h1:6rpuAdCZL397s3pYoYcLgu1mIlRU8Am5FuJP05cCM98=
 github.com/envoyproxy/protoc-gen-validate v0.1.0/go.mod h1:iSmxcyjqTsJpI2R4NaDN7+kN2VEUnK/pcBlmesArF7c=
-github.com/exclavenetwork/sing-juicity v0.4.0-beta.4 h1:sndQl8uHPaeyyX0dh7oj7sbjOA5nLxQLFNO0LC7o0p4=
-github.com/exclavenetwork/sing-juicity v0.4.0-beta.4/go.mod h1:CzZACrO2UcW0Md4hOr+Y2TU64XQF+MGzlD1hm5Aa+Ac=
+github.com/exclavenetwork/sing-juicity v0.4.0-beta.5 h1:EDCWugd+rKXWTwSrIriqC84sr4/LfEOXenJZ8Ny/EPo=
+github.com/exclavenetwork/sing-juicity v0.4.0-beta.5/go.mod h1:hinTjzVTsCY6Tka/7sEaLyrg3yl0bnRLMg7kciDdYQM=
 github.com/florianl/go-nfqueue/v2 v2.1.0 h1:Fywt30TY/evxyDySpXjxQ1jsRW7nQbLpOhELqpr4068=
 github.com/florianl/go-nfqueue/v2 v2.1.0/go.mod h1:8PKUM5rYoVFO5IZV1bifx4/b0jHAglKkHXr9PRwzi4Y=
 github.com/flynn/noise v1.1.0 h1:KjPQoQCEFdZDiP03phOvGi11+SVVhBG2wOWAorLsstg=
@@ -411,8 +411,8 @@ github.com/sagernet/sing-openconnect v0.1.1-0.20261228091728-e3b3a9a14116 h1:8JA
 github.com/sagernet/sing-openconnect v0.1.1-0.20261228091728-e3b3a9a14116/go.mod h1:ReTIMbOo8OZs50vtemGpY/nh0K/77YAoHJVqHWC9Fbc=
 github.com/sagernet/sing-openvpn v0.1.1-0.20261230132037-4465ea607577 h1:lXtnedwwx2BDDRUObQNngcaosaTp+rk//wU6PuE6ONM=
 github.com/sagernet/sing-openvpn v0.1.1-0.20261230132037-4465ea607577/go.mod h1:fFI1S197VpSyYCjdjzrOv2JT3j3tLfUGEabYrHKzd1U=
-github.com/sagernet/sing-quic v0.7.2-0.20261230081702-dcf9ddea54ea h1:WETy2CUMbFixumrRj56vAYHN8zSgpscRkLx6flwwfQ8=
-github.com/sagernet/sing-quic v0.7.2-0.20261230081702-dcf9ddea54ea/go.mod h1:wYjTbSyTJDLPwiArzPu30wt8EY2n8SaFmKuPy1uRF9M=
+github.com/sagernet/sing-quic v0.7.2-0.20270101132043-491059ad51c1 h1:NsuaZOmvjkrmkOaoVsx3HZajQXma2LL3u4m9WeAsjPk=
+github.com/sagernet/sing-quic v0.7.2-0.20270101132043-491059ad51c1/go.mod h1:wYjTbSyTJDLPwiArzPu30wt8EY2n8SaFmKuPy1uRF9M=
 github.com/sagernet/sing-shadowsocks v0.2.9-0.20261222105445-c2a6315dad87 h1:PQ78t8uEfzCGGBoAxv3gBSUHEdwufMLsE/U4N41jT80=
 github.com/sagernet/sing-shadowsocks v0.2.9-0.20261222105445-c2a6315dad87/go.mod h1:lo7TWEMDcN5/h5B8S0ew+r78ZODn6SwVaFhvB6H+PTI=
 github.com/sagernet/sing-shadowsocks2 v0.2.2-0.20261222105445-5a07ac6276e6 h1:W6D0Jt9Js9nuW6cj7WQE1KesI+gvtIGmDKXrrASfilk=
