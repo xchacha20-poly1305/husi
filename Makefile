@@ -232,8 +232,5 @@ web_zip:
 test_web:
 	BUILD_PLUGIN=none ./gradlew :composeApp:wasmJsBrowserTest
 
-# Clear cached root package manifests so version-only KMP/Wasm dependency bumps
-# regenerate build/wasm/package.json instead of being skipped as UP-TO-DATE.
 npm_lock:
-	rm -f build/wasm/package.json build/wasm/package-lock.json
 	BUILD_PLUGIN=none ./gradlew :kotlinWasmUpgradePackageLock

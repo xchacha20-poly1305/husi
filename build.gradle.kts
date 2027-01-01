@@ -9,6 +9,26 @@ plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootP
     extensions.configure<org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec> {
         download.set(false)
     }
+
+    // Identical KLIBs can reuse an older version's npm workspace path.
+    // Invalidate the import index and generated manifests only on lock upgrades.
+    val resetWasmNpmManifests = tasks.register<Delete>("resetWasmNpmManifests") {
+        val wasm = layout.buildDirectory.dir("wasm")
+        delete(
+            wasm.map { it.file("packages_imported/.visited-gradle") },
+            wasm.map { it.file("package.json") },
+            wasm.map { it.file("package-lock.json") },
+        )
+    }
+    tasks.named("kotlinWasmUpgradePackageLock") {
+        dependsOn(resetWasmNpmManifests)
+    }
+    tasks.named("kotlinWasmKotlinNpmCachesSetup") {
+        mustRunAfter(resetWasmNpmManifests)
+    }
+    tasks.named("kotlinWasmRestorePackageLock") {
+        mustRunAfter(resetWasmNpmManifests)
+    }
 }
 
 subprojects {
