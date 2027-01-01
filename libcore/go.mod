@@ -20,7 +20,7 @@ replace (
 
 require (
 	github.com/coder/websocket v1.8.15
-	github.com/exclavenetwork/sing-juicity v0.4.0-beta.4
+	github.com/exclavenetwork/sing-juicity v0.4.0-beta.5
 	github.com/godbus/dbus/v5 v5.2.2
 	github.com/google/licensecheck v0.3.1
 	github.com/miekg/dns v1.1.72
@@ -32,7 +32,7 @@ require (
 	github.com/sagernet/sing-anytls v0.0.0-20261130041010-3d7db6ab4eb1
 	github.com/sagernet/sing-box v1.15.0-beta.8
 	github.com/sagernet/sing-mux v0.3.10-0.20261230102436-9441b211b848
-	github.com/sagernet/sing-quic v0.7.2-0.20261230081702-dcf9ddea54ea
+	github.com/sagernet/sing-quic v0.7.2-0.20270101132043-491059ad51c1
 	github.com/sagernet/sing-snell v0.0.0-20261222102955-6be4ed9421fb
 	github.com/sagernet/sing-tun v0.9.7-0.20261231030758-d68d7f3ac45d
 	github.com/sagernet/sing-vmess v0.2.9-0.20261223024356-cfd88b812f47
