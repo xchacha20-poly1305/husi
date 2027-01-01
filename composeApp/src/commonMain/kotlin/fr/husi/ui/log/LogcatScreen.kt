@@ -124,7 +124,7 @@ fun <Level> LogcatContent(
     var showBottomSheet by remember { mutableStateOf(false) }
 
     val terminalSession = ifOrNull(terminalMode) { rememberLogcatTerminalSession() }
-    val terminalState = rememberLogcatTerminalState()
+    val terminalState = rememberLogcatTerminalState(terminalSession)
     val queryLowerCase = remember(uiState.searchQuery) {
         uiState.searchQuery?.lowercase()
     }

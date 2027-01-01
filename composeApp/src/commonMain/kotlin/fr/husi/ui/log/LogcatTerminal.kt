@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -13,6 +14,7 @@ import io.github.oikvpqya.compose.fastscroller.ScrollbarAdapter
 import io.github.xchacha20_poly1305.libghostty.GhosttyTerminalSession
 import io.github.xchacha20_poly1305.libghostty.compose.GhosttyTerminal
 import io.github.xchacha20_poly1305.libghostty.compose.GhosttyTerminalState
+import kotlinx.coroutines.flow.first
 import kotlin.math.roundToLong
 
 private const val LOGCAT_TERMINAL_SCROLLBACK_LINES = 20_000L
@@ -36,7 +38,7 @@ internal fun rememberLogcatTerminalSession(): GhosttyTerminalSession {
 }
 
 @Composable
-internal fun rememberLogcatTerminalState(): GhosttyTerminalState = remember {
+internal fun rememberLogcatTerminalState(key: Any? = Unit): GhosttyTerminalState = remember(key) {
     GhosttyTerminalState().apply {
         showImeOnTap = false
         linkHoverUnderlineEnabled = true
@@ -55,7 +57,11 @@ internal fun <Level> LogcatTerminal(
     fontFamily: FontFamily = FontFamily.Monospace,
 ) {
     val writer = remember(session) { TerminalLogWriter<Level>() }
-    LaunchedEffect(session, logs, logLevel, searchQuery) {
+    LaunchedEffect(session, state, logs, logLevel, searchQuery) {
+        // Loading history at the default grid size leaves blank rows when the first layout grows it.
+        if (state.scrollbar.length == 0L) {
+            snapshotFlow { state.scrollbar.length }.first { it > 0 }
+        }
         writer.update(logs, logLevel, searchQuery)?.let {
             session.feedOutput(it.encodeToByteArray())
         }
